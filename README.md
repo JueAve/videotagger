@@ -64,7 +64,19 @@ Ordner, Dateiendungen und alle anderen Einstellungen werden in der Anwendung gep
 
 Rangfolge: NICHT vor UND vor ODER. `AND`, `OR`, `NOT` werden ebenfalls akzeptiert.
 
-Tasten im Player: `Leertaste` Play/Pause, `←`/`→` 10 Sekunden spulen, `F` Vollbild, `M` Stumm.
+### Export
+
+Auf der Suchseite lassen sich alle Treffer der aktuellen Suche exportieren, in der gewählten Sortierung:
+
+- **M3U**: erweiterte Playlist (UTF-8) mit den Originalpfaden, z. B. für VLC oder mpv.
+- **CSV**: Übersicht mit technischen Details (UTF-8 mit BOM, Semikolon, Dezimalkomma), öffnet sich direkt in LibreOffice Calc und Excel.
+
+Fehlende Videos werden nie exportiert. In der SQL-Konsole können Ergebnisse mit einer Spalte `id` (aus `videos`) genauso exportiert werden.
+
+In den Einstellungen lässt sich ein automatischer Scan beim Programmstart einschalten.
+
+Tasten im Player: `Leertaste` Play/Pause, `←`/`→` 10 Sekunden spulen, `0`–`9` zu 0–90 % springen, `F` Vollbild, `M` Stumm,
+`T` Tag-Eingabe, `Strg`+`Enter` speichern und nächstes Video, `?` zeigt alle Tasten. Zuletzt verwendete Tags lassen sich per Klick hinzufügen.
 
 ### Wiedergabe
 
@@ -91,4 +103,4 @@ Die Tests erzeugen kleine Testvideos mit FFmpeg (MP4 H.264/AAC, MKV H.264/AAC, M
 
 ## Stand
 
-Phase 1 (Grundanwendung) und Phase 2 (Suchsystem) laut Spezifikation v1.1. Export (Phase 3) folgt.
+Phasen 1 bis 3 laut Spezifikation v1.1: Grundanwendung, Suchsystem, Export und Komfortfunktionen.

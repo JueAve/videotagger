@@ -9,11 +9,11 @@ from pathlib import Path
 from typing import Iterator
 
 from fastapi import Depends, FastAPI, Query, Request
-from fastapi.responses import FileResponse, JSONResponse, StreamingResponse
+from fastapi.responses import FileResponse, JSONResponse, Response, StreamingResponse
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field
 
-from . import __version__, database as db, folders, library, search as searching, sqlconsole, tagging
+from . import __version__, database as db, folders, library, playlist, search as searching, sqlconsole, tagging
 from .config import Config
 from .errors import AppError
 from .paths import long_path
@@ -67,6 +67,7 @@ class ReviewIn(BaseModel):
 
 class SettingsIn(BaseModel):
     extensions: list[str] | None = None
+    scan_on_start: bool | None = None
 
 
 class Empty(BaseModel):
@@ -75,6 +76,11 @@ class Empty(BaseModel):
 
 class SqlIn(BaseModel):
     query: str
+
+
+class SqlExportIn(BaseModel):
+    query: str
+    format: str = "m3u"
 
 
 def create_app(cfg: Config) -> FastAPI:
@@ -88,6 +94,13 @@ def create_app(cfg: Config) -> FastAPI:
         if missing:
             log.warning("Nicht gefunden: %s. Bitte installieren oder Pfad in config.json angeben.",
                         ", ".join(missing))
+        conn = db.connect(cfg.database)
+        try:
+            if db.get_setting(conn, "scan_on_start"):
+                log.info("Automatischer Scan beim Programmstart")
+                scanner.start()
+        finally:
+            conn.close()
         yield
         scanner.cancel()
         streams.stop_all()
@@ -149,7 +162,9 @@ def create_app(cfg: Config) -> FastAPI:
             if not exts:
                 raise AppError(400, "Mindestens eine Dateiendung ist erforderlich.")
             db.set_setting(conn, "extensions", exts)
-            conn.commit()
+        if body.scan_on_start is not None:
+            db.set_setting(conn, "scan_on_start", body.scan_on_start)
+        conn.commit()
         return get_settings(conn)
 
     # ----- Ordner -------------------------------------------------------------
@@ -301,6 +316,39 @@ def create_app(cfg: Config) -> FastAPI:
     @app.get("/api/search/check")
     def get_search_check(q: str = "", conn=Conn):
         return searching.check(conn, q)
+
+    # ----- Export ---------------------------------------------------------------
+    def _download(rows: list[dict], fmt: str) -> Response:
+        if fmt == "m3u":
+            body, media = playlist.to_m3u(rows), "audio/x-mpegurl; charset=utf-8"
+        elif fmt == "csv":
+            body, media = playlist.to_csv(rows), "text/csv; charset=utf-8"
+        else:
+            raise AppError(400, f"Unbekanntes Exportformat: {fmt}")
+        name = playlist.export_filename(fmt)
+        return Response(body, media_type=media, headers={
+            "Content-Disposition": f'attachment; filename="{name}"',
+            "X-Export-Count": str(len(rows)),
+        })
+
+    @app.get("/api/export/search.{fmt}")
+    def export_search(
+        fmt: str,
+        q: str = "",
+        name: str = "",
+        status: str = "all",
+        folder: int | None = None,
+        sort: str = "path",
+        dir: str = "asc",
+        conn=Conn,
+    ):
+        params = searching.SearchParams(q=q, name=name, status=status, folder=folder, sort=sort, dir=dir)
+        return _download(playlist.rows_for_search(conn, params), fmt)
+
+    @app.post("/api/export/sql")
+    def export_sql(body: SqlExportIn, conn=Conn):
+        ids = sqlconsole.video_ids(cfg.database, body.query)
+        return _download(playlist.rows_for_ids(conn, ids), body.format)
 
     # ----- SQL-Konsole ------------------------------------------------------------
     @app.get("/api/sql/schema")

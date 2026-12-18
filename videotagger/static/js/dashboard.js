@@ -37,6 +37,7 @@ async function loadList() {
   }
   $("#page-info").textContent = data.total
     ? `Seite ${page} von ${totalPages} · ${fmtNumber(data.total)} Videos` : "";
+  $("#start-tagging").disabled = data.total === 0;
   $("#prev").disabled = page <= 1;
   $("#next").disabled = page >= totalPages;
 }
@@ -74,6 +75,13 @@ document.querySelectorAll("th.sortable").forEach(th => th.addEventListener("clic
   page = 1;
   loadList().catch(showError);
 }));
+$("#start-tagging").addEventListener("click", async () => {
+  try {
+    const { sort, dir } = getSort();
+    const r = await api("GET", `/api/videos/untagged/next?sort=${sort}&dir=${dir}`);
+    if (r.id) location.href = `/player.html?id=${r.id}`;
+  } catch (e) { showError(e); }
+});
 $("#prev").addEventListener("click", () => { page--; loadList().catch(showError); });
 $("#next").addEventListener("click", () => { page++; loadList().catch(showError); });
 

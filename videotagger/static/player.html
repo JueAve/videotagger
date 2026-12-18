@@ -31,7 +31,7 @@
       </div>
       <p class="muted small">
         Tasten: <span class="kbd">Leertaste</span> Play/Pause · <span class="kbd">←</span>/<span class="kbd">→</span> 10 s spulen ·
-        <span class="kbd">F</span> Vollbild · <span class="kbd">M</span> Stumm · <span class="kbd">Strg</span>+<span class="kbd">Enter</span> Speichern und nächstes
+        <span class="kbd">F</span> Vollbild · <span class="kbd">M</span> Stumm · <span class="kbd">Strg</span>+<span class="kbd">Enter</span> Speichern und nächstes · <span class="kbd">?</span> alle Tasten
       </p>
     </section>
 
@@ -42,6 +42,10 @@
         <div class="autocomplete">
           <input id="tag-input" type="text" placeholder="Tag eingeben oder auswählen…" autocomplete="off" maxlength="64">
           <div id="suggestions" class="suggestions hidden"></div>
+        </div>
+        <div id="recent" class="recent hidden">
+          <div class="small muted">Zuletzt verwendet (Klick fügt hinzu)</div>
+          <div id="recent-chips" class="chips" style="margin:4px 0 0"></div>
         </div>
         <div id="dirty" class="small muted" style="margin-top:8px">&nbsp;</div>
         <div class="row" style="margin-top:12px">

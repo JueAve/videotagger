@@ -15,6 +15,7 @@ DEFAULT_SETTINGS: dict[str, Any] = {
     "extensions": [".mkv", ".mp4", ".m4v", ".webm", ".avi", ".mov", ".wmv", ".ts", ".mpg", ".mpeg"],
     "page_size": 50,
     "default_sort": "path",
+    "scan_on_start": False,
 }
 
 MIGRATIONS: list[str] = [

@@ -57,6 +57,7 @@ async function loadReview() {
 async function loadSettings() {
   const s = await api("GET", "/api/settings");
   $("#extensions").value = s.extensions.join(", ");
+  $("#scan-on-start").checked = !!s.scan_on_start;
   const sys = await api("GET", "/api/system");
   const rows = [
     ["Version", sys.version],
@@ -162,6 +163,13 @@ $("#ext-form").addEventListener("submit", async e => {
     $("#extensions").value = s.extensions.join(", ");
     toast("Gespeichert");
   } catch (err) { showError(err); }
+});
+
+$("#scan-on-start").addEventListener("change", async e => {
+  try {
+    await api("PUT", "/api/settings", { scan_on_start: e.target.checked });
+    toast(e.target.checked ? "Scan beim Start aktiviert" : "Scan beim Start deaktiviert");
+  } catch (err) { e.target.checked = !e.target.checked; showError(err); }
 });
 
 renderNav("settings");

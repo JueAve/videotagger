@@ -54,6 +54,8 @@ def test_assign_and_next_untagged(client, library_dir):
     names = [v["filename"] for v in items]
     assert names == sorted(names, key=str.lower)
     first, second = items[0]["id"], items[1]["id"]
+    # ohne after: erstes ungetaggtes Video („Taggen starten“)
+    assert client.get("/api/videos/untagged/next?sort=name&dir=asc").json()["id"] == first
     t = client.post("/api/tags", json={"name": "Fertig"}).json()
     assert client.put(f"/api/videos/{first}/tags", json={"tag_ids": [t["id"]]}).status_code == 200
     assert client.get(f"/api/videos/untagged/next?after={first}&sort=name&dir=asc").json()["id"] == second
