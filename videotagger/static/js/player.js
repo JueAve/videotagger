@@ -299,6 +299,27 @@ $("#btn-skip").addEventListener("click", async () => {
   goNext().catch(showError);
 });
 
+// Vor/Zurück durch alle Videos (getaggt oder nicht) in der Sortierung des Dashboards
+let neighbors = { prev: null, next: null };
+async function loadNeighbors(id) {
+  neighbors = { prev: null, next: null };
+  $("#btn-prev").disabled = $("#btn-next").disabled = true;
+  const { sort, dir } = getSort();
+  const n = await api("GET", `/api/videos/${id}/neighbors?sort=${sort}&dir=${dir}`);
+  if (id !== videoId) return;
+  neighbors = n;
+  $("#btn-prev").disabled = !n.prev;
+  $("#btn-next").disabled = !n.next;
+}
+async function step(which) {
+  const target = neighbors[which];
+  if (!target) return;
+  if (isDirty() && !(await confirmBox("Änderungen verwerfen?", "Die Tags dieses Videos wurden noch nicht gespeichert.", "Verwerfen", true))) return;
+  await loadVideo(target, true);
+}
+$("#btn-prev").addEventListener("click", () => step("prev").catch(showError));
+$("#btn-next").addEventListener("click", () => step("next").catch(showError));
+
 async function deleteVideo() {
   if (!info) return;
   const name = info.filename;
@@ -392,6 +413,8 @@ document.addEventListener("keydown", e => {
     case "m": case "M": e.preventDefault(); $("#btn-mute").click(); break;
     case "Home": e.preventDefault(); seekTo(0); break;
     case "Delete": e.preventDefault(); deleteVideo().catch(showError); break;
+    case "PageUp": e.preventDefault(); step("prev").catch(showError); break;
+    case "PageDown": e.preventDefault(); step("next").catch(showError); break;
     case "?": e.preventDefault(); showShortcuts(); break;
     case "t": case "T": e.preventDefault(); $("#tag-input").focus(); break;
     default:
@@ -408,6 +431,7 @@ function showShortcuts() {
     ["F", "Vollbild"],
     ["M", "Stumm"],
     ["T", "Tag-Eingabe fokussieren"],
+    ["Bild ↑ / Bild ↓", "vorheriges / nächstes Video"],
     ["Entf", "Video löschen (mit Rückfrage, Datei in den Papierkorb)"],
     ["Enter (im Tag-Feld)", "Tag übernehmen"],
     ["Rücktaste (leeres Tag-Feld)", "letzten Tag entfernen"],
@@ -490,6 +514,7 @@ async function loadVideo(id, push = false) {
   $("#t-cur").textContent = "0:00";
   $("#tag-input").value = "";
   if (!videoId) { showMessage("Kein Video angegeben."); return; }
+  loadNeighbors(videoId).catch(() => {});
   try {
     const [v, tags] = await Promise.all([api("GET", `/api/videos/${videoId}`), api("GET", "/api/tags")]);
     if (v.id !== videoId) return; // inzwischen anderes Video gewählt
