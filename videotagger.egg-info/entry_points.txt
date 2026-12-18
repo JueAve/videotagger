@@ -1,2 +1,0 @@
-[console_scripts]
-videotagger = videotagger.__main__:main
