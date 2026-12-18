@@ -64,6 +64,10 @@ class StreamStop(BaseModel):
     tab: str
 
 
+class VideoDelete(BaseModel):
+    tab: str = "default"
+
+
 class ReviewIn(BaseModel):
     video_id: int
     missing_id: int
@@ -256,6 +260,12 @@ def create_app(cfg: Config) -> FastAPI:
     @app.put("/api/videos/{video_id}/rating")
     def put_rating(video_id: int, body: RatingIn, conn=Conn):
         return library.set_rating(conn, video_id, body.rating)
+
+    @app.delete("/api/videos/{video_id}")
+    def delete_video(video_id: int, body: VideoDelete, conn=Conn):
+        # Laufende Wiedergabe dieses Tabs beenden, damit die Datei nicht mehr geöffnet ist
+        streams.stop_tab(body.tab[:64])
+        return library.delete_video(conn, video_id)
 
     @app.get("/api/videos/{video_id}/stream")
     def stream(video_id: int, t: float = Query(0, ge=0), tab: str = "default", conn=Conn):

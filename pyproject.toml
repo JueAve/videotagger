@@ -3,7 +3,7 @@ name = "videotagger"
 version = "0.1.0"
 description = "Lokale Videoverwaltung mit Tags"
 requires-python = ">=3.11"
-dependencies = ["fastapi>=0.115", "uvicorn>=0.30", "platformdirs>=4.2"]
+dependencies = ["fastapi>=0.115", "uvicorn>=0.30", "platformdirs>=4.2", "send2trash>=1.8"]
 
 [project.scripts]
 videotagger = "videotagger.__main__:main"

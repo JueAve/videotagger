@@ -124,3 +124,25 @@ def set_rating(conn: sqlite3.Connection, video_id: int, rating: int | None) -> d
         raise AppError(404, "Video nicht gefunden.")
     conn.commit()
     return {"id": video_id, "rating": rating}
+
+
+def delete_video(conn: sqlite3.Connection, video_id: int, trash=None) -> dict:
+    """Entfernt das Video aus der Datenbank (Tags fallen per CASCADE weg) und
+    verschiebt die Datei in den Papierkorb. Schlägt der Papierkorb fehl, bleibt
+    alles unverändert."""
+    import os
+
+    from .paths import long_path
+
+    if trash is None:
+        from .trash import move_to_trash as trash
+    row = conn.execute("SELECT path, filename FROM videos WHERE id = ?", (video_id,)).fetchone()
+    if row is None:
+        raise AppError(404, "Video nicht gefunden.")
+    trashed = False
+    if os.path.isfile(long_path(row["path"])):
+        trash(row["path"])
+        trashed = True
+    conn.execute("DELETE FROM videos WHERE id = ?", (video_id,))
+    conn.commit()
+    return {"id": video_id, "filename": row["filename"], "trashed": trashed}

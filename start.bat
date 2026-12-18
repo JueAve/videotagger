@@ -25,7 +25,7 @@ echo Erster Start: virtuelle Umgebung wird angelegt ...
 if errorlevel 1 goto venv_failed
 
 :check_packages
-"%VENV_PY%" -c "import fastapi, uvicorn, platformdirs" >nul 2>nul
+"%VENV_PY%" -c "import fastapi, uvicorn, platformdirs, send2trash" >nul 2>nul
 if not errorlevel 1 goto run
 echo Benoetigte Pakete werden installiert ...
 "%VENV_PY%" -m pip install --disable-pip-version-check -q -r requirements.txt

@@ -18,6 +18,10 @@ HOST = "127.0.0.1"  # nur vom eigenen Rechner erreichbar (Spezifikation 10)
 
 def _port_free(port: int) -> bool:
     with socket.socket(socket.AF_INET, socket.SOCK_STREAM) as s:
+        # Wie Uvicorn: Port aus TIME_WAIT nach einem Neustart gilt als frei.
+        # Unter Windows bedeutet SO_REUSEADDR etwas anderes (Port teilen), dort nicht setzen.
+        if sys.platform != "win32":
+            s.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, 1)
         try:
             s.bind((HOST, port))
         except OSError:

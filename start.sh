@@ -11,7 +11,7 @@ if [ ! -x .venv/bin/python ]; then
     echo "Erster Start: virtuelle Umgebung wird angelegt ..."
     python3 -m venv .venv || { echo "Fehlt das Paket python3-venv? z. B.: sudo apt install python3-venv" >&2; exit 1; }
 fi
-if ! .venv/bin/python -c 'import fastapi, uvicorn, platformdirs' 2>/dev/null; then
+if ! .venv/bin/python -c 'import fastapi, uvicorn, platformdirs, send2trash' 2>/dev/null; then
     echo "Benötigte Pakete werden installiert ..."
     .venv/bin/python -m pip install --disable-pip-version-check -q -r requirements.txt
 fi
