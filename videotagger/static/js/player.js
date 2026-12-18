@@ -148,12 +148,19 @@ function recentIds() {
 
 function rememberRecent(tags) {
   const ids = [...tags.map(t => t.id), ...recentIds().filter(id => !tags.some(t => t.id === id))];
-  localStorage.setItem(RECENT_KEY, JSON.stringify(ids.slice(0, 12)));
+  localStorage.setItem(RECENT_KEY, JSON.stringify(ids.slice(0, 40)));
 }
 
 function renderRecent() {
   const taken = new Set(assigned.map(t => t.id));
-  const list = recentIds().map(id => allTags.find(t => t.id === id)).filter(t => t && !taken.has(t.id)).slice(0, 8);
+  // Zuerst die zuletzt verwendeten, dann mit den am häufigsten verwendeten auffüllen
+  const MAX_QUICK_TAGS = 24;
+  const recent = recentIds().map(id => allTags.find(t => t.id === id)).filter(t => t && !taken.has(t.id));
+  const shown = new Set(recent.map(t => t.id));
+  const frequent = allTags
+    .filter(t => !taken.has(t.id) && !shown.has(t.id) && t.videos > 0)
+    .sort((a, b) => b.videos - a.videos || a.name.localeCompare(b.name, "de"));
+  const list = [...recent, ...frequent].slice(0, MAX_QUICK_TAGS);
   $("#recent").classList.toggle("hidden", !list.length);
   $("#recent-chips").innerHTML = list.map(t => `<span class="chip" data-id="${t.id}">+ ${esc(t.name)}</span>`).join("");
 }
@@ -482,7 +489,59 @@ window.addEventListener("popstate", e => {
   loadVideo(id);
 });
 
+// ---------------------------------------------------------------------------
+// Videogröße per Ziehen ändern (wird gespeichert)
+// ---------------------------------------------------------------------------
+const SIZE_KEY = "vt-video-width";
+const layout = $(".player-layout");
+const MIN_VIDEO = 320, MIN_ASIDE = 280;
+
+function applyVideoWidth(w) {
+  if (!w) {
+    layout.classList.remove("custom");
+    layout.style.gridTemplateColumns = "";
+    return;
+  }
+  const max = layout.clientWidth - MIN_ASIDE - 20;
+  w = Math.round(Math.max(MIN_VIDEO, Math.min(w, max)));
+  layout.classList.add("custom");
+  layout.style.gridTemplateColumns = `${w}px 12px minmax(${MIN_ASIDE}px, 1fr)`;
+  return w;
+}
+
+(() => {
+  const splitter = $("#splitter");
+  let dragging = false;
+  splitter.addEventListener("pointerdown", e => {
+    dragging = true;
+    splitter.setPointerCapture(e.pointerId);
+    splitter.classList.add("dragging");
+    document.body.classList.add("resizing");
+    e.preventDefault();
+  });
+  splitter.addEventListener("pointermove", e => {
+    if (!dragging) return;
+    applyVideoWidth(e.clientX - layout.getBoundingClientRect().left);
+  });
+  const stop = () => {
+    if (!dragging) return;
+    dragging = false;
+    splitter.classList.remove("dragging");
+    document.body.classList.remove("resizing");
+    const w = layout.querySelector("section").getBoundingClientRect().width;
+    localStorage.setItem(SIZE_KEY, String(Math.round(w)));
+  };
+  splitter.addEventListener("pointerup", stop);
+  splitter.addEventListener("pointercancel", stop);
+  splitter.addEventListener("dblclick", () => {
+    localStorage.removeItem(SIZE_KEY);
+    applyVideoWidth(0);
+  });
+  window.addEventListener("resize", () => applyVideoWidth(Number(localStorage.getItem(SIZE_KEY)) || 0));
+})();
+
 function init() {
+  applyVideoWidth(Number(localStorage.getItem(SIZE_KEY)) || 0);
   renderNav("");
   checkSystem();
   const vol = localStorage.getItem("vt-volume");

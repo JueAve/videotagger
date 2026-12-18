@@ -85,7 +85,9 @@ stumm und der Ton geht mit „Ton einschalten“ oder der ersten Bedienung der S
 lädt das nächste Video ohne Neuladen der Seite, es läuft dann direkt mit Ton.
 
 Tasten im Player: `Leertaste` Play/Pause, `←`/`→` 10 Sekunden spulen, `0`–`9` zu 0–90 % springen, `F` Vollbild, `M` Stumm,
-`T` Tag-Eingabe, `Strg`+`Enter` speichern und nächstes Video, `?` zeigt alle Tasten. Zuletzt verwendete Tags lassen sich per Klick hinzufügen.
+`T` Tag-Eingabe, `Strg`+`Enter` speichern und nächstes Video, `?` zeigt alle Tasten. Bis zu 24 zuletzt und häufig verwendete
+Tags lassen sich per Klick hinzufügen. Die Videogröße lässt sich mit dem Griff zwischen Video und Seitenleiste ändern und wird gespeichert
+(Doppelklick auf den Griff stellt die Standardgröße wieder her).
 
 ### Wiedergabe
 
