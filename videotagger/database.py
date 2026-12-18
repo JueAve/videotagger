@@ -70,6 +70,11 @@ MIGRATIONS: list[str] = [
         value TEXT
     );
     """,
+    # Version 2: Bewertung 1 bis 5 Sterne (NULL = nicht bewertet)
+    """
+    ALTER TABLE videos ADD COLUMN rating INTEGER CHECK (rating BETWEEN 1 AND 5);
+    CREATE INDEX idx_videos_rating ON videos(rating);
+    """,
 ]
 
 SCHEMA_VERSION = len(MIGRATIONS)

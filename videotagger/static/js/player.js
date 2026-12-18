@@ -297,6 +297,42 @@ window.addEventListener("beforeunload", e => {
 });
 
 // ---------------------------------------------------------------------------
+// Bewertung (wird sofort gespeichert, erneuter Klick auf denselben Stern löscht sie)
+// ---------------------------------------------------------------------------
+function renderStars(rating, hover = 0) {
+  const box = $("#stars");
+  if (!box.children.length) {
+    box.innerHTML = [1, 2, 3, 4, 5].map(n =>
+      `<button class="star" data-n="${n}" role="radio">★</button>`).join("");
+  }
+  for (const b of box.children) {
+    const n = Number(b.dataset.n);
+    b.classList.toggle("on", n <= (hover || rating || 0));
+    b.classList.toggle("hover", !!hover);
+    b.setAttribute("aria-checked", String(n === rating));
+    b.title = `${n} Stern${n === 1 ? "" : "e"}` + (n === rating ? " (Klick entfernt die Bewertung)" : "");
+  }
+}
+
+$("#stars").addEventListener("mouseover", e => {
+  const b = e.target.closest("button[data-n]");
+  if (b) renderStars(info.rating, Number(b.dataset.n));
+});
+$("#stars").addEventListener("mouseleave", () => renderStars(info.rating));
+$("#stars").addEventListener("click", async e => {
+  const b = e.target.closest("button[data-n]");
+  if (!b || !info) return;
+  const n = Number(b.dataset.n);
+  const rating = info.rating === n ? null : n;
+  try {
+    const r = await api("PUT", `/api/videos/${videoId}/rating`, { rating });
+    info.rating = r.rating;
+    renderStars(info.rating);
+    toast(r.rating ? `Bewertung: ${r.rating} von 5 Sternen` : "Bewertung entfernt");
+  } catch (err) { showError(err); }
+});
+
+// ---------------------------------------------------------------------------
 // Tastenkürzel
 // ---------------------------------------------------------------------------
 document.addEventListener("keydown", e => {
@@ -376,6 +412,7 @@ async function init() {
     document.title = `VideoTagger – ${v.filename}`;
     $("#title").textContent = v.filename;
     renderMeta(v);
+    renderStars(v.rating);
     renderChips();
     duration = v.duration_s || 0;
     seek.max = duration || 0;

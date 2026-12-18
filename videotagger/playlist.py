@@ -17,12 +17,12 @@ from .tagging import video_tags_for
 
 CSV_COLUMNS = [
     "dateiname", "pfad", "ordner", "groesse_mb", "laufzeit", "aufloesung", "container",
-    "video_codec", "audio_codec", "tags", "importdatum", "geaendert",
+    "video_codec", "audio_codec", "tags", "importdatum", "geaendert", "bewertung",
 ]
 
 _SELECT = """SELECT v.id, v.filename, v.path, f.path AS folder, v.size_bytes, v.duration_s,
                     v.width, v.height, v.container, v.video_codec, v.audio_codec,
-                    v.imported_at, v.mtime"""
+                    v.imported_at, v.mtime, v.rating"""
 
 
 def rows_for_search(conn: sqlite3.Connection, p: SearchParams) -> list[dict]:
@@ -123,6 +123,7 @@ def to_csv(rows: list[dict]) -> bytes:
             _text(", ".join(r["tags"])),
             _date(r["imported_at"]),
             _date(r["mtime"]),
+            r["rating"] or "",
         ])
     return ("\ufeff" + buf.getvalue()).encode("utf-8")
 
