@@ -38,6 +38,7 @@ async function loadList() {
         <td>${fmtDate(v.imported_at)}</td>
       </tr>`).join("");
   }
+  Bulk.decorate();
   $("#page-info").textContent = data.total
     ? `Seite ${page} von ${totalPages} · ${fmtNumber(data.total)} Videos` : "";
   $("#start-tagging").disabled = data.total === 0;
@@ -61,6 +62,7 @@ async function refresh() {
 }
 
 $("#list").addEventListener("click", e => {
+  if (e.target.closest(".sel")) return; // Checkbox der Mehrfachauswahl
   const tr = e.target.closest("tr[data-id]");
   if (tr) location.href = `/player.html?id=${tr.dataset.id}`;
 });
@@ -89,6 +91,7 @@ $("#prev").addEventListener("click", () => { page--; loadList().catch(showError)
 $("#next").addEventListener("click", () => { page++; loadList().catch(showError); });
 
 renderNav("index");
+Bulk.init({ table: "#list", onDone: refresh });
 checkSystem();
 Scan.init(refresh);
 refresh();
