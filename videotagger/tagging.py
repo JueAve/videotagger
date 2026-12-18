@@ -151,6 +151,46 @@ def set_video_tags(conn: sqlite3.Connection, video_id: int, tag_ids: list[int]) 
     return video_tags(conn, video_id)
 
 
+MAX_BULK = 10000
+
+
+def bulk_tags(conn: sqlite3.Connection, video_ids: list[int], add: list[int], remove: list[int]) -> dict:
+    """Tags für mehrere Videos auf einmal hinzufügen bzw. entfernen (Mehrfachauswahl)."""
+    vids = sorted(set(video_ids))
+    add_set, remove_set = set(add), set(remove)
+    if not vids:
+        raise AppError(400, "Keine Videos ausgewählt.")
+    if len(vids) > MAX_BULK:
+        raise AppError(400, f"Höchstens {MAX_BULK} Videos auf einmal.")
+    if not add_set and not remove_set:
+        raise AppError(400, "Keine Tags angegeben.")
+    if add_set & remove_set:
+        raise AppError(400, "Ein Tag kann nicht gleichzeitig hinzugefügt und entfernt werden.")
+    for ids, what in ((vids, "Videos"), (sorted(add_set | remove_set), "Tags")):
+        table = "videos" if what == "Videos" else "tags"
+        found = set()
+        for i in range(0, len(ids), 500):
+            chunk = ids[i:i + 500]
+            found |= {r[0] for r in conn.execute(
+                f"SELECT id FROM {table} WHERE id IN ({','.join('?' * len(chunk))})", chunk)}
+        unknown = set(ids) - found
+        if unknown:
+            raise AppError(400 if what == "Tags" else 404,
+                           f"Unbekannte {what}: " + ", ".join(map(str, sorted(unknown)[:10])))
+    now = db.now_iso()
+    added = removed = 0
+    for tid in add_set:
+        cur = conn.executemany(
+            "INSERT OR IGNORE INTO video_tags(video_id, tag_id, added_at) VALUES (?, ?, ?)",
+            [(v, tid, now) for v in vids])
+        added += cur.rowcount
+    for tid in remove_set:
+        cur = conn.executemany("DELETE FROM video_tags WHERE video_id = ? AND tag_id = ?", [(v, tid) for v in vids])
+        removed += cur.rowcount
+    conn.commit()
+    return {"videos": len(vids), "added": added, "removed": removed}
+
+
 def video_tags_for(conn: sqlite3.Connection, video_ids: list[int]) -> dict[int, list[str]]:
     """Tag-Namen für mehrere Videos, alphabetisch sortiert."""
     result: dict[int, list[str]] = {}

@@ -170,17 +170,6 @@ window.addEventListener("pagehide", () => {
 function idsKey(list) { return list.map(t => t.id).sort((a, b) => a - b).join(","); }
 function isDirty() { return idsKey(assigned) !== savedIds; }
 
-const RECENT_KEY = "vt-recent-tags";
-
-function recentIds() {
-  try { return JSON.parse(localStorage.getItem(RECENT_KEY) || "[]"); } catch { return []; }
-}
-
-function rememberRecent(tags) {
-  const ids = [...tags.map(t => t.id), ...recentIds().filter(id => !tags.some(t => t.id === id))];
-  localStorage.setItem(RECENT_KEY, JSON.stringify(ids.slice(0, 40)));
-}
-
 const byName = (a, b) => a.name.localeCompare(b.name, "de", { sensitivity: "base" }) || a.name.localeCompare(b.name, "de");
 
 function renderRecent() {

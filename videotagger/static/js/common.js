@@ -135,6 +135,18 @@ function promptBox(title, value = "", text = "", okLabel = "Übernehmen") {
   });
 }
 
+// Zuletzt verwendete Tags (Player und Mehrfachauswahl)
+const RECENT_KEY = "vt-recent-tags";
+
+function recentIds() {
+  try { return JSON.parse(localStorage.getItem(RECENT_KEY) || "[]"); } catch { return []; }
+}
+
+function rememberRecent(tags) {
+  const ids = [...tags.map(t => t.id), ...recentIds().filter(id => !tags.some(t => t.id === id))];
+  localStorage.setItem(RECENT_KEY, JSON.stringify(ids.slice(0, 40)));
+}
+
 function renderNav(active) {
   const links = [
     ["index", "/", "Dashboard"],

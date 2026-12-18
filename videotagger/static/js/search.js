@@ -190,6 +190,7 @@ async function runSearch() {
         <td><div class="tag-list">${v.tags.map(t => `<span class="chip" data-tag="${esc(t)}">${esc(t)}</span>`).join("")}</div></td>
       </tr>`).join("")
       : `<tr><td colspan="5" class="empty">Keine Treffer.</td></tr>`;
+    Bulk.decorate();
     $("#page-info").textContent = r.total ? `Seite ${page} von ${pages}` : "";
     $("#prev").disabled = page <= 1;
     $("#next").disabled = page >= pages;
@@ -199,6 +200,7 @@ async function runSearch() {
       renderPreview(state.q, { error: { message: e.message, ...e.data.position }, unknown_tags: [] });
       $("#result-title").textContent = "Ergebnisse";
       $("#results").innerHTML = `<tr><td colspan="5" class="empty">Bitte den Suchausdruck korrigieren.</td></tr>`;
+      Bulk.decorate();
     } else showError(e);
   }
 }
@@ -338,6 +340,7 @@ $("#search-form").addEventListener("submit", e => { e.preventDefault(); page = 1
 $("#prev").addEventListener("click", () => { page--; runSearch(); });
 $("#next").addEventListener("click", () => { page++; runSearch(); });
 $("#results").addEventListener("click", e => {
+  if (e.target.closest(".sel")) return; // Checkbox der Mehrfachauswahl
   const chip = e.target.closest(".chip[data-tag]");
   if (chip) {
     // Klick auf einen Tag ergänzt den Ausdruck um „UND Tag“
@@ -378,6 +381,7 @@ $("#schema").addEventListener("click", e => {
 
 async function init() {
   renderNav("search");
+  Bulk.init({ table: "#results", onDone: async () => { allTags = await api("GET", "/api/tags"); runSearch(); } });
   const folderParam = readUrl();
   try {
     const [tags, folders] = await Promise.all([api("GET", "/api/tags"), api("GET", "/api/folders")]);

@@ -57,6 +57,12 @@ class VideoTagsIn(BaseModel):
     tag_ids: list[int] = Field(default_factory=list)
 
 
+class BulkTagsIn(BaseModel):
+    video_ids: list[int]
+    add: list[int] = Field(default_factory=list)
+    remove: list[int] = Field(default_factory=list)
+
+
 class RatingIn(BaseModel):
     rating: int | None = None
 
@@ -261,6 +267,10 @@ def create_app(cfg: Config) -> FastAPI:
     @app.get("/api/videos/untagged/next")
     def get_next_untagged(after: int | None = None, sort: str = "path", dir: str = "asc", conn=Conn):
         return {"id": library.next_untagged(conn, after, sort, dir)}
+
+    @app.post("/api/videos/tags")
+    def post_bulk_tags(body: BulkTagsIn, conn=Conn):
+        return tagging.bulk_tags(conn, body.video_ids, body.add, body.remove)
 
     @app.get("/api/videos/{video_id}/neighbors")
     def get_neighbors(video_id: int, sort: str = "path", dir: str = "asc", conn=Conn):
