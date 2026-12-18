@@ -54,6 +54,9 @@
     <div class="panel">
       <div class="row" style="margin-bottom:8px">
         <h2 class="grow" style="margin:0" id="result-title">Ergebnisse</h2>
+        <span class="muted small">Alle Treffer exportieren:</span>
+        <a id="export-m3u" class="button" href="#" download title="Playlist für VLC, mpv und andere Player">M3U</a>
+        <a id="export-csv" class="button" href="#" download title="Übersicht mit technischen Details für Calc oder Excel">CSV</a>
       </div>
       <table>
         <thead><tr>
@@ -90,7 +93,14 @@
       </div>
     </div>
     <div class="panel">
-      <div id="sql-info" class="muted small" style="margin-bottom:8px">Noch keine Abfrage ausgeführt.</div>
+      <div class="row" style="margin-bottom:8px">
+        <div id="sql-info" class="muted small grow">Noch keine Abfrage ausgeführt.</div>
+        <span id="sql-export" class="hidden">
+          <span class="muted small">Videos aus der Spalte id exportieren:</span>
+          <button data-format="m3u">M3U</button>
+          <button data-format="csv">CSV</button>
+        </span>
+      </div>
       <div class="table-scroll"><table id="sql-result"></table></div>
     </div>
   </section>

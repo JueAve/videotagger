@@ -200,3 +200,9 @@ dialog .buttons { display: flex; gap: 8px; justify-content: flex-end; flex-wrap:
 #sql-result td { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 13px; white-space: nowrap; max-width: 480px; overflow: hidden; text-overflow: ellipsis; }
 #sql-result td.null { color: var(--muted); font-style: italic; }
 #sql-result th { position: sticky; top: 0; background: var(--panel); }
+a.button { display: inline-block; text-decoration: none; color: var(--text); font-size: 14px; }
+a.button:hover { border-color: var(--accent); text-decoration: none; }
+.recent { margin-top: 10px; }
+.recent .chip { cursor: pointer; padding: 2px 10px; font-size: 13px; background: var(--bg); border: 1px dashed var(--line); }
+.recent .chip:hover { border-color: var(--accent); }
+.shortcuts td { padding: 4px 8px; border: none; }

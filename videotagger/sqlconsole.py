@@ -117,3 +117,30 @@ def schema(conn: sqlite3.Connection) -> list[dict]:
         ]
         tables.append({"name": row["name"], "columns": cols})
     return tables
+
+
+EXPORT_MAX_ROWS = 100_000
+
+
+def video_ids(db_path: Path, query: str) -> list[int]:
+    """IDs aus der Spalte „id“ einer Abfrage, für den Export wie Suchergebnisse."""
+    query = (query or "").strip()
+    if not query:
+        raise AppError(400, "Bitte eine Abfrage eingeben.")
+    conn = db.connect(db_path, readonly=True)
+    conn.row_factory = None
+    try:
+        conn.set_authorizer(_authorizer)
+        deadline = time.monotonic() + TIMEOUT_S
+        conn.set_progress_handler(lambda: 1 if time.monotonic() > deadline else 0, 10_000)
+        try:
+            cur = conn.execute(query)
+            columns = [d[0].lower() for d in cur.description] if cur.description else []
+            if "id" not in columns:
+                raise AppError(400, "Für den Export braucht das Ergebnis eine Spalte „id“ aus der Tabelle videos.")
+            idx = columns.index("id")
+            return [r[idx] for r in cur.fetchmany(EXPORT_MAX_ROWS) if isinstance(r[idx], int)]
+        except sqlite3.Error as exc:
+            raise AppError(400, f"SQL-Fehler: {exc}") from exc
+    finally:
+        conn.close()

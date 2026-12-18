@@ -169,6 +169,7 @@ async function runSearch() {
     sort: state.sort, dir: state.dir, page });
   if (state.folder) p.set("folder", state.folder);
   if (state.missing) p.set("missing", "true");
+  updateExportLinks(state);
   try {
     const r = await api("GET", `/api/search?${p}`);
     const pages = Math.max(1, Math.ceil(r.total / r.page_size));
@@ -197,6 +198,38 @@ async function runSearch() {
   }
 }
 
+function updateExportLinks(state) {
+  // Export enthält immer alle Treffer, aber nie fehlende Videos
+  const p = new URLSearchParams({ q: state.q, name: state.name, status: state.status, sort: state.sort, dir: state.dir });
+  if (state.folder) p.set("folder", state.folder);
+  $("#export-m3u").href = `/api/export/search.m3u?${p}`;
+  $("#export-csv").href = `/api/export/search.csv?${p}`;
+}
+
+async function downloadPost(url, body) {
+  const res = await fetch(url, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(body),
+  });
+  if (!res.ok) {
+    let msg = `Fehler ${res.status}`;
+    try { msg = (await res.json()).error || msg; } catch { /* ignorieren */ }
+    throw new Error(msg);
+  }
+  const disposition = res.headers.get("Content-Disposition") || "";
+  const name = (disposition.match(/filename="([^"]+)"/) || [])[1] || "export";
+  const blob = await res.blob();
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(blob);
+  a.download = name;
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+  setTimeout(() => URL.revokeObjectURL(a.href), 5000);
+  return Number(res.headers.get("X-Export-Count") || 0);
+}
+
 function dirOf(path) {
   const i = Math.max(path.lastIndexOf("/"), path.lastIndexOf("\\"));
   return path.slice(0, i);
@@ -222,6 +255,7 @@ async function runSql() {
   try {
     const r = await api("POST", "/api/sql", { query });
     const table = $("#sql-result");
+    $("#sql-export").classList.toggle("hidden", !r.columns.some(c => c.toLowerCase() === "id"));
     if (!r.columns.length) {
       table.innerHTML = "";
       $("#sql-info").textContent = `Abfrage ausgeführt (${r.elapsed_ms} ms), keine Spalten.`;
@@ -235,6 +269,7 @@ async function runSql() {
       (r.truncated ? " · Ausgabe auf 1.000 Zeilen begrenzt" : "");
   } catch (e) {
     $("#sql-result").innerHTML = "";
+    $("#sql-export").classList.add("hidden");
     $("#sql-info").textContent = e.message;
   } finally {
     $("#run-sql").disabled = false;
@@ -309,6 +344,14 @@ $("#results").addEventListener("click", e => {
 });
 
 $("#run-sql").addEventListener("click", runSql);
+$("#sql-export").addEventListener("click", async e => {
+  const btn = e.target.closest("button[data-format]");
+  if (!btn) return;
+  try {
+    const n = await downloadPost("/api/export/sql", { query: $("#sql").value, format: btn.dataset.format });
+    toast(`${fmtNumber(n)} Videos exportiert`);
+  } catch (err) { showError(err); }
+});
 $("#sql").addEventListener("keydown", e => {
   if (e.key === "Enter" && (e.ctrlKey || e.metaKey)) { e.preventDefault(); runSql(); }
 });

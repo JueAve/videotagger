@@ -136,12 +136,39 @@ window.addEventListener("pagehide", () => {
 function idsKey(list) { return list.map(t => t.id).sort((a, b) => a - b).join(","); }
 function isDirty() { return idsKey(assigned) !== savedIds; }
 
+const RECENT_KEY = "vt-recent-tags";
+
+function recentIds() {
+  try { return JSON.parse(localStorage.getItem(RECENT_KEY) || "[]"); } catch { return []; }
+}
+
+function rememberRecent(tags) {
+  const ids = [...tags.map(t => t.id), ...recentIds().filter(id => !tags.some(t => t.id === id))];
+  localStorage.setItem(RECENT_KEY, JSON.stringify(ids.slice(0, 12)));
+}
+
+function renderRecent() {
+  const taken = new Set(assigned.map(t => t.id));
+  const list = recentIds().map(id => allTags.find(t => t.id === id)).filter(t => t && !taken.has(t.id)).slice(0, 8);
+  $("#recent").classList.toggle("hidden", !list.length);
+  $("#recent-chips").innerHTML = list.map(t => `<span class="chip" data-id="${t.id}">+ ${esc(t.name)}</span>`).join("");
+}
+
+$("#recent-chips").addEventListener("click", e => {
+  const chip = e.target.closest(".chip[data-id]");
+  if (!chip) return;
+  const tag = allTags.find(t => t.id === Number(chip.dataset.id));
+  if (tag && !assigned.some(t => t.id === tag.id)) assigned.push(tag);
+  renderChips();
+});
+
 function renderChips() {
   const box = $("#chips");
   box.innerHTML = assigned.length
     ? assigned.map(t => `<span class="chip">${esc(t.name)}<button data-id="${t.id}" title="Tag entfernen">×</button></span>`).join("")
     : `<span class="muted small">Noch keine Tags zugewiesen.</span>`;
   $("#dirty").textContent = isDirty() ? "Ungespeicherte Änderungen" : "\u00a0";
+  renderRecent();
 }
 
 $("#chips").addEventListener("click", e => {
@@ -238,6 +265,7 @@ async function save() {
   const result = await api("PUT", `/api/videos/${videoId}/tags`, { tag_ids: assigned.map(t => t.id) });
   assigned = result;
   savedIds = idsKey(assigned);
+  rememberRecent(assigned);
   renderChips();
 }
 
@@ -283,8 +311,36 @@ document.addEventListener("keydown", e => {
     case "ArrowRight": e.preventDefault(); seekTo(currentTime() + 10); break;
     case "f": case "F": e.preventDefault(); toggleFullscreen(); break;
     case "m": case "M": e.preventDefault(); $("#btn-mute").click(); break;
+    case "Home": e.preventDefault(); seekTo(0); break;
+    case "?": e.preventDefault(); showShortcuts(); break;
+    case "t": case "T": e.preventDefault(); $("#tag-input").focus(); break;
+    default:
+      if (/^[0-9]$/.test(e.key) && duration) { e.preventDefault(); seekTo(duration * Number(e.key) / 10); }
   }
 });
+
+function showShortcuts() {
+  const rows = [
+    ["Leertaste", "Play / Pause"],
+    ["← / →", "10 Sekunden zurück / vor"],
+    ["0 … 9", "zu 0 % … 90 % springen"],
+    ["Pos1", "zum Anfang"],
+    ["F", "Vollbild"],
+    ["M", "Stumm"],
+    ["T", "Tag-Eingabe fokussieren"],
+    ["Enter (im Tag-Feld)", "Tag übernehmen"],
+    ["Rücktaste (leeres Tag-Feld)", "letzten Tag entfernen"],
+    ["Strg + Enter", "Speichern und nächstes ungetaggtes Video"],
+  ];
+  const dlg = document.createElement("dialog");
+  dlg.innerHTML = `<h3>Tastenkürzel</h3><table class="shortcuts">${rows.map(([k, v]) =>
+    `<tr><td><span class="kbd">${esc(k)}</span></td><td>${esc(v)}</td></tr>`).join("")}</table>
+    <div class="buttons"><button class="primary">Schließen</button></div>`;
+  dlg.querySelector("button").addEventListener("click", () => dlg.close());
+  dlg.addEventListener("close", () => dlg.remove());
+  document.body.appendChild(dlg);
+  dlg.showModal();
+}
 
 // ---------------------------------------------------------------------------
 // Laden
