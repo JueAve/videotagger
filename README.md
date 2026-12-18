@@ -12,6 +12,12 @@ Videos bleiben an ihrem Ort und werden nie verändert. Pfade, technische Eigensc
 
 ## Installation und Start
 
+**Am einfachsten:** unter Windows `start.bat` doppelklicken, unter Linux `./start.sh` ausführen.
+Beim ersten Start wird automatisch eine virtuelle Umgebung (`.venv`) angelegt und die benötigten
+Pakete werden installiert (einmalig Internetverbindung nötig). Danach startet der Server und der Browser öffnet sich.
+
+Manuell:
+
 ```bash
 python -m venv .venv
 source .venv/bin/activate          # Windows: .venv\Scripts\activate
@@ -19,7 +25,6 @@ pip install -r requirements.txt
 python -m videotagger --open
 ```
 
-Unter Windows startet `start.bat` den Server und öffnet den Browser.
 Die Anwendung läuft unter <http://127.0.0.1:8000> und ist nur vom eigenen Rechner erreichbar.
 
 ## Dateien
