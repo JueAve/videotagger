@@ -280,9 +280,13 @@ async function save() {
   renderChips();
 }
 
-async function goNext() {
+async function nextId() {
   const { sort, dir } = getSort();
-  const r = await api("GET", `/api/videos/untagged/next?after=${videoId}&sort=${sort}&dir=${dir}`);
+  return (await api("GET", `/api/videos/untagged/next?after=${videoId}&sort=${sort}&dir=${dir}`)).id;
+}
+
+async function goNext(known) {
+  const r = { id: known === undefined ? await nextId() : known };
   // Nächstes Video ohne Neuladen der Seite öffnen: so darf der Browser es direkt mit Ton abspielen
   if (r.id) await loadVideo(r.id, true);
   else { toast("Alle Videos sind getaggt."); setTimeout(() => { location.href = "/"; }, 1200); }
@@ -294,6 +298,33 @@ $("#btn-skip").addEventListener("click", async () => {
   if (isDirty() && !(await confirmBox("Änderungen verwerfen?", "Die Tags dieses Videos wurden noch nicht gespeichert.", "Verwerfen", true))) return;
   goNext().catch(showError);
 });
+
+async function deleteVideo() {
+  if (!info) return;
+  const name = info.filename;
+  if (!(await confirmBox("Video löschen?",
+    `„${name}“ wird aus der Datenbank entfernt (mit allen Tags und der Bewertung) und die Datei wird in den Papierkorb verschoben.`,
+    "In den Papierkorb", true))) return;
+  const id = videoId;
+  // Nachfolger vorher bestimmen: nach dem Löschen fehlt die Position in der Sortierung
+  const next = await nextId();
+  // Wiedergabe beenden, damit die Datei nicht mehr geöffnet ist (wichtig unter Windows)
+  video.pause();
+  video.removeAttribute("src");
+  video.load();
+  try {
+    const r = await api("DELETE", `/api/videos/${id}`, { tab: tabId });
+    toast(r.trashed ? `„${name}“ liegt jetzt im Papierkorb.` : `„${name}“ wurde aus der Datenbank entfernt (Datei war nicht vorhanden).`);
+    info = null;
+    assigned = [];
+    savedIds = "";
+    await goNext(next);
+  } catch (e) {
+    showError(e);
+    loadVideo(id); // Datei ist noch da: wieder abspielen
+  }
+}
+$("#btn-delete").addEventListener("click", () => deleteVideo().catch(showError));
 
 async function saveAndNext() {
   try {
@@ -360,6 +391,7 @@ document.addEventListener("keydown", e => {
     case "f": case "F": e.preventDefault(); toggleFullscreen(); break;
     case "m": case "M": e.preventDefault(); $("#btn-mute").click(); break;
     case "Home": e.preventDefault(); seekTo(0); break;
+    case "Delete": e.preventDefault(); deleteVideo().catch(showError); break;
     case "?": e.preventDefault(); showShortcuts(); break;
     case "t": case "T": e.preventDefault(); $("#tag-input").focus(); break;
     default:
@@ -376,6 +408,7 @@ function showShortcuts() {
     ["F", "Vollbild"],
     ["M", "Stumm"],
     ["T", "Tag-Eingabe fokussieren"],
+    ["Entf", "Video löschen (mit Rückfrage, Datei in den Papierkorb)"],
     ["Enter (im Tag-Feld)", "Tag übernehmen"],
     ["Rücktaste (leeres Tag-Feld)", "letzten Tag entfernen"],
     ["Strg + Enter", "Speichern und nächstes ungetaggtes Video"],
