@@ -1,0 +1,8 @@
+[Desktop Entry]
+Type=Application
+Name=VideoTagger
+Comment=Lokale Videos verschlagworten und durchsuchen
+Exec=AppRun
+Icon=videotagger
+Categories=AudioVideo;Video;
+Terminal=false

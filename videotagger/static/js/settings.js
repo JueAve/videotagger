@@ -178,3 +178,12 @@ Scan.init(() => refresh().catch(showError));
 refresh().then(loadSettings).then(() => {
   if (location.hash) document.querySelector(location.hash)?.scrollIntoView();
 }).catch(showError);
+
+$("#btn-quit").addEventListener("click", async () => {
+  if (!(await confirmBox("VideoTagger beenden?", "Der Server wird beendet. Zum erneuten Öffnen VideoTagger wieder starten.", "Beenden", true))) return;
+  try {
+    await api("POST", "/api/shutdown", {});
+    document.querySelector("main").innerHTML =
+      '<div class="panel"><h2>VideoTagger wurde beendet</h2><p class="muted">Dieses Fenster kann geschlossen werden.</p></div>';
+  } catch (e) { showError(e); }
+});

@@ -4,6 +4,7 @@ from __future__ import annotations
 import logging
 import os
 import sqlite3
+import threading
 from contextlib import asynccontextmanager
 from pathlib import Path
 from typing import Iterator
@@ -143,6 +144,16 @@ def create_app(cfg: Config) -> FastAPI:
             "database": str(cfg.database),
             "log_file": str(cfg.log_file) if cfg.log_file else None,
         }
+
+    @app.post("/api/shutdown")
+    def shutdown(request: Request):
+        """Server beenden (Knopf in den Einstellungen; wichtig ohne Terminal, z. B. AppImage)."""
+        stop = getattr(request.app.state, "request_shutdown", None)
+        if stop is None:
+            raise AppError(501, "Beenden ist nur beim Start über python -m videotagger möglich.")
+        streams.stop_all()
+        threading.Timer(0.3, stop).start()
+        return {"ok": True}
 
     @app.get("/api/stats")
     def get_stats(conn=Conn):

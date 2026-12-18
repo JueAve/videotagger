@@ -1,0 +1,36 @@
+name: AppImage
+
+# Baut das Linux-AppImage. Bei einem Tag v* wird es an ein Release gehängt,
+# sonst (manueller Start) als Artefakt hochgeladen.
+on:
+  push:
+    tags: ["v*"]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Tests
+        run: |
+          sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg
+          python3 -m pip install -q -r requirements-dev.txt
+          python3 -m pytest -q
+      - name: AppImage bauen
+        run: packaging/appimage/build.sh
+      - name: Als Artefakt hochladen
+        uses: actions/upload-artifact@v4
+        with:
+          name: VideoTagger-AppImage
+          path: dist/*.AppImage
+      - name: An Release hängen
+        if: startsWith(github.ref, 'refs/tags/v')
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release view "$GITHUB_REF_NAME" >/dev/null 2>&1 || gh release create "$GITHUB_REF_NAME" --title "VideoTagger $GITHUB_REF_NAME" --notes "Linux-AppImage: herunterladen, ausführbar machen, doppelklicken."
+          gh release upload "$GITHUB_REF_NAME" dist/*.AppImage --clobber
