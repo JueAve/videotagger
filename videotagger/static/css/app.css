@@ -214,3 +214,9 @@ a.button:hover { border-color: var(--accent); text-decoration: none; }
 .stars .star.on.hover { color: #f7c95c; }
 .stars .star:hover { border: none; }
 .rating-cell { color: #f2b01e; white-space: nowrap; letter-spacing: 1px; }
+
+.unmute {
+  position: absolute; top: 12px; right: 12px; z-index: 5;
+  background: rgba(0, 0, 0, .7); color: #fff; border: 1px solid rgba(255, 255, 255, .4);
+}
+.unmute:hover { background: rgba(0, 0, 0, .85); border-color: #fff; }
