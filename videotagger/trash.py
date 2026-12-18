@@ -1,9 +1,14 @@
 """Videodateien in den Papierkorb verschieben (nie endgültig löschen)."""
 from __future__ import annotations
 
+import errno
 import logging
 import os
+import shutil
+import sys
 import time
+from datetime import datetime
+from urllib.parse import quote
 
 from .errors import AppError
 from .paths import IS_WINDOWS
@@ -57,5 +62,68 @@ def move_to_trash(path: str) -> None:
                                     "verschoben werden. Bitte später erneut versuchen.") from e
             time.sleep(0.3)
         except OSError as e:
-            log.warning("Papierkorb fehlgeschlagen für %s: %s", path, e)
+            if _home_trash_possible(path, e):
+                log.warning("Papierkorb des Laufwerks nicht nutzbar für %s (%s), "
+                            "verschiebe in den Papierkorb im Home-Verzeichnis", path, e)
+                try:
+                    _move_to_home_trash(path)
+                    return
+                except OSError as e2:
+                    log.warning("Auch der Papierkorb im Home-Verzeichnis schlug fehl: %s", e2)
+                    e = e2
+            else:
+                log.warning("Papierkorb fehlgeschlagen für %s: %s", path, e)
             raise AppError(500, f"Die Datei konnte nicht in den Papierkorb verschoben werden: {e}") from e
+
+
+def _home_trash_possible(path: str, error: OSError) -> bool:
+    """Linux/BSD: Scheitert der Papierkorb auf dem Laufwerk der Datei (z. B. FUSE-Laufwerke
+    wie Cryptomator, die .Trash-1000 nicht anlegen können), nehmen wir den
+    Papierkorb im Home-Verzeichnis. Nicht bei fehlender Datei oder fehlenden Rechten."""
+    if IS_WINDOWS or sys.platform == "darwin":
+        return False
+    if error.errno in (errno.ENOENT, errno.EACCES, errno.EPERM):
+        return False
+    return os.path.isfile(path)
+
+
+def _home_trash_dir() -> str:
+    data_home = os.environ.get("XDG_DATA_HOME") or os.path.expanduser("~/.local/share")
+    return os.path.join(data_home, "Trash")
+
+
+def _move_to_home_trash(path: str) -> None:
+    """Freedesktop-Papierkorb im Home-Verzeichnis (~/.local/share/Trash): Datei nach
+    files/, Wiederherstellungsinfo nach info/. Über Laufwerksgrenzen wird kopiert und
+    erst danach das Original entfernt; der Dateimanager kann sie wiederherstellen."""
+    trash = _home_trash_dir()
+    files_dir = os.path.join(trash, "files")
+    info_dir = os.path.join(trash, "info")
+    os.makedirs(files_dir, mode=0o700, exist_ok=True)
+    os.makedirs(info_dir, mode=0o700, exist_ok=True)
+    src = os.path.abspath(path)
+    base = os.path.basename(src)
+    stem, ext = os.path.splitext(base)
+    for n in range(1, 10000):
+        name = base if n == 1 else f"{stem} {n}{ext}"
+        info_path = os.path.join(info_dir, name + ".trashinfo")
+        try:
+            fd = os.open(info_path, os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o600)
+        except FileExistsError:
+            continue
+        if os.path.exists(os.path.join(files_dir, name)):
+            os.close(fd)
+            os.remove(info_path)
+            continue
+        break
+    else:  # pragma: no cover
+        raise OSError(errno.EEXIST, "Kein freier Name im Papierkorb")
+    with os.fdopen(fd, "w", encoding="utf-8") as f:
+        f.write("[Trash Info]\n")
+        f.write(f"Path={quote(src)}\n")
+        f.write(f"DeletionDate={datetime.now().strftime('%Y-%m-%dT%H:%M:%S')}\n")
+    try:
+        shutil.move(src, os.path.join(files_dir, name))
+    except BaseException:
+        os.remove(info_path)
+        raise
