@@ -1,0 +1,282 @@
+"""FastAPI-Anwendung: JSON-API und statisches Frontend."""
+from __future__ import annotations
+
+import logging
+import os
+import sqlite3
+from contextlib import asynccontextmanager
+from pathlib import Path
+from typing import Iterator
+
+from fastapi import Depends, FastAPI, Query, Request
+from fastapi.responses import FileResponse, JSONResponse, StreamingResponse
+from fastapi.staticfiles import StaticFiles
+from pydantic import BaseModel, Field
+
+from . import __version__, database as db, folders, library, tagging
+from .config import Config
+from .errors import AppError
+from .paths import long_path
+from .scanner import Scanner
+from .security import LocalOnlyMiddleware
+from .streaming import StreamRegistry
+from .video import DIRECT, delivery_mode, ffmpeg_stream_args
+
+log = logging.getLogger("videotagger")
+
+STATIC_DIR = Path(__file__).parent / "static"
+
+
+# ----- Anfrage-Modelle ------------------------------------------------------
+class FolderIn(BaseModel):
+    path: str
+
+
+class FolderPatch(BaseModel):
+    enabled: bool | None = None
+    path: str | None = None
+
+
+class FolderDelete(BaseModel):
+    delete_videos: bool = False
+
+
+class TagIn(BaseModel):
+    name: str
+    description: str | None = None
+
+
+class TagPatch(BaseModel):
+    name: str | None = None
+    description: str | None = None
+    merge: bool = False
+
+
+class VideoTagsIn(BaseModel):
+    tag_ids: list[int] = Field(default_factory=list)
+
+
+class StreamStop(BaseModel):
+    tab: str
+
+
+class ReviewIn(BaseModel):
+    video_id: int
+    missing_id: int
+
+
+class SettingsIn(BaseModel):
+    extensions: list[str] | None = None
+
+
+class Empty(BaseModel):
+    pass
+
+
+def create_app(cfg: Config) -> FastAPI:
+    db.init_db(cfg.database)
+    scanner = Scanner(cfg.database, lambda: cfg.ffprobe)
+    streams = StreamRegistry()
+
+    @asynccontextmanager
+    async def lifespan(_app: FastAPI):
+        missing = [n for n, p in (("ffmpeg", cfg.ffmpeg), ("ffprobe", cfg.ffprobe)) if not p]
+        if missing:
+            log.warning("Nicht gefunden: %s. Bitte installieren oder Pfad in config.json angeben.",
+                        ", ".join(missing))
+        yield
+        scanner.cancel()
+        streams.stop_all()
+
+    app = FastAPI(title="VideoTagger", version=__version__, lifespan=lifespan,
+                  docs_url=None, redoc_url=None, openapi_url=None)
+    app.add_middleware(LocalOnlyMiddleware, port=cfg.port)
+    app.state.cfg = cfg
+    app.state.scanner = scanner
+    app.state.streams = streams
+
+    def get_conn() -> Iterator[sqlite3.Connection]:
+        conn = db.connect(cfg.database)
+        try:
+            yield conn
+        finally:
+            conn.close()
+
+    Conn = Depends(get_conn)
+
+    @app.exception_handler(AppError)
+    async def app_error(_req: Request, exc: AppError):
+        return JSONResponse({"error": exc.message, **exc.extra}, status_code=exc.status)
+
+    # ----- System -------------------------------------------------------------
+    @app.get("/api/system")
+    def system():
+        return {
+            "version": __version__,
+            "ffmpeg": cfg.ffmpeg,
+            "ffprobe": cfg.ffprobe,
+            "database": str(cfg.database),
+            "log_file": str(cfg.log_file) if cfg.log_file else None,
+        }
+
+    @app.get("/api/stats")
+    def get_stats(conn=Conn):
+        return library.stats(conn)
+
+    # ----- Einstellungen --------------------------------------------------------
+    @app.get("/api/settings")
+    def get_settings(conn=Conn):
+        return {k: db.get_setting(conn, k) for k in db.DEFAULT_SETTINGS}
+
+    @app.put("/api/settings")
+    def put_settings(body: SettingsIn, conn=Conn):
+        if body.extensions is not None:
+            exts = []
+            for e in body.extensions:
+                e = e.strip().lower()
+                if not e:
+                    continue
+                if not e.startswith("."):
+                    e = "." + e
+                if len(e) < 2 or any(c in e for c in "/\\ *?"):
+                    raise AppError(400, f"Ungültige Dateiendung: {e}")
+                if e not in exts:
+                    exts.append(e)
+            if not exts:
+                raise AppError(400, "Mindestens eine Dateiendung ist erforderlich.")
+            db.set_setting(conn, "extensions", exts)
+            conn.commit()
+        return get_settings(conn)
+
+    # ----- Ordner -------------------------------------------------------------
+    @app.get("/api/folders")
+    def get_folders(conn=Conn):
+        return folders.list_folders(conn)
+
+    @app.post("/api/folders", status_code=201)
+    def post_folder(body: FolderIn, conn=Conn):
+        return folders.add_folder(conn, body.path)
+
+    @app.patch("/api/folders/{folder_id}")
+    def patch_folder(folder_id: int, body: FolderPatch, conn=Conn):
+        if scanner.running:
+            raise AppError(409, "Während eines Scans können Ordner nicht geändert werden.")
+        result: dict = {"id": folder_id}
+        if body.path is not None:
+            result.update(folders.relocate_folder(conn, folder_id, body.path))
+        if body.enabled is not None:
+            folders.set_enabled(conn, folder_id, body.enabled)
+            result["enabled"] = body.enabled
+        return result
+
+    @app.delete("/api/folders/{folder_id}")
+    def delete_folder(folder_id: int, body: FolderDelete, conn=Conn):
+        if scanner.running:
+            raise AppError(409, "Während eines Scans können Ordner nicht entfernt werden.")
+        return folders.delete_folder(conn, folder_id, body.delete_videos)
+
+    # ----- Scan -----------------------------------------------------------------
+    @app.get("/api/scan")
+    def scan_status():
+        return {"running": scanner.running, **scanner.progress.to_dict()}
+
+    @app.post("/api/scan", status_code=202)
+    def scan_start(_body: Empty | None = None):
+        if not scanner.start():
+            raise AppError(409, "Es läuft bereits ein Scan.")
+        return scan_status()
+
+    @app.post("/api/scan/cancel")
+    def scan_cancel(_body: Empty | None = None):
+        return {"cancelled": scanner.cancel()}
+
+    # ----- Fehlende Videos und Zuordnung -----------------------------------------
+    @app.get("/api/missing")
+    def get_missing(page: int = 1, conn=Conn):
+        return folders.list_missing(conn, page, db.get_setting(conn, "page_size"))
+
+    @app.delete("/api/missing/{video_id}")
+    def delete_missing(video_id: int, conn=Conn):
+        return {"removed": folders.remove_missing(conn, video_id)}
+
+    @app.delete("/api/missing")
+    def delete_all_missing(conn=Conn):
+        return {"removed": folders.remove_missing(conn)}
+
+    @app.get("/api/review")
+    def get_review(conn=Conn):
+        return folders.list_review(conn)
+
+    @app.post("/api/review")
+    def post_review(body: ReviewIn, conn=Conn):
+        return folders.resolve_review(conn, body.video_id, body.missing_id)
+
+    # ----- Videos -----------------------------------------------------------------
+    @app.get("/api/videos/untagged")
+    def get_untagged(
+        sort: str = "path", dir: str = "asc", page: int = Query(1, ge=1), conn=Conn
+    ):
+        return library.untagged(conn, sort, dir, page, db.get_setting(conn, "page_size"))
+
+    @app.get("/api/videos/untagged/next")
+    def get_next_untagged(after: int | None = None, sort: str = "path", dir: str = "asc", conn=Conn):
+        return {"id": library.next_untagged(conn, after, sort, dir)}
+
+    @app.get("/api/videos/{video_id}")
+    def get_video(video_id: int, conn=Conn):
+        return library.video_detail(conn, video_id)
+
+    @app.put("/api/videos/{video_id}/tags")
+    def put_video_tags(video_id: int, body: VideoTagsIn, conn=Conn):
+        return tagging.set_video_tags(conn, video_id, body.tag_ids)
+
+    @app.get("/api/videos/{video_id}/stream")
+    def stream(video_id: int, t: float = Query(0, ge=0), tab: str = "default", conn=Conn):
+        row = conn.execute(
+            "SELECT path, status, container, video_codec, audio_codec FROM videos WHERE id = ?",
+            (video_id,),
+        ).fetchone()
+        if row is None:
+            raise AppError(404, "Video nicht gefunden.")
+        path = row["path"]
+        if row["status"] == "missing" or not os.path.isfile(long_path(path)):
+            raise AppError(404, "Die Videodatei ist nicht verfügbar.")
+        mode = delivery_mode(row["container"], row["video_codec"], row["audio_codec"])
+        if mode == DIRECT:
+            streams.stop_tab(tab)
+            media = "video/webm" if row["container"] == "webm" else "video/mp4"
+            return FileResponse(long_path(path), media_type=media)
+        if not cfg.ffmpeg:
+            raise AppError(503, "FFmpeg ist nicht installiert. Dieses Video kann nicht abgespielt werden.")
+        args = ffmpeg_stream_args(cfg.ffmpeg, path, t, row["video_codec"], row["audio_codec"])
+        proc = streams.start(tab[:64], args)
+        return StreamingResponse(
+            streams.iterate(tab[:64], proc),
+            media_type="video/mp4",
+            headers={"Cache-Control": "no-store", "X-Delivery": mode},
+        )
+
+    @app.post("/api/streams/stop")
+    def stop_stream(body: StreamStop):
+        return {"stopped": streams.stop_tab(body.tab[:64])}
+
+    # ----- Tags -----------------------------------------------------------------
+    @app.get("/api/tags")
+    def get_tags(conn=Conn):
+        return tagging.list_tags(conn)
+
+    @app.post("/api/tags", status_code=201)
+    def post_tag(body: TagIn, conn=Conn):
+        return tagging.create_tag(conn, body.name, body.description)
+
+    @app.patch("/api/tags/{tag_id}")
+    def patch_tag(tag_id: int, body: TagPatch, conn=Conn):
+        return tagging.update_tag(conn, tag_id, body.name, body.description, body.merge)
+
+    @app.delete("/api/tags/{tag_id}")
+    def delete_tag(tag_id: int, conn=Conn):
+        return tagging.delete_tag(conn, tag_id)
+
+    # ----- Frontend -------------------------------------------------------------
+    app.mount("/", StaticFiles(directory=STATIC_DIR, html=True), name="static")
+    return app

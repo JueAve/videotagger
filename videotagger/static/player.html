@@ -1,0 +1,65 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>VideoTagger – Player</title>
+  <link rel="icon" href="/favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="/css/app.css">
+</head>
+<body>
+<main>
+  <div class="row" style="margin-bottom:12px">
+    <h1 id="title" class="grow" style="margin:0; word-break:break-all">Video</h1>
+    <a href="/" class="small">Zurück zum Dashboard</a>
+  </div>
+  <div class="player-layout">
+    <section>
+      <div class="video-wrap" id="wrap">
+        <video id="video" preload="auto" playsinline></video>
+        <div id="video-msg" class="video-message hidden"></div>
+        <div class="controls">
+          <button id="btn-play" title="Play/Pause (Leertaste)">▶</button>
+          <button id="btn-back" title="10 Sekunden zurück (←)">⏪</button>
+          <button id="btn-fwd" title="10 Sekunden vor (→)">⏩</button>
+          <input id="seek" class="seek" type="range" min="0" max="0" step="0.1" value="0" aria-label="Position">
+          <span class="time"><span id="t-cur">0:00</span> / <span id="t-total">–</span></span>
+          <button id="btn-mute" title="Stumm (M)">🔊</button>
+          <input id="volume" class="volume" type="range" min="0" max="1" step="0.05" value="1" aria-label="Lautstärke">
+          <button id="btn-full" title="Vollbild (F)">⛶</button>
+        </div>
+      </div>
+      <p class="muted small">
+        Tasten: <span class="kbd">Leertaste</span> Play/Pause · <span class="kbd">←</span>/<span class="kbd">→</span> 10 s spulen ·
+        <span class="kbd">F</span> Vollbild · <span class="kbd">M</span> Stumm · <span class="kbd">Strg</span>+<span class="kbd">Enter</span> Speichern und nächstes
+      </p>
+    </section>
+
+    <aside>
+      <div class="panel">
+        <h2>Tags</h2>
+        <div id="chips" class="chips"></div>
+        <div class="autocomplete">
+          <input id="tag-input" type="text" placeholder="Tag eingeben oder auswählen…" autocomplete="off" maxlength="64">
+          <div id="suggestions" class="suggestions hidden"></div>
+        </div>
+        <div id="dirty" class="small muted" style="margin-top:8px">&nbsp;</div>
+        <div class="row" style="margin-top:12px">
+          <button id="btn-save">Speichern</button>
+          <button id="btn-save-next" class="primary grow" title="Strg+Enter">Speichern und nächstes</button>
+        </div>
+        <div class="row" style="margin-top:8px">
+          <button id="btn-skip" class="link">Überspringen →</button>
+        </div>
+      </div>
+      <div class="panel">
+        <h2>Details</h2>
+        <dl class="meta" id="meta"></dl>
+      </div>
+    </aside>
+  </div>
+</main>
+<script src="/js/common.js"></script>
+<script src="/js/player.js"></script>
+</body>
+</html>

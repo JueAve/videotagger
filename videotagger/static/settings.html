@@ -1,0 +1,83 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>VideoTagger – Einstellungen</title>
+  <link rel="icon" href="/favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="/css/app.css">
+</head>
+<body>
+<main>
+  <h1>Einstellungen</h1>
+
+  <div class="panel" id="folders">
+    <h2>Videoordner</h2>
+    <p class="muted small" style="margin-top:0">
+      Alle Ordner werden rekursiv durchsucht. Symbolische Links und versteckte Ordner werden übersprungen.
+      Deaktivierte Ordner behalten ihre Videos und Tags, werden aber im Dashboard ausgeblendet.
+    </p>
+    <table>
+      <thead><tr><th>Pfad</th><th>Status</th><th style="text-align:right">Videos</th><th style="text-align:right">Fehlend</th><th>Aktiv</th><th style="width:1%"></th></tr></thead>
+      <tbody id="folder-list"></tbody>
+    </table>
+    <form id="add-folder" class="row" style="margin-top:16px">
+      <input id="folder-path" type="text" class="grow" placeholder="/mnt/videos oder D:\Videos oder \\nas\serien" required>
+      <button class="primary">Ordner hinzufügen</button>
+    </form>
+    <div class="row" style="margin-top:16px">
+      <span id="scan-info" class="muted small grow"></span>
+      <button id="scan-cancel" class="hidden">Abbrechen</button>
+      <button id="scan-start">Scan starten</button>
+    </div>
+    <div id="scan-bar" class="progress indeterminate hidden"><div></div></div>
+  </div>
+
+  <div class="panel hidden" id="review">
+    <h2>Zuordnung prüfen</h2>
+    <p class="muted small" style="margin-top:0">
+      Diese Dateien haben denselben Fingerabdruck wie mehrere fehlende Videos. Wähle, welchem fehlenden
+      Eintrag die Datei entspricht. Der Eintrag übernimmt dann den neuen Pfad, die Tags beider bleiben erhalten.
+    </p>
+    <div id="review-list"></div>
+  </div>
+
+  <div class="panel" id="missing">
+    <div class="row" style="margin-bottom:8px">
+      <h2 class="grow" style="margin:0">Fehlende Videos</h2>
+      <button id="remove-all-missing" class="danger">Alle endgültig entfernen</button>
+    </div>
+    <p class="muted small" style="margin-top:0">
+      Diese Videos wurden beim letzten Scan nicht gefunden. Sie behalten ihre Tags und werden automatisch
+      wiedererkannt, wenn die Datei (auch umbenannt oder verschoben) wieder auftaucht.
+    </p>
+    <table>
+      <thead><tr><th>Pfad</th><th style="text-align:right">Tags</th><th>Zuletzt gesehen</th><th style="width:1%"></th></tr></thead>
+      <tbody id="missing-list"></tbody>
+    </table>
+    <div class="pager">
+      <span id="missing-info" class="muted small"></span>
+      <button id="missing-prev">Zurück</button>
+      <button id="missing-next">Weiter</button>
+    </div>
+  </div>
+
+  <div class="panel">
+    <h2>Dateiendungen</h2>
+    <form id="ext-form" class="row">
+      <input id="extensions" type="text" class="grow">
+      <button class="primary">Speichern</button>
+    </form>
+    <p class="muted small">Mit Komma getrennt. Gilt ab dem nächsten Scan.</p>
+  </div>
+
+  <div class="panel">
+    <h2>System</h2>
+    <dl class="meta" id="system"></dl>
+  </div>
+</main>
+<script src="/js/common.js"></script>
+<script src="/js/scan.js"></script>
+<script src="/js/settings.js"></script>
+</body>
+</html>
