@@ -19,6 +19,7 @@ function readForm() {
     status: $("#status").value,
     folder: $("#folder").value,
     missing: $("#missing").checked,
+    rating: $("#rating").value,
     sort, dir,
   };
 }
@@ -30,6 +31,7 @@ function writeUrl(state) {
   if (state.status !== "all") p.set("status", state.status);
   if (state.folder) p.set("folder", state.folder);
   if (state.missing) p.set("missing", "1");
+  if (state.rating) p.set("rating", state.rating);
   if (state.sort !== "path" || state.dir !== "asc") p.set("sort", `${state.sort}:${state.dir}`);
   if (page > 1) p.set("page", page);
   const tab = location.hash === "#sql" ? "#sql" : "";
@@ -42,6 +44,7 @@ function readUrl() {
   $("#name").value = p.get("name") || "";
   $("#status").value = p.get("status") || "all";
   $("#missing").checked = p.get("missing") === "1";
+  $("#rating").value = p.get("rating") || "";
   $("#sort").value = p.get("sort") || "path:asc";
   if (!$("#sort").value) $("#sort").value = "path:asc";
   page = Math.max(1, Number(p.get("page")) || 1);
@@ -169,6 +172,7 @@ async function runSearch() {
     sort: state.sort, dir: state.dir, page });
   if (state.folder) p.set("folder", state.folder);
   if (state.missing) p.set("missing", "true");
+  if (state.rating) p.set("min_rating", state.rating);
   updateExportLinks(state);
   try {
     const r = await api("GET", `/api/search?${p}`);
@@ -182,9 +186,10 @@ async function runSearch() {
           ${v.status === "error" ? '<span class="badge error">fehlerhaft</span>' : ""}</td>
         <td class="path muted small">${esc(dirOf(v.path))}</td>
         <td class="num">${fmtDuration(v.duration_s)}</td>
+        <td class="rating-cell" title="${v.rating ? v.rating + " von 5" : "nicht bewertet"}">${v.rating ? "★".repeat(v.rating) : '<span class="muted">–</span>'}</td>
         <td><div class="tag-list">${v.tags.map(t => `<span class="chip" data-tag="${esc(t)}">${esc(t)}</span>`).join("")}</div></td>
       </tr>`).join("")
-      : `<tr><td colspan="4" class="empty">Keine Treffer.</td></tr>`;
+      : `<tr><td colspan="5" class="empty">Keine Treffer.</td></tr>`;
     $("#page-info").textContent = r.total ? `Seite ${page} von ${pages}` : "";
     $("#prev").disabled = page <= 1;
     $("#next").disabled = page >= pages;
@@ -193,7 +198,7 @@ async function runSearch() {
     if (e.status === 400 && e.data.position) {
       renderPreview(state.q, { error: { message: e.message, ...e.data.position }, unknown_tags: [] });
       $("#result-title").textContent = "Ergebnisse";
-      $("#results").innerHTML = `<tr><td colspan="4" class="empty">Bitte den Suchausdruck korrigieren.</td></tr>`;
+      $("#results").innerHTML = `<tr><td colspan="5" class="empty">Bitte den Suchausdruck korrigieren.</td></tr>`;
     } else showError(e);
   }
 }
@@ -202,6 +207,7 @@ function updateExportLinks(state) {
   // Export enthält immer alle Treffer, aber nie fehlende Videos
   const p = new URLSearchParams({ q: state.q, name: state.name, status: state.status, sort: state.sort, dir: state.dir });
   if (state.folder) p.set("folder", state.folder);
+  if (state.rating) p.set("min_rating", state.rating);
   $("#export-m3u").href = `/api/export/search.m3u?${p}`;
   $("#export-csv").href = `/api/export/search.csv?${p}`;
 }
@@ -244,6 +250,7 @@ const EXAMPLES = [
   ["Videos nach Codec", "SELECT video_codec, audio_codec, COUNT(*) AS anzahl\nFROM videos\nGROUP BY video_codec, audio_codec\nORDER BY anzahl DESC"],
   ["Größe je Ordner (GB)", "SELECT f.path, COUNT(v.id) AS videos, round(SUM(v.size_bytes) / 1e9, 1) AS gb\nFROM folders f LEFT JOIN videos v ON v.folder_id = f.id\nGROUP BY f.id"],
   ["Videos mit nur einem Tag", "SELECT v.id, v.filename, t.name AS tag\nFROM videos v\nJOIN video_tags vt ON vt.video_id = v.id\nJOIN tags t ON t.id = vt.tag_id\nGROUP BY v.id\nHAVING COUNT(*) = 1"],
+  ["Beste Bewertungen", "SELECT id, filename, rating\nFROM videos\nWHERE rating IS NOT NULL\nORDER BY rating DESC, filename"],
   ["HD-Videos ohne Tags", "SELECT id, filename, width, height\nFROM videos v\nWHERE height >= 720\n  AND NOT EXISTS (SELECT 1 FROM video_tags vt WHERE vt.video_id = v.id)"],
 ];
 
@@ -324,7 +331,7 @@ $("#suggestions").addEventListener("mousedown", e => {
 });
 
 $("#search-form").addEventListener("submit", e => { e.preventDefault(); page = 1; runSearch(); });
-["#status", "#folder", "#sort", "#missing"].forEach(sel =>
+["#status", "#folder", "#rating", "#sort", "#missing"].forEach(sel =>
   $(sel).addEventListener("change", () => { page = 1; runSearch(); }));
 $("#prev").addEventListener("click", () => { page--; runSearch(); });
 $("#next").addEventListener("click", () => { page++; runSearch(); });

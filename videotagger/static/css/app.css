@@ -206,3 +206,11 @@ a.button:hover { border-color: var(--accent); text-decoration: none; }
 .recent .chip { cursor: pointer; padding: 2px 10px; font-size: 13px; background: var(--bg); border: 1px dashed var(--line); }
 .recent .chip:hover { border-color: var(--accent); }
 .shortcuts td { padding: 4px 8px; border: none; }
+
+/* Bewertung */
+.stars { display: inline-flex; }
+.stars .star { border: none; background: none; padding: 0 2px; font-size: 24px; line-height: 1; color: var(--line); min-width: 0; }
+.stars .star.on { color: #f2b01e; }
+.stars .star.on.hover { color: #f7c95c; }
+.stars .star:hover { border: none; }
+.rating-cell { color: #f2b01e; white-space: nowrap; letter-spacing: 1px; }

@@ -31,6 +31,15 @@
             <option value="untagged">Nur ungetaggte</option>
           </select>
           <select id="folder" title="Ordner"><option value="">Alle Ordner</option></select>
+          <select id="rating" title="Bewertung">
+            <option value="">Jede Bewertung</option>
+            <option value="5">★★★★★</option>
+            <option value="4">ab ★★★★</option>
+            <option value="3">ab ★★★</option>
+            <option value="2">ab ★★</option>
+            <option value="1">ab ★ (bewertet)</option>
+            <option value="0">Nicht bewertet</option>
+          </select>
           <select id="sort" title="Sortierung">
             <option value="path:asc">Pfad (A–Z)</option>
             <option value="path:desc">Pfad (Z–A)</option>
@@ -40,6 +49,8 @@
             <option value="duration:asc">Laufzeit (kürzeste zuerst)</option>
             <option value="imported:desc">Importdatum (neueste zuerst)</option>
             <option value="imported:asc">Importdatum (älteste zuerst)</option>
+            <option value="rating:desc">Bewertung (beste zuerst)</option>
+            <option value="rating:asc">Bewertung (schlechteste zuerst)</option>
           </select>
           <label class="small"><input id="missing" type="checkbox"> auch fehlende anzeigen</label>
           <button class="primary">Suchen</button>
@@ -60,7 +71,7 @@
       </div>
       <table>
         <thead><tr>
-          <th>Dateiname</th><th>Ordner</th><th style="text-align:right">Laufzeit</th><th>Tags</th>
+          <th>Dateiname</th><th>Ordner</th><th style="text-align:right">Laufzeit</th><th>Bewertung</th><th>Tags</th>
         </tr></thead>
         <tbody id="results"></tbody>
       </table>

@@ -32,6 +32,7 @@ def conn(tmp_path):
     )
     c.execute("INSERT INTO tags(id, name, created_at) VALUES (1, 'urlaub', 'x'), (2, 'Ärger', 'x'), (3, 'Berge', 'x')")
     c.executemany("INSERT INTO video_tags VALUES (?, ?, 'x')", [(1, 1), (1, 2), (1, 3), (4, 1)])
+    c.execute("UPDATE videos SET rating = 4 WHERE id = 1")
     c.commit()
     yield c
     c.close()
@@ -63,7 +64,7 @@ def test_csv(conn):
         "dateiname": "Übersee – Teil 1.mkv", "pfad": "/v/Übersee – Teil 1.mkv", "ordner": "/v",
         "groesse_mb": "1500,0", "laufzeit": "01:23:45", "aufloesung": "1920x1080", "container": "matroska",
         "video_codec": "hevc", "audio_codec": "ac3", "tags": "Ärger, Berge, urlaub",
-        "importdatum": "2026-12-18", "geaendert": "2025-06-01",
+        "importdatum": "2026-12-18", "geaendert": "2025-06-01", "bewertung": "4",
     }
     second = dict(zip(rows[0], rows[2]))
     assert second["dateiname"] == "b;c.mp4" and second["groesse_mb"] == "1,0" and second["laufzeit"] == "00:01:00"

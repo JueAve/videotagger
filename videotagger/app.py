@@ -56,6 +56,10 @@ class VideoTagsIn(BaseModel):
     tag_ids: list[int] = Field(default_factory=list)
 
 
+class RatingIn(BaseModel):
+    rating: int | None = None
+
+
 class StreamStop(BaseModel):
     tab: str
 
@@ -249,6 +253,10 @@ def create_app(cfg: Config) -> FastAPI:
     def put_video_tags(video_id: int, body: VideoTagsIn, conn=Conn):
         return tagging.set_video_tags(conn, video_id, body.tag_ids)
 
+    @app.put("/api/videos/{video_id}/rating")
+    def put_rating(video_id: int, body: RatingIn, conn=Conn):
+        return library.set_rating(conn, video_id, body.rating)
+
     @app.get("/api/videos/{video_id}/stream")
     def stream(video_id: int, t: float = Query(0, ge=0), tab: str = "default", conn=Conn):
         row = conn.execute(
@@ -304,13 +312,14 @@ def create_app(cfg: Config) -> FastAPI:
         status: str = "all",
         folder: int | None = None,
         missing: bool = False,
+        min_rating: int | None = None,
         sort: str = "path",
         dir: str = "asc",
         page: int = Query(1, ge=1),
         conn=Conn,
     ):
         params = searching.SearchParams(q=q, name=name, status=status, folder=folder,
-                                        missing=missing, sort=sort, dir=dir)
+                                        missing=missing, min_rating=min_rating, sort=sort, dir=dir)
         return searching.search(conn, params, page, db.get_setting(conn, "page_size"))
 
     @app.get("/api/search/check")
@@ -338,11 +347,13 @@ def create_app(cfg: Config) -> FastAPI:
         name: str = "",
         status: str = "all",
         folder: int | None = None,
+        min_rating: int | None = None,
         sort: str = "path",
         dir: str = "asc",
         conn=Conn,
     ):
-        params = searching.SearchParams(q=q, name=name, status=status, folder=folder, sort=sort, dir=dir)
+        params = searching.SearchParams(q=q, name=name, status=status, folder=folder,
+                                        min_rating=min_rating, sort=sort, dir=dir)
         return _download(playlist.rows_for_search(conn, params), fmt)
 
     @app.post("/api/export/sql")

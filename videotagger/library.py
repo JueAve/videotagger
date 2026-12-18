@@ -113,3 +113,14 @@ def video_detail(conn: sqlite3.Connection, video_id: int) -> dict:
     d["delivery"] = delivery_mode(d["container"], d["video_codec"], d["audio_codec"])
     d["tags"] = video_tags(conn, video_id)
     return d
+
+
+def set_rating(conn: sqlite3.Connection, video_id: int, rating: int | None) -> dict:
+    """Bewertung 1 bis 5 setzen, None löscht sie."""
+    if rating is not None and not 1 <= rating <= 5:
+        raise AppError(400, "Die Bewertung muss zwischen 1 und 5 Sternen liegen.")
+    cur = conn.execute("UPDATE videos SET rating = ? WHERE id = ?", (rating, video_id))
+    if cur.rowcount == 0:
+        raise AppError(404, "Video nicht gefunden.")
+    conn.commit()
+    return {"id": video_id, "rating": rating}

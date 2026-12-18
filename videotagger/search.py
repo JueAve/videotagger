@@ -241,6 +241,7 @@ SORTS = {
     "duration": "v.duration_s",
     "imported": "v.imported_at",
     "size": "v.size_bytes",
+    "rating": "COALESCE(v.rating, 0)",
 }
 
 
@@ -251,6 +252,7 @@ class SearchParams:
     status: str = "all"  # all, tagged, untagged
     folder: int | None = None
     missing: bool = False
+    min_rating: int | None = None  # 1 bis 5, 0 = nur unbewertete
     sort: str = "path"
     dir: str = "asc"
 
@@ -287,6 +289,14 @@ def build_where(conn: sqlite3.Connection, p: SearchParams) -> tuple[str, list, l
         clauses.append("NOT EXISTS (SELECT 1 FROM video_tags vt WHERE vt.video_id = v.id)")
     elif p.status != "all":
         raise AppError(400, f"Unbekannter Tag-Status: {p.status}")
+    if p.min_rating is not None:
+        if p.min_rating == 0:
+            clauses.append("v.rating IS NULL")
+        elif 1 <= p.min_rating <= 5:
+            clauses.append("v.rating >= ?")
+            params.append(p.min_rating)
+        else:
+            raise AppError(400, "Die Mindestbewertung muss zwischen 1 und 5 liegen.")
     if p.folder is not None:
         clauses.append("v.folder_id = ?")
         params.append(p.folder)
@@ -312,7 +322,7 @@ def search(conn: sqlite3.Connection, p: SearchParams, page: int = 1, page_size: 
     page = max(page, 1)
     rows = conn.execute(
         f"""SELECT v.id, v.filename, v.path, f.path AS folder, v.duration_s, v.size_bytes,
-                   v.imported_at, v.status
+                   v.imported_at, v.status, v.rating
             {FROM} WHERE {where} ORDER BY {order_by(p)} LIMIT ? OFFSET ?""",
         [*params, page_size, (page - 1) * page_size],
     ).fetchall()
