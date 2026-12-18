@@ -115,8 +115,15 @@ td.path { word-break: break-all; }
 @keyframes slide { from { margin-left: -30%; } to { margin-left: 100%; } }
 
 /* Player */
-.player-layout { display: grid; grid-template-columns: minmax(0, 1fr) 340px; gap: 20px; align-items: start; }
-@media (max-width: 900px) { .player-layout { grid-template-columns: 1fr; } }
+main.player-main { max-width: none; }
+.player-layout { display: grid; grid-template-columns: minmax(0, 1fr) 12px 340px; gap: 4px; align-items: start; }
+.player-layout.custom .video-wrap video { max-height: 85vh; }
+.splitter { align-self: stretch; cursor: col-resize; border-radius: 4px; position: relative; min-height: 200px; }
+.splitter::after { content: ""; position: absolute; top: 50%; left: 4px; width: 4px; height: 48px; margin-top: -24px; border-radius: 2px; background: var(--line); }
+.splitter:hover::after, .splitter.dragging::after { background: var(--accent); }
+body.resizing { cursor: col-resize; user-select: none; }
+body.resizing video { pointer-events: none; }
+@media (max-width: 900px) { .player-layout, .player-layout.custom { grid-template-columns: 1fr !important; } .splitter { display: none; } }
 .video-wrap { background: #000; border-radius: var(--radius); overflow: hidden; position: relative; }
 .video-wrap video { display: block; width: 100%; max-height: 70vh; background: #000; }
 .video-wrap:fullscreen { display: flex; flex-direction: column; border-radius: 0; }
