@@ -89,7 +89,7 @@ Tasten im Player: `Leertaste` Play/Pause, `←`/`→` 10 Sekunden spulen, `0`–
 Tags lassen sich per Klick hinzufügen. Die Videogröße lässt sich mit dem Griff zwischen Video und Seitenleiste ändern und wird gespeichert
 (Doppelklick auf den Griff stellt die Standardgröße wieder her).
 
-Mit **◀ Zurück / Vor ▶** (oder `Bild↑`/`Bild↓`) blättert man durch alle Videos, getaggt oder nicht, in der Sortierung des Dashboards.
+Mit **‹ Zurück / Vor ›** unter dem Video (oder `Bild↑`/`Bild↓`) blättert man durch alle Videos, getaggt oder nicht, in der Sortierung des Dashboards.
 
 **Video löschen** (Knopf im Player oder `Entf`): Nach einer Rückfrage wird das Video mit seinen Tags und der Bewertung aus der
 Datenbank entfernt und die Datei in den Papierkorb verschoben; danach öffnet sich das nächste ungetaggte Video. Endgültig gelöscht
