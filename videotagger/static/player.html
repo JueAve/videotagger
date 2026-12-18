@@ -10,8 +10,6 @@
 <body>
 <main class="player-main">
   <div class="row" style="margin-bottom:12px">
-    <button id="btn-prev" title="Vorheriges Video in der Sortierung des Dashboards (Bild ↑)" disabled>◀ Zurück</button>
-    <button id="btn-next" title="Nächstes Video in der Sortierung des Dashboards (Bild ↓)" disabled>Vor ▶</button>
     <h1 id="title" class="grow" style="margin:0; word-break:break-all">Video</h1>
     <a href="/" class="small">Zurück zum Dashboard</a>
   </div>
@@ -32,10 +30,14 @@
           <button id="btn-full" title="Vollbild (F)">⛶</button>
         </div>
       </div>
-      <p class="muted small">
-        Tasten: <span class="kbd">Leertaste</span> Play/Pause · <span class="kbd">←</span>/<span class="kbd">→</span> 10 s spulen ·
-        <span class="kbd">F</span> Vollbild · <span class="kbd">M</span> Stumm · <span class="kbd">Strg</span>+<span class="kbd">Enter</span> Speichern und nächstes · <span class="kbd">?</span> alle Tasten
-      </p>
+      <div class="video-nav row">
+        <button id="btn-prev" class="navlink" title="Vorheriges Video in der Sortierung des Dashboards (Bild ↑)" disabled>‹ Zurück</button>
+        <p class="muted small grow" style="margin:0; text-align:center">
+          Tasten: <span class="kbd">Leertaste</span> Play/Pause · <span class="kbd">←</span>/<span class="kbd">→</span> 10 s spulen ·
+          <span class="kbd">F</span> Vollbild · <span class="kbd">M</span> Stumm · <span class="kbd">Strg</span>+<span class="kbd">Enter</span> Speichern und nächstes · <span class="kbd">?</span> alle Tasten
+        </p>
+        <button id="btn-next" class="navlink" title="Nächstes Video in der Sortierung des Dashboards (Bild ↓)" disabled>Vor ›</button>
+      </div>
     </section>
     <div id="splitter" class="splitter" role="separator" aria-orientation="vertical"
          title="Ziehen ändert die Videogröße, Doppelklick stellt die Standardgröße wieder her"></div>

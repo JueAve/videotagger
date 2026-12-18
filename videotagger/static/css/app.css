@@ -228,3 +228,7 @@ a.button:hover { border-color: var(--accent); text-decoration: none; }
   background: rgba(0, 0, 0, .7); color: #fff; border: 1px solid rgba(255, 255, 255, .4);
 }
 .unmute:hover { background: rgba(0, 0, 0, .85); border-color: #fff; }
+.video-nav { margin-top: 8px; align-items: center; flex-wrap: nowrap; }
+button.navlink { border: none; background: none; color: var(--muted); font-size: 13px; padding: 2px 6px; white-space: nowrap; }
+button.navlink:hover:not(:disabled) { color: var(--accent); }
+button.navlink:disabled { opacity: .3; }
