@@ -22,6 +22,7 @@ BROWSER_AUDIO = {"aac", "mp3", "opus", "vorbis"}
 MP4_COPY_VIDEO = {"h264", "vp9", "av1"}
 MP4_COPY_AUDIO = {"aac", "mp3", "opus"}
 
+STREAM_BUFFER = 1024 * 1024
 _NO_WINDOW = 0x08000000 if sys.platform == "win32" else 0  # CREATE_NO_WINDOW
 
 
@@ -139,7 +140,9 @@ def ffmpeg_stream_args(
     if video_codec in MP4_COPY_VIDEO:
         args += ["-c:v", "copy"]
     else:
-        args += ["-c:v", "libx264", "-preset", "veryfast", "-crf", "22", "-pix_fmt", "yuv420p"]
+        # Keyframe spätestens alle 50 Bilder: kurze Fragmente und schnelleres Springen
+        args += ["-c:v", "libx264", "-preset", "veryfast", "-crf", "22",
+                 "-g", "50", "-pix_fmt", "yuv420p"]
     if audio_codec in MP4_COPY_AUDIO:
         args += ["-c:a", "copy"]
     else:
@@ -147,6 +150,9 @@ def ffmpeg_stream_args(
     args += [
         "-avoid_negative_ts", "make_zero",
         "-max_muxing_queue_size", "4096",
+        # Fragmente höchstens 1 s lang, auch bei langen Keyframe-Abständen im Original.
+        # Sonst kommen die Daten in großen Blöcken (oft 10 s) und die Wiedergabe ruckelt.
+        "-frag_duration", "1000000",
         "-movflags", "frag_keyframe+empty_moov+default_base_moof",
         "-f", "mp4", "pipe:1",
     ]
@@ -160,6 +166,6 @@ def start_ffmpeg(args: list[str]) -> subprocess.Popen:
         stdin=subprocess.DEVNULL,
         stdout=subprocess.PIPE,
         stderr=subprocess.DEVNULL,
-        bufsize=0,
+        bufsize=STREAM_BUFFER,
         creationflags=_NO_WINDOW,
     )
