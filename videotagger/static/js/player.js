@@ -557,6 +557,7 @@ async function loadVideo(id, push = false) {
     savedIds = idsKey(assigned);
     document.title = `VideoTagger – ${v.filename}`;
     $("#title").textContent = v.filename;
+    $("#title-folder").textContent = v.path.slice(0, Math.max(v.path.lastIndexOf("/"), v.path.lastIndexOf("\\")));
     renderMeta(v);
     renderStars(v.rating);
     renderChips();

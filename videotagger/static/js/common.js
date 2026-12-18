@@ -145,7 +145,7 @@ function renderNav(active) {
   const header = document.createElement("header");
   header.className = "nav";
   header.innerHTML =
-    `<a class="brand" href="/">VideoTagger</a><nav>` +
+    `<a class="brand" href="/"><span class="logo"><svg width="14" height="14" viewBox="0 0 14 14" aria-hidden="true"><path d="M3 1.8v10.4L12 7z" fill="#fff"/></svg></span>VideoTagger</a><nav>` +
     links.map(([k, href, label]) => `<a href="${href}" class="${k === active ? "active" : ""}">${label}</a>`).join("") +
     `</nav><span class="spacer"></span>`;
   document.body.prepend(header);
