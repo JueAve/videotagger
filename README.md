@@ -27,6 +27,23 @@ python -m videotagger --open
 
 Die Anwendung läuft unter <http://127.0.0.1:8421> und ist nur vom eigenen Rechner erreichbar.
 
+### Linux: AppImage
+
+`VideoTagger-<version>-x86_64.AppImage` enthält Python, alle Pakete und FFmpeg, eine Installation ist nicht nötig:
+
+```bash
+chmod +x VideoTagger-*-x86_64.AppImage   # oder im Dateimanager: Eigenschaften → „Als Programm ausführen“
+./VideoTagger-*-x86_64.AppImage          # Doppelklick geht auch
+```
+
+Der Server startet und der Browser öffnet sich. Ein zweiter Start öffnet nur den Browser. Beendet wird über
+**Einstellungen → System → VideoTagger beenden**. Datenbank und Einstellungen liegen wie sonst in `~/.local/share/videotagger`
+bzw. `~/.config/videotagger`, die AppImage-Datei kann also jederzeit ersetzt werden. Startet es nicht (z. B. ohne FUSE
+in Containern), hilft `./VideoTagger-*-x86_64.AppImage --appimage-extract-and-run`.
+
+Selbst bauen: `packaging/appimage/build.sh` (Ergebnis in `dist/`). Bei einem Git-Tag `v*` baut GitHub Actions das AppImage
+und hängt es an das Release.
+
 ## Dateien
 
 | Datei | Linux | Windows |

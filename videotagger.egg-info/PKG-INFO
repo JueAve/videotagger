@@ -1,0 +1,9 @@
+Metadata-Version: 2.4
+Name: videotagger
+Version: 0.1.0
+Summary: Lokale Videoverwaltung mit Tags
+Requires-Python: >=3.11
+Requires-Dist: fastapi>=0.115
+Requires-Dist: uvicorn>=0.30
+Requires-Dist: platformdirs>=4.2
+Requires-Dist: send2trash>=1.8

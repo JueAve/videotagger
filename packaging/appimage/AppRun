@@ -1,0 +1,11 @@
+#!/bin/sh
+# Startet VideoTagger aus dem AppImage: mitgeliefertes Python und FFmpeg.
+HERE="$(dirname "$(readlink -f "$0")")"
+export PATH="$HERE/usr/bin:$PATH"
+export PYTHONNOUSERSITE=1
+unset PYTHONHOME PYTHONPATH
+# Ohne Argumente (Doppelklick): Server starten und Browser öffnen
+if [ "$#" -eq 0 ]; then
+  set -- --open
+fi
+exec "$HERE/usr/bin/python3" -m videotagger "$@"
