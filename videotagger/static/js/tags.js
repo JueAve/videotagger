@@ -14,7 +14,7 @@ function render() {
   $("#count").textContent = `${list.length} von ${tags.length} Tags`;
   $("#list").innerHTML = list.length ? list.map(t => `
     <tr data-id="${t.id}">
-      <td><strong>${esc(t.name)}</strong></td>
+      <td><a href="/search.html?q=${encodeURIComponent(/\s/.test(t.name) ? `"${t.name}"` : t.name)}" title="Videos mit diesem Tag suchen"><strong>${esc(t.name)}</strong></a></td>
       <td class="muted">${esc(t.description || "")}</td>
       <td class="num">${fmtNumber(t.videos)}</td>
       <td style="white-space:nowrap">

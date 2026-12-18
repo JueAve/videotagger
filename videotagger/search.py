@@ -1,0 +1,341 @@
+"""Tag-Suche (Spezifikation 7.1 und 7.2).
+
+Der Suchausdruck wird in einen Syntaxbaum übersetzt und daraus parametrisiertes
+SQL erzeugt. Benutzereingaben werden nie direkt in SQL eingesetzt.
+
+Grammatik (Rangfolge NICHT vor UND vor ODER):
+
+    oder    := und ( ODER und )*
+    und     := nicht ( UND nicht )*
+    nicht   := NICHT nicht | primaer
+    primaer := "(" oder ")" | TAG
+"""
+from __future__ import annotations
+
+import sqlite3
+from dataclasses import dataclass, field
+from typing import Union
+
+from .errors import AppError
+from .tagging import video_tags_for
+
+OPERATORS = {
+    "UND": "AND", "AND": "AND",
+    "ODER": "OR", "OR": "OR",
+    "NICHT": "NOT", "NOT": "NOT",
+}
+MAX_DEPTH = 64
+
+
+# ---------------------------------------------------------------------------
+# Tokenizer
+# ---------------------------------------------------------------------------
+@dataclass
+class Token:
+    kind: str  # LPAREN, RPAREN, AND, OR, NOT, TAG, END
+    value: str
+    start: int
+    end: int
+
+
+class SearchSyntaxError(Exception):
+    def __init__(self, message: str, start: int, end: int):
+        super().__init__(message)
+        self.message = message
+        self.start = start
+        self.end = end
+
+
+def tokenize(text: str) -> list[Token]:
+    tokens: list[Token] = []
+    i, n = 0, len(text)
+    while i < n:
+        c = text[i]
+        if c.isspace():
+            i += 1
+        elif c == "(":
+            tokens.append(Token("LPAREN", c, i, i + 1))
+            i += 1
+        elif c == ")":
+            tokens.append(Token("RPAREN", c, i, i + 1))
+            i += 1
+        elif c == '"':
+            end = text.find('"', i + 1)
+            if end == -1:
+                raise SearchSyntaxError("Anführungszeichen wird nicht geschlossen.", i, n)
+            name = text[i + 1:end].strip()
+            if not name:
+                raise SearchSyntaxError("Leerer Tag-Name in Anführungszeichen.", i, end + 1)
+            tokens.append(Token("TAG", name, i, end + 1))
+            i = end + 1
+        else:
+            j = i
+            while j < n and not text[j].isspace() and text[j] not in '()"':
+                j += 1
+            word = text[i:j]
+            op = OPERATORS.get(word.upper())
+            tokens.append(Token(op or "TAG", word, i, j))
+            i = j
+    tokens.append(Token("END", "", n, n))
+    return tokens
+
+
+# ---------------------------------------------------------------------------
+# Syntaxbaum
+# ---------------------------------------------------------------------------
+@dataclass
+class TagNode:
+    name: str
+    start: int
+    end: int
+    tag_id: int | None = None
+
+
+@dataclass
+class NotNode:
+    child: "Node"
+
+
+@dataclass
+class BinNode:
+    op: str  # AND oder OR
+    children: list["Node"] = field(default_factory=list)
+
+
+Node = Union[TagNode, NotNode, BinNode]
+
+_OP_LABEL = {"AND": "UND", "OR": "ODER", "NOT": "NICHT"}
+
+
+class Parser:
+    def __init__(self, text: str):
+        self.tokens = tokenize(text)
+        self.pos = 0
+        self.depth = 0
+
+    @property
+    def tok(self) -> Token:
+        return self.tokens[self.pos]
+
+    def advance(self) -> Token:
+        t = self.tokens[self.pos]
+        self.pos += 1
+        return t
+
+    def parse(self) -> Node | None:
+        if self.tok.kind == "END":
+            return None
+        node = self.parse_or()
+        if self.tok.kind != "END":
+            t = self.tok
+            if t.kind == "RPAREN":
+                raise SearchSyntaxError("Schließende Klammer ohne öffnende Klammer.", t.start, t.end)
+            prev = self.tokens[self.pos - 1]
+            raise SearchSyntaxError(
+                f"Zwischen „{prev.value}“ und „{t.value}“ fehlt ein Operator (UND, ODER). "
+                "Tag-Namen mit Leerzeichen bitte in Anführungszeichen setzen.",
+                prev.start, t.end,
+            )
+        return node
+
+    def parse_or(self) -> Node:
+        children = [self.parse_and()]
+        while self.tok.kind == "OR":
+            self.advance()
+            children.append(self.parse_and())
+        return children[0] if len(children) == 1 else BinNode("OR", children)
+
+    def parse_and(self) -> Node:
+        children = [self.parse_not()]
+        while self.tok.kind == "AND":
+            self.advance()
+            children.append(self.parse_not())
+        return children[0] if len(children) == 1 else BinNode("AND", children)
+
+    def parse_not(self) -> Node:
+        if self.tok.kind == "NOT":
+            self.advance()
+            self._enter()
+            child = self.parse_not()
+            self.depth -= 1
+            return NotNode(child)
+        return self.parse_primary()
+
+    def parse_primary(self) -> Node:
+        t = self.tok
+        if t.kind == "LPAREN":
+            self.advance()
+            self._enter()
+            if self.tok.kind == "RPAREN":
+                raise SearchSyntaxError("Leere Klammern.", t.start, self.tok.end)
+            node = self.parse_or()
+            if self.tok.kind != "RPAREN":
+                raise SearchSyntaxError("Klammer wird nicht geschlossen.", t.start, self.tok.start)
+            self.advance()
+            self.depth -= 1
+            return node
+        if t.kind == "TAG":
+            self.advance()
+            return TagNode(t.value, t.start, t.end)
+        if t.kind == "END":
+            prev = self.tokens[self.pos - 1] if self.pos else t
+            raise SearchSyntaxError("Der Ausdruck endet unvollständig, es fehlt ein Tag.", prev.start, t.end)
+        if t.kind == "RPAREN":
+            raise SearchSyntaxError("Hier fehlt ein Tag vor der schließenden Klammer.", t.start, t.end)
+        raise SearchSyntaxError(
+            f"An dieser Stelle wird ein Tag erwartet, nicht der Operator {_OP_LABEL[t.kind]}.", t.start, t.end
+        )
+
+    def _enter(self) -> None:
+        self.depth += 1
+        if self.depth > MAX_DEPTH:
+            t = self.tok
+            raise SearchSyntaxError("Der Ausdruck ist zu tief verschachtelt.", t.start, t.end)
+
+
+def parse(text: str) -> Node | None:
+    return Parser(text or "").parse()
+
+
+def tag_nodes(node: Node | None) -> list[TagNode]:
+    if node is None:
+        return []
+    if isinstance(node, TagNode):
+        return [node]
+    if isinstance(node, NotNode):
+        return tag_nodes(node.child)
+    return [t for c in node.children for t in tag_nodes(c)]
+
+
+def resolve_tags(conn: sqlite3.Connection, node: Node | None) -> list[TagNode]:
+    """Ordnet Tag-Namen ohne Rücksicht auf Groß-/Kleinschreibung zu.
+    Gibt die unbekannten Tags zurück."""
+    by_name = {r["name"].casefold(): r["id"] for r in conn.execute("SELECT id, name FROM tags")}
+    unknown = []
+    for t in tag_nodes(node):
+        t.tag_id = by_name.get(t.name.casefold())
+        if t.tag_id is None:
+            unknown.append(t)
+    return unknown
+
+
+def to_sql(node: Node, params: list) -> str:
+    """Erzeugt eine WHERE-Bedingung für die Tabelle videos (Alias v)."""
+    if isinstance(node, TagNode):
+        if node.tag_id is None:
+            return "0"  # unbekannter Tag: kein Video besitzt ihn
+        params.append(node.tag_id)
+        return "EXISTS (SELECT 1 FROM video_tags vt WHERE vt.video_id = v.id AND vt.tag_id = ?)"
+    if isinstance(node, NotNode):
+        return f"NOT ({to_sql(node.child, params)})"
+    joiner = f" {node.op} "
+    return "(" + joiner.join(to_sql(c, params) for c in node.children) + ")"
+
+
+# ---------------------------------------------------------------------------
+# Suche mit Filtern
+# ---------------------------------------------------------------------------
+SORTS = {
+    "name": "v.filename COLLATE NOCASE",
+    "path": "v.path COLLATE NOCASE",
+    "duration": "v.duration_s",
+    "imported": "v.imported_at",
+    "size": "v.size_bytes",
+}
+
+
+@dataclass
+class SearchParams:
+    q: str = ""
+    name: str = ""
+    status: str = "all"  # all, tagged, untagged
+    folder: int | None = None
+    missing: bool = False
+    sort: str = "path"
+    dir: str = "asc"
+
+
+def _register_functions(conn: sqlite3.Connection) -> None:
+    # LIKE und lower() behandeln in SQLite nur ASCII; casefold kann auch Umlaute
+    conn.create_function("vt_casefold", 1, lambda s: s.casefold() if isinstance(s, str) else s,
+                         deterministic=True)
+
+
+def build_where(conn: sqlite3.Connection, p: SearchParams) -> tuple[str, list, list[TagNode]]:
+    """WHERE-Bedingung (für FROM videos v LEFT JOIN folders f) samt Parametern."""
+    try:
+        tree = parse(p.q)
+    except SearchSyntaxError as exc:
+        raise AppError(400, exc.message, position={"start": exc.start, "end": exc.end}) from exc
+    unknown = resolve_tags(conn, tree)
+
+    clauses: list[str] = []
+    params: list = []
+    if p.missing:
+        clauses.append("(f.enabled = 1 OR (v.folder_id IS NULL AND v.status = 'missing'))")
+    else:
+        clauses.append("f.enabled = 1 AND v.status != 'missing'")
+    if tree is not None:
+        clauses.append(to_sql(tree, params))
+    if p.name.strip():
+        _register_functions(conn)
+        clauses.append("instr(vt_casefold(v.filename), ?) > 0")
+        params.append(p.name.strip().casefold())
+    if p.status == "tagged":
+        clauses.append("EXISTS (SELECT 1 FROM video_tags vt WHERE vt.video_id = v.id)")
+    elif p.status == "untagged":
+        clauses.append("NOT EXISTS (SELECT 1 FROM video_tags vt WHERE vt.video_id = v.id)")
+    elif p.status != "all":
+        raise AppError(400, f"Unbekannter Tag-Status: {p.status}")
+    if p.folder is not None:
+        clauses.append("v.folder_id = ?")
+        params.append(p.folder)
+    return " AND ".join(clauses), params, unknown
+
+
+def order_by(p: SearchParams) -> str:
+    col = SORTS.get(p.sort)
+    if col is None:
+        raise AppError(400, f"Unbekannte Sortierung: {p.sort}")
+    if p.dir not in ("asc", "desc"):
+        raise AppError(400, f"Unbekannte Sortierrichtung: {p.dir}")
+    d = p.dir.upper()
+    return f"{col} {d}, v.id {d}"
+
+
+FROM = "FROM videos v LEFT JOIN folders f ON f.id = v.folder_id"
+
+
+def search(conn: sqlite3.Connection, p: SearchParams, page: int = 1, page_size: int = 50) -> dict:
+    where, params, unknown = build_where(conn, p)
+    total = conn.execute(f"SELECT COUNT(*) {FROM} WHERE {where}", params).fetchone()[0]
+    page = max(page, 1)
+    rows = conn.execute(
+        f"""SELECT v.id, v.filename, v.path, f.path AS folder, v.duration_s, v.size_bytes,
+                   v.imported_at, v.status
+            {FROM} WHERE {where} ORDER BY {order_by(p)} LIMIT ? OFFSET ?""",
+        [*params, page_size, (page - 1) * page_size],
+    ).fetchall()
+    items = [dict(r) for r in rows]
+    tags = video_tags_for(conn, [i["id"] for i in items])
+    for item in items:
+        item["tags"] = tags.get(item["id"], [])
+    return {
+        "total": total,
+        "page": page,
+        "page_size": page_size,
+        "items": items,
+        "unknown_tags": [{"name": t.name, "start": t.start, "end": t.end} for t in unknown],
+    }
+
+
+def check(conn: sqlite3.Connection, q: str) -> dict:
+    """Prüft einen Ausdruck für die Markierung im Eingabefeld."""
+    try:
+        tree = parse(q)
+    except SearchSyntaxError as exc:
+        return {"ok": False, "error": {"message": exc.message, "start": exc.start, "end": exc.end},
+                "unknown_tags": []}
+    unknown = resolve_tags(conn, tree)
+    return {"ok": True, "error": None,
+            "unknown_tags": [{"name": t.name, "start": t.start, "end": t.end} for t in unknown]}

@@ -43,7 +43,21 @@ Ordner, Dateiendungen und alle anderen Einstellungen werden in der Anwendung gep
 1. **Einstellungen → Videoordner**: Stammverzeichnisse eintragen (z. B. `/mnt/videos`, `D:\Videos`, `\\nas\serien`) und Scan starten.
 2. **Dashboard**: zeigt Gesamtzahl, getaggte und ungetaggte Videos. Ein Klick auf ein ungetaggtes Video öffnet den Player.
 3. **Player**: Tags eingeben (Autovervollständigung, neue Tags nach Rückfrage), dann „Speichern und nächstes“ (`Strg`+`Enter`).
-4. **Tags**: Übersicht mit Anzahl, Umbenennen, Zusammenführen, Beschreibung, Löschen.
+4. **Tags**: Übersicht mit Anzahl, Umbenennen, Zusammenführen, Beschreibung, Löschen. Ein Klick auf einen Tag öffnet die Suche.
+5. **Suche**: Tags mit `UND`, `ODER`, `NICHT` und Klammern kombinieren, dazu Filter für Dateiname, Tag-Status, Ordner und fehlende Videos.
+   Daneben eine **SQL-Konsole** für freie, nur lesende Abfragen.
+
+### Suchsyntax
+
+| Ausdruck | Ergebnis |
+|---|---|
+| `A UND B` | Videos mit beiden Tags |
+| `A ODER B` | Videos mit mindestens einem der Tags |
+| `A UND B UND NICHT C` | Videos mit A und B, aber ohne C |
+| `A UND (B ODER C)` | Videos mit A und mindestens einem von B oder C |
+| `"Road Trip" ODER urlaub` | Tag-Namen mit Leerzeichen in Anführungszeichen, Groß-/Kleinschreibung egal |
+
+Rangfolge: NICHT vor UND vor ODER. `AND`, `OR`, `NOT` werden ebenfalls akzeptiert.
 
 Tasten im Player: `Leertaste` Play/Pause, `←`/`→` 10 Sekunden spulen, `F` Vollbild, `M` Stumm.
 
@@ -72,4 +86,4 @@ Die Tests erzeugen kleine Testvideos mit FFmpeg (MP4 H.264/AAC, MKV H.264/AAC, M
 
 ## Stand
 
-Phase 1 (Grundanwendung) laut Spezifikation v1.1. Suche (Phase 2) und Export (Phase 3) folgen.
+Phase 1 (Grundanwendung) und Phase 2 (Suchsystem) laut Spezifikation v1.1. Export (Phase 3) folgt.

@@ -1,0 +1,101 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>VideoTagger – Suche</title>
+  <link rel="icon" href="/favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="/css/app.css">
+</head>
+<body>
+<main>
+  <div class="tabs">
+    <button class="tab active" data-tab="tags">Tag-Suche</button>
+    <button class="tab" data-tab="sql">SQL-Konsole</button>
+  </div>
+
+  <section id="tab-tags">
+    <div class="panel">
+      <form id="search-form">
+        <div class="autocomplete">
+          <input id="q" type="text" autocomplete="off" spellcheck="false"
+                 placeholder='z. B. Urlaub UND (Strand ODER Berge) UND NICHT "Road Trip"'>
+          <div id="suggestions" class="suggestions hidden"></div>
+        </div>
+        <div id="q-preview" class="query-preview small"></div>
+        <div class="row filters">
+          <input id="name" type="search" placeholder="Dateiname enthält…" class="grow">
+          <select id="status" title="Tag-Status">
+            <option value="all">Alle Videos</option>
+            <option value="tagged">Nur getaggte</option>
+            <option value="untagged">Nur ungetaggte</option>
+          </select>
+          <select id="folder" title="Ordner"><option value="">Alle Ordner</option></select>
+          <select id="sort" title="Sortierung">
+            <option value="path:asc">Pfad (A–Z)</option>
+            <option value="path:desc">Pfad (Z–A)</option>
+            <option value="name:asc">Name (A–Z)</option>
+            <option value="name:desc">Name (Z–A)</option>
+            <option value="duration:desc">Laufzeit (längste zuerst)</option>
+            <option value="duration:asc">Laufzeit (kürzeste zuerst)</option>
+            <option value="imported:desc">Importdatum (neueste zuerst)</option>
+            <option value="imported:asc">Importdatum (älteste zuerst)</option>
+          </select>
+          <label class="small"><input id="missing" type="checkbox"> auch fehlende anzeigen</label>
+          <button class="primary">Suchen</button>
+        </div>
+      </form>
+      <p class="muted small" style="margin:10px 0 0">
+        Operatoren: <strong>UND</strong>, <strong>ODER</strong>, <strong>NICHT</strong> und Klammern.
+        NICHT bindet stärker als UND, UND stärker als ODER. Tag-Namen mit Leerzeichen in Anführungszeichen.
+      </p>
+    </div>
+
+    <div class="panel">
+      <div class="row" style="margin-bottom:8px">
+        <h2 class="grow" style="margin:0" id="result-title">Ergebnisse</h2>
+      </div>
+      <table>
+        <thead><tr>
+          <th>Dateiname</th><th>Ordner</th><th style="text-align:right">Laufzeit</th><th>Tags</th>
+        </tr></thead>
+        <tbody id="results"></tbody>
+      </table>
+      <div class="pager">
+        <span id="page-info" class="muted small"></span>
+        <button id="prev">Zurück</button>
+        <button id="next">Weiter</button>
+      </div>
+    </div>
+  </section>
+
+  <section id="tab-sql" class="hidden">
+    <div class="sql-layout">
+      <div class="panel">
+        <textarea id="sql" rows="7" spellcheck="false"
+          placeholder="SELECT filename, duration_s FROM videos ORDER BY duration_s DESC LIMIT 20"></textarea>
+        <div class="row" style="margin-top:10px">
+          <select id="examples" class="grow">
+            <option value="">Beispielabfragen…</option>
+          </select>
+          <button id="run-sql" class="primary" title="Strg+Enter">Ausführen</button>
+        </div>
+        <p class="muted small" style="margin-bottom:0">
+          Nur lesende Abfragen. Höchstens 1.000 Zeilen, Abbruch nach 10 Sekunden.
+        </p>
+      </div>
+      <div class="panel schema">
+        <h2>Schema</h2>
+        <div id="schema" class="small"></div>
+      </div>
+    </div>
+    <div class="panel">
+      <div id="sql-info" class="muted small" style="margin-bottom:8px">Noch keine Abfrage ausgeführt.</div>
+      <div class="table-scroll"><table id="sql-result"></table></div>
+    </div>
+  </section>
+</main>
+<script src="/js/common.js"></script>
+<script src="/js/search.js"></script>
+</body>
+</html>

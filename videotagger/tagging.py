@@ -149,3 +149,20 @@ def set_video_tags(conn: sqlite3.Connection, video_id: int, tag_ids: list[int]) 
         )
     conn.commit()
     return video_tags(conn, video_id)
+
+
+def video_tags_for(conn: sqlite3.Connection, video_ids: list[int]) -> dict[int, list[str]]:
+    """Tag-Namen für mehrere Videos, alphabetisch sortiert."""
+    result: dict[int, list[str]] = {}
+    for start in range(0, len(video_ids), 500):
+        chunk = video_ids[start:start + 500]
+        if not chunk:
+            continue
+        marks = ",".join("?" * len(chunk))
+        for r in conn.execute(
+            f"SELECT vt.video_id, t.name FROM video_tags vt JOIN tags t ON t.id = vt.tag_id "
+            f"WHERE vt.video_id IN ({marks}) ORDER BY t.name COLLATE NOCASE",
+            chunk,
+        ):
+            result.setdefault(r[0], []).append(r[1])
+    return result

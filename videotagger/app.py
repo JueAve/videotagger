@@ -13,7 +13,7 @@ from fastapi.responses import FileResponse, JSONResponse, StreamingResponse
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field
 
-from . import __version__, database as db, folders, library, tagging
+from . import __version__, database as db, folders, library, search as searching, sqlconsole, tagging
 from .config import Config
 from .errors import AppError
 from .paths import long_path
@@ -71,6 +71,10 @@ class SettingsIn(BaseModel):
 
 class Empty(BaseModel):
     pass
+
+
+class SqlIn(BaseModel):
+    query: str
 
 
 def create_app(cfg: Config) -> FastAPI:
@@ -276,6 +280,36 @@ def create_app(cfg: Config) -> FastAPI:
     @app.delete("/api/tags/{tag_id}")
     def delete_tag(tag_id: int, conn=Conn):
         return tagging.delete_tag(conn, tag_id)
+
+    # ----- Suche ----------------------------------------------------------------
+    @app.get("/api/search")
+    def get_search(
+        q: str = "",
+        name: str = "",
+        status: str = "all",
+        folder: int | None = None,
+        missing: bool = False,
+        sort: str = "path",
+        dir: str = "asc",
+        page: int = Query(1, ge=1),
+        conn=Conn,
+    ):
+        params = searching.SearchParams(q=q, name=name, status=status, folder=folder,
+                                        missing=missing, sort=sort, dir=dir)
+        return searching.search(conn, params, page, db.get_setting(conn, "page_size"))
+
+    @app.get("/api/search/check")
+    def get_search_check(q: str = "", conn=Conn):
+        return searching.check(conn, q)
+
+    # ----- SQL-Konsole ------------------------------------------------------------
+    @app.get("/api/sql/schema")
+    def get_sql_schema(conn=Conn):
+        return sqlconsole.schema(conn)
+
+    @app.post("/api/sql")
+    def post_sql(body: SqlIn):
+        return sqlconsole.run_query(cfg.database, body.query)
 
     # ----- Frontend -------------------------------------------------------------
     app.mount("/", StaticFiles(directory=STATIC_DIR, html=True), name="static")

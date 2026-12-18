@@ -138,6 +138,7 @@ function promptBox(title, value = "", text = "", okLabel = "Übernehmen") {
 function renderNav(active) {
   const links = [
     ["index", "/", "Dashboard"],
+    ["search", "/search.html", "Suche"],
     ["tags", "/tags.html", "Tags"],
     ["settings", "/settings.html", "Einstellungen"],
   ];
@@ -146,7 +147,7 @@ function renderNav(active) {
   header.innerHTML =
     `<a class="brand" href="/">VideoTagger</a><nav>` +
     links.map(([k, href, label]) => `<a href="${href}" class="${k === active ? "active" : ""}">${label}</a>`).join("") +
-    `<span class="disabled-link" title="Folgt in Phase 2">Suche</span></nav><span class="spacer"></span>`;
+    `</nav><span class="spacer"></span>`;
   document.body.prepend(header);
 }
 
