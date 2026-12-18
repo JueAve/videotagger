@@ -96,7 +96,26 @@ video.addEventListener("error", () => {
   const code = video.error ? video.error.code : 0;
   const reason = { 2: "Netzwerkfehler", 3: "Dekodierfehler", 4: "Format wird nicht unterstützt" }[code] || "Unbekannter Fehler";
   showMessage(`Das Video kann nicht abgespielt werden (${reason}).`);
+  explainStreamError(video.src);
 });
+
+// Hat der Server statt des Videos einen Fehler geschickt, dessen Meldung anzeigen
+async function explainStreamError(src) {
+  try {
+    const r = await fetch(src, { headers: { Range: "bytes=0-1" } });
+    let detail = "";
+    if (!r.ok) {
+      const body = await r.text();
+      try { detail = JSON.parse(body).error || ""; } catch { detail = body.slice(0, 200); }
+      detail = detail || `Server antwortet mit Status ${r.status}`;
+    } else {
+      const buf = new Uint8Array(await r.arrayBuffer());
+      if (!buf.length) detail = "Der Server hat keine Videodaten geliefert (FFmpeg-Fehler, siehe Log-Datei unter Einstellungen → System).";
+      else detail = `Der Browser kann dieses Format nicht abspielen (${r.headers.get("Content-Type") || "?"}, Wiedergabe: ${info ? info.delivery : "?"}).`;
+    }
+    if (video.src === src) showMessage(`Das Video kann nicht abgespielt werden. ${detail}`);
+  } catch (e) { /* Meldung von oben bleibt stehen */ }
+}
 video.addEventListener("click", togglePlay);
 video.addEventListener("dblclick", toggleFullscreen);
 

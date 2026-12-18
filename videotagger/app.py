@@ -131,7 +131,9 @@ def create_app(cfg: Config) -> FastAPI:
     Conn = Depends(get_conn)
 
     @app.exception_handler(AppError)
-    async def app_error(_req: Request, exc: AppError):
+    async def app_error(req: Request, exc: AppError):
+        if req.url.path.endswith("/stream") or exc.status >= 500:
+            log.warning("%s %s -> %s: %s", req.method, req.url.path, exc.status, exc.message)
         return JSONResponse({"error": exc.message, **exc.extra}, status_code=exc.status)
 
     # ----- System -------------------------------------------------------------

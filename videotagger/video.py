@@ -7,6 +7,7 @@ import logging
 import os
 import subprocess
 import sys
+import threading
 from dataclasses import dataclass
 
 from .paths import long_path
@@ -161,11 +162,27 @@ def ffmpeg_stream_args(
 
 def start_ffmpeg(args: list[str]) -> subprocess.Popen:
     # Aufruf mit Argumentliste, ohne Shell (Spezifikation 10)
-    return subprocess.Popen(
+    proc = subprocess.Popen(
         args,
         stdin=subprocess.DEVNULL,
         stdout=subprocess.PIPE,
-        stderr=subprocess.DEVNULL,
+        stderr=subprocess.PIPE,
         bufsize=STREAM_BUFFER,
         creationflags=_NO_WINDOW,
     )
+    # Fehlermeldungen von FFmpeg (loglevel error) ins Log schreiben
+    threading.Thread(target=_log_stderr, args=(proc, args), daemon=True).start()
+    return proc
+
+
+def _log_stderr(proc: subprocess.Popen, args: list[str]) -> None:
+    lines = []
+    for raw in proc.stderr:
+        line = raw.decode("utf-8", "replace").rstrip()
+        if line and len(lines) < 20:
+            lines.append(line)
+    proc.stderr.close()
+    code = proc.wait()
+    # -9/-15 bzw. 1 nach Abbruch durch uns (Spulen, Seitenwechsel) ist normal
+    if lines and code not in (-9, -15):
+        log.warning("FFmpeg-Fehler (Exitcode %s) bei %s:\n%s", code, args[args.index("-i") + 1], "\n".join(lines))
