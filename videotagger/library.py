@@ -123,6 +123,18 @@ def _neighbor(conn: sqlite3.Connection, video_id: int | None, sort: str, directi
     return row["id"] if row else None
 
 
+def file_available(path: str) -> bool:
+    """Ist die Datei gerade erreichbar? (Laufwerk eingebunden, Tresor entsperrt …)"""
+    import os
+
+    from .paths import long_path
+
+    try:
+        return os.path.isfile(long_path(path))
+    except OSError:
+        return False
+
+
 def video_detail(conn: sqlite3.Connection, video_id: int) -> dict:
     row = conn.execute(
         """
@@ -135,6 +147,7 @@ def video_detail(conn: sqlite3.Connection, video_id: int) -> dict:
         raise AppError(404, "Video nicht gefunden.")
     d = dict(row)
     d["delivery"] = delivery_mode(d["container"], d["video_codec"], d["audio_codec"])
+    d["available"] = file_available(d["path"])
     d["tags"] = video_tags(conn, video_id)
     return d
 

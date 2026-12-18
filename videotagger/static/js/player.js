@@ -43,6 +43,17 @@ function showMessage(text) {
   el.classList.toggle("hidden", !text);
 }
 
+// Datei gerade nicht erreichbar (z. B. Tresor gesperrt, Laufwerk nicht eingebunden)
+function showUnavailable(v) {
+  const el = $("#video-msg");
+  el.innerHTML = `<div><strong>Die Videodatei ist gerade nicht erreichbar.</strong></div>
+    <div class="small" style="margin:6px 0; word-break:break-all">${esc(v.path)}</div>
+    <div class="small">Ist das Laufwerk eingebunden bzw. der Cryptomator-Tresor entsperrt?</div>
+    <button id="btn-retry" style="margin-top:10px">Erneut versuchen</button>`;
+  el.classList.remove("hidden");
+  $("#btn-retry").addEventListener("click", () => loadVideo(videoId));
+}
+
 function seekTo(t, keepPlaying = !video.paused) {
   if (!info) return;
   const max = duration || video.duration || 0;
@@ -554,6 +565,7 @@ async function loadVideo(id, push = false) {
     $("#t-total").textContent = fmtDuration(duration || null);
     if (v.status === "missing") showMessage("Die Datei wurde beim letzten Scan nicht gefunden.");
     else if (v.status === "error") showMessage("Die Datei konnte beim Scan nicht gelesen werden.");
+    else if (!v.available) showUnavailable(v);
     else {
       video.src = streamUrl(0);
       autoplay();
