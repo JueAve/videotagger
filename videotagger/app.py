@@ -313,13 +313,14 @@ def create_app(cfg: Config) -> FastAPI:
         folder: int | None = None,
         missing: bool = False,
         min_rating: int | None = None,
+        rating: str = "",
         sort: str = "path",
         dir: str = "asc",
         page: int = Query(1, ge=1),
         conn=Conn,
     ):
-        params = searching.SearchParams(q=q, name=name, status=status, folder=folder,
-                                        missing=missing, min_rating=min_rating, sort=sort, dir=dir)
+        params = searching.SearchParams(q=q, name=name, status=status, folder=folder, missing=missing,
+                                        min_rating=min_rating, rating=rating, sort=sort, dir=dir)
         return searching.search(conn, params, page, db.get_setting(conn, "page_size"))
 
     @app.get("/api/search/check")
@@ -348,12 +349,13 @@ def create_app(cfg: Config) -> FastAPI:
         status: str = "all",
         folder: int | None = None,
         min_rating: int | None = None,
+        rating: str = "",
         sort: str = "path",
         dir: str = "asc",
         conn=Conn,
     ):
         params = searching.SearchParams(q=q, name=name, status=status, folder=folder,
-                                        min_rating=min_rating, sort=sort, dir=dir)
+                                        min_rating=min_rating, rating=rating, sort=sort, dir=dir)
         return _download(playlist.rows_for_search(conn, params), fmt)
 
     @app.post("/api/export/sql")

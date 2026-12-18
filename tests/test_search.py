@@ -4,6 +4,7 @@ import pytest
 from videotagger import database as db
 from videotagger import search as s
 from videotagger.app import create_app
+from videotagger.errors import AppError
 
 
 @pytest.fixture
@@ -141,3 +142,47 @@ def test_api(tmp_path):
         chk = c.get("/api/search/check", params={"q": "Urlaub ODER Sommer"}).json()
         assert chk["ok"] and chk["unknown_tags"][0]["name"] == "Sommer"
         assert c.get("/api/search/check", params={"q": "("}).json()["ok"] is False
+
+
+@pytest.fixture
+def rated(conn):
+    # Bewertungen: 1→5, 2→3, 3→3, 4→1, 5→4; übrige unbewertet
+    conn.executemany("UPDATE videos SET rating = ? WHERE id = ?", [(5, 1), (3, 2), (3, 3), (1, 4), (4, 5)])
+    conn.commit()
+    return conn
+
+
+@pytest.mark.parametrize("query, expected", [
+    ("A UND bewertung:3", {2, 3}),                 # Beispiel: Tag A und genau 3 Sterne
+    ("bewertung:3", {2, 3}),
+    ("Bewertung:3-5 UND B", {2, 5}),
+    ("bewertung:>=4", {1, 5}),
+    ("bewertung:4+", {1, 5}),
+    ("bewertung:<3", {4}),
+    ("bewertung:keine", {6, 7, 8}),
+    ("A UND NICHT bewertung:keine UND NICHT bewertung:5", {2, 3, 4}),
+    ("(bewertung:5 ODER bewertung:1) UND C", {4}),
+    ("rating:3", {2, 3}),
+])
+def test_rating_in_query(rated, query, expected):
+    assert ids(rated, query) == expected
+
+
+@pytest.mark.parametrize("bad", ["bewertung:6", "bewertung:", "bewertung:5-3", "bewertung:abc", "bewertung:<1"])
+def test_invalid_rating_is_syntax_error(rated, bad):
+    with pytest.raises(s.SearchSyntaxError) as e:
+        s.parse(f"A UND {bad}")
+    assert (e.value.start, e.value.end) == (6, 6 + len(bad))
+
+
+def test_quoted_rating_is_tag_name(rated):
+    r = s.search(rated, s.SearchParams(q='"bewertung:3"'))
+    assert r["items"] == [] and r["unknown_tags"][0]["name"] == "bewertung:3"
+
+
+def test_rating_filter_param(rated):
+    assert ids(rated, "A", rating="3") == {2, 3}
+    assert ids(rated, "", rating=">=4") == {1, 5}
+    assert ids(rated, "", rating="keine") == {6, 7, 8}
+    with pytest.raises(AppError):
+        ids(rated, "", rating="7")
