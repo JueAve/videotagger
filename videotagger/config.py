@@ -21,6 +21,9 @@ APP_NAME = "VideoTagger" if IS_WINDOWS else "videotagger"
 
 log = logging.getLogger("videotagger")
 
+DEFAULT_PORT = 8421
+OLD_DEFAULT_PORT = 8000  # Standard bis Version 0.1, wird in unveränderten config.json umgestellt
+
 
 def config_dir() -> Path:
     # Linux: ~/.config/videotagger, Windows: %APPDATA%\VideoTagger
@@ -42,10 +45,11 @@ def log_dir() -> Path:
 
 @dataclass
 class Config:
-    port: int = 8000
+    port: int = DEFAULT_PORT
     database: Path = None  # type: ignore[assignment]
     ffmpeg_path: str | None = None
     log_file: Path | None = None
+    config_file: Path | None = None
 
     def __post_init__(self) -> None:
         if self.database is None:
@@ -81,21 +85,30 @@ def load_config(path: Path | None = None) -> Config:
             data = json.loads(path.read_text(encoding="utf-8"))
         except (OSError, json.JSONDecodeError) as exc:
             log.warning("config.json nicht lesbar (%s), Standardwerte werden verwendet", exc)
+        # Automatisch angelegte config.json der Vorversion auf den neuen Standardport umstellen
+        if data == {"port": OLD_DEFAULT_PORT, "database": None, "ffmpeg_path": None}:
+            data["port"] = DEFAULT_PORT
+            try:
+                path.write_text(json.dumps(data, indent=2), encoding="utf-8")
+                log.info("Standardport in config.json auf %d geändert", DEFAULT_PORT)
+            except OSError:
+                pass
     else:
         try:
             path.parent.mkdir(parents=True, exist_ok=True)
             path.write_text(
-                json.dumps({"port": 8000, "database": None, "ffmpeg_path": None}, indent=2),
+                json.dumps({"port": DEFAULT_PORT, "database": None, "ffmpeg_path": None}, indent=2),
                 encoding="utf-8",
             )
         except OSError as exc:
             log.warning("config.json konnte nicht angelegt werden: %s", exc)
     db = data.get("database")
     return Config(
-        port=int(data.get("port") or 8000),
+        port=int(data.get("port") or DEFAULT_PORT),
         database=Path(db).expanduser() if db else None,  # type: ignore[arg-type]
         ffmpeg_path=data.get("ffmpeg_path") or None,
         log_file=log_dir() / "videotagger.log",
+        config_file=path,
     )
 
 

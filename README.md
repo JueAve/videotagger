@@ -25,7 +25,7 @@ pip install -r requirements.txt
 python -m videotagger --open
 ```
 
-Die Anwendung läuft unter <http://127.0.0.1:8000> und ist nur vom eigenen Rechner erreichbar.
+Die Anwendung läuft unter <http://127.0.0.1:8421> und ist nur vom eigenen Rechner erreichbar.
 
 ## Dateien
 
@@ -38,8 +38,11 @@ Die Anwendung läuft unter <http://127.0.0.1:8000> und ist nur vom eigenen Rechn
 `config.json` enthält nur Port, Datenbankpfad und optional den FFmpeg-Pfad (Ordner oder Pfad zu `ffmpeg`):
 
 ```json
-{ "port": 8000, "database": null, "ffmpeg_path": null }
+{ "port": 8421, "database": null, "ffmpeg_path": null }
 ```
+
+Ist der Port belegt, bricht der Start mit einem Hinweis ab. Dann einen anderen Port in `config.json` eintragen
+oder einmalig mit `--port` starten, z. B. `python -m videotagger --port 8422` bzw. `./start.sh --port 8422`.
 
 Ordner, Dateiendungen und alle anderen Einstellungen werden in der Anwendung gepflegt und in der Datenbank gespeichert.
 
