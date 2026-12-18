@@ -1,0 +1,181 @@
+// Gemeinsame Hilfsfunktionen für alle Seiten
+"use strict";
+
+class ApiError extends Error {
+  constructor(status, data) {
+    super((data && data.error) || `Fehler ${status}`);
+    this.status = status;
+    this.data = data || {};
+  }
+}
+
+async function api(method, url, body) {
+  const opts = { method, headers: { "Accept": "application/json" } };
+  if (method !== "GET") {
+    opts.headers["Content-Type"] = "application/json";
+    opts.body = JSON.stringify(body === undefined ? {} : body);
+  }
+  const res = await fetch(url, opts);
+  let data = null;
+  const text = await res.text();
+  if (text) {
+    try { data = JSON.parse(text); } catch { data = { error: text }; }
+  }
+  if (!res.ok) {
+    let err = data;
+    if (data && Array.isArray(data.detail)) err = { error: "Ungültige Eingabe: " + data.detail.map(d => d.msg).join(", ") };
+    throw new ApiError(res.status, err);
+  }
+  return data;
+}
+
+function esc(value) {
+  return String(value ?? "").replace(/[&<>"']/g, c => ({
+    "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;",
+  }[c]));
+}
+
+function fmtDuration(sec) {
+  if (sec == null || isNaN(sec)) return "–";
+  sec = Math.max(0, Math.floor(sec));
+  const h = Math.floor(sec / 3600), m = Math.floor((sec % 3600) / 60), s = sec % 60;
+  const pad = n => String(n).padStart(2, "0");
+  return h > 0 ? `${h}:${pad(m)}:${pad(s)}` : `${m}:${pad(s)}`;
+}
+
+function fmtDate(iso) {
+  if (!iso) return "–";
+  const d = new Date(iso);
+  return d.toLocaleDateString("de-DE", { year: "numeric", month: "2-digit", day: "2-digit" });
+}
+
+function fmtSize(bytes) {
+  if (bytes == null) return "–";
+  const units = ["B", "KB", "MB", "GB", "TB"];
+  let i = 0, v = bytes;
+  while (v >= 1024 && i < units.length - 1) { v /= 1024; i++; }
+  return `${v.toLocaleString("de-DE", { maximumFractionDigits: i ? 1 : 0 })} ${units[i]}`;
+}
+
+function fmtNumber(n) {
+  return Number(n || 0).toLocaleString("de-DE");
+}
+
+function $(sel, root = document) { return root.querySelector(sel); }
+
+function toast(message, isError = false) {
+  const el = document.createElement("div");
+  el.className = "toast" + (isError ? " error" : "");
+  el.textContent = message;
+  document.body.appendChild(el);
+  setTimeout(() => el.remove(), isError ? 6000 : 3000);
+}
+
+function showError(err) {
+  console.error(err);
+  toast(err.message || String(err), true);
+}
+
+/**
+ * Dialog mit frei wählbaren Schaltflächen. Gibt den Wert der gewählten
+ * Schaltfläche zurück, bei Abbruch null. Mit input: {value} gibt es ein Eingabefeld.
+ */
+function choose({ title, text = "", buttons, input = null }) {
+  return new Promise(resolve => {
+    const dlg = document.createElement("dialog");
+    dlg.innerHTML = `<h3>${esc(title)}</h3>${text ? `<p>${esc(text)}</p>` : ""}` +
+      (input ? `<input type="text" maxlength="${input.maxlength || 500}">` : "") +
+      `<div class="buttons"></div>`;
+    const field = dlg.querySelector("input");
+    if (field) field.value = input.value || "";
+    const box = dlg.querySelector(".buttons");
+    let result = null;
+    for (const b of buttons) {
+      const btn = document.createElement("button");
+      btn.textContent = b.label;
+      if (b.className) btn.className = b.className;
+      btn.addEventListener("click", () => {
+        result = b.value === undefined ? null : (field && b.value === true ? field.value : b.value);
+        dlg.close();
+      });
+      box.appendChild(btn);
+    }
+    if (field) {
+      field.addEventListener("keydown", e => {
+        if (e.key === "Enter") {
+          e.preventDefault();
+          const def = buttons.find(b => b.value === true);
+          if (def) { result = field.value; dlg.close(); }
+        }
+      });
+    }
+    dlg.addEventListener("close", () => { dlg.remove(); resolve(result); });
+    document.body.appendChild(dlg);
+    dlg.showModal();
+    (field || box.querySelector("button.primary") || box.lastChild).focus();
+    if (field) field.select();
+  });
+}
+
+async function confirmBox(title, text, okLabel = "OK", danger = false) {
+  const r = await choose({
+    title, text,
+    buttons: [
+      { label: "Abbrechen", value: null },
+      { label: okLabel, value: true, className: danger ? "primary danger" : "primary" },
+    ],
+  });
+  return r === true;
+}
+
+function promptBox(title, value = "", text = "", okLabel = "Übernehmen") {
+  return choose({
+    title, text, input: { value },
+    buttons: [{ label: "Abbrechen", value: null }, { label: okLabel, value: true, className: "primary" }],
+  });
+}
+
+function renderNav(active) {
+  const links = [
+    ["index", "/", "Dashboard"],
+    ["tags", "/tags.html", "Tags"],
+    ["settings", "/settings.html", "Einstellungen"],
+  ];
+  const header = document.createElement("header");
+  header.className = "nav";
+  header.innerHTML =
+    `<a class="brand" href="/">VideoTagger</a><nav>` +
+    links.map(([k, href, label]) => `<a href="${href}" class="${k === active ? "active" : ""}">${label}</a>`).join("") +
+    `<span class="disabled-link" title="Folgt in Phase 2">Suche</span></nav><span class="spacer"></span>`;
+  document.body.prepend(header);
+}
+
+async function checkSystem() {
+  try {
+    const sys = await api("GET", "/api/system");
+    const missing = [];
+    if (!sys.ffprobe) missing.push("FFprobe");
+    if (!sys.ffmpeg) missing.push("FFmpeg");
+    if (missing.length) {
+      const n = document.createElement("div");
+      n.className = "notice";
+      n.innerHTML = `<strong>${missing.join(" und ")} nicht gefunden.</strong> Ohne FFmpeg werden keine
+        Videoeigenschaften erkannt und MKV-Dateien können nicht abgespielt werden. Unter Linux z. B.
+        <code>sudo apt install ffmpeg</code>, unter Windows <code>winget install Gyan.FFmpeg</code>
+        oder den Pfad in der config.json angeben. Danach VideoTagger neu starten.`;
+      $("main").prepend(n);
+    }
+  } catch (e) { /* Hinweis ist optional */ }
+}
+
+// Sortierung für Dashboard und „nächstes ungetaggtes Video“
+function getSort() {
+  return {
+    sort: localStorage.getItem("vt-sort") || "path",
+    dir: localStorage.getItem("vt-dir") || "asc",
+  };
+}
+function setSort(sort, dir) {
+  localStorage.setItem("vt-sort", sort);
+  localStorage.setItem("vt-dir", dir);
+}

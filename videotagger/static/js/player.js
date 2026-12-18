@@ -1,0 +1,339 @@
+"use strict";
+
+const params = new URLSearchParams(location.search);
+const videoId = Number(params.get("id"));
+const video = $("#video");
+const seek = $("#seek");
+
+// Eine ID pro Browser-Tab, damit der Server höchstens einen FFmpeg-Prozess je Tab startet
+let tabId = sessionStorage.getItem("vt-tab");
+if (!tabId) {
+  tabId = (crypto.randomUUID ? crypto.randomUUID() : String(Math.random()).slice(2));
+  sessionStorage.setItem("vt-tab", tabId);
+}
+
+let info = null;       // Videodaten vom Server
+let duration = 0;      // Gesamtlaufzeit aus der Datenbank (FFprobe)
+let offset = 0;        // Startzeit des aktuellen Streams (Remux/Transkodierung)
+let seeking = false;   // Benutzer zieht den Fortschrittsbalken
+let allTags = [];      // alle Tags für die Autovervollständigung
+let assigned = [];     // Tags des Videos (noch nicht gespeichert)
+let savedIds = "";     // zuletzt gespeicherter Zustand
+let activeSuggestion = -1;
+
+// ---------------------------------------------------------------------------
+// Player
+// ---------------------------------------------------------------------------
+const isDirect = () => info && info.delivery === "direct";
+
+function streamUrl(t) {
+  const q = new URLSearchParams({ tab: tabId });
+  if (!isDirect() && t > 0) q.set("t", t.toFixed(2));
+  return `/api/videos/${videoId}/stream?${q}`;
+}
+
+function currentTime() {
+  return isDirect() ? video.currentTime : offset + video.currentTime;
+}
+
+function showMessage(text) {
+  const el = $("#video-msg");
+  el.textContent = text || "";
+  el.classList.toggle("hidden", !text);
+}
+
+function seekTo(t, keepPlaying = !video.paused) {
+  if (!info) return;
+  const max = duration || video.duration || 0;
+  t = Math.max(0, max ? Math.min(t, max - 0.5) : t);
+  if (isDirect()) {
+    video.currentTime = t;
+  } else {
+    // Stream mit Startzeit neu laden (-ss)
+    offset = t;
+    video.src = streamUrl(t);
+    if (keepPlaying) video.play().catch(() => {});
+  }
+  updateTime();
+}
+
+function updateTime() {
+  const t = currentTime();
+  if (!seeking) seek.value = t;
+  $("#t-cur").textContent = fmtDuration(seeking ? Number(seek.value) : t);
+}
+
+function togglePlay() {
+  if (video.paused) video.play().catch(err => showMessage("Wiedergabe nicht möglich: " + err.message));
+  else video.pause();
+}
+
+function toggleFullscreen() {
+  const wrap = $("#wrap");
+  if (document.fullscreenElement) document.exitFullscreen();
+  else wrap.requestFullscreen().catch(() => {});
+}
+
+function updateVolumeUi() {
+  $("#btn-mute").textContent = video.muted || video.volume === 0 ? "🔇" : "🔊";
+  $("#volume").value = video.muted ? 0 : video.volume;
+}
+
+video.addEventListener("play", () => { $("#btn-play").textContent = "⏸"; showMessage(""); });
+video.addEventListener("pause", () => { $("#btn-play").textContent = "▶"; });
+video.addEventListener("timeupdate", updateTime);
+video.addEventListener("loadedmetadata", () => {
+  if (!duration && isFinite(video.duration)) {
+    duration = video.duration;
+    seek.max = duration;
+    $("#t-total").textContent = fmtDuration(duration);
+  }
+});
+video.addEventListener("waiting", () => {});
+video.addEventListener("error", () => {
+  if (!video.src) return;
+  const code = video.error ? video.error.code : 0;
+  const reason = { 2: "Netzwerkfehler", 3: "Dekodierfehler", 4: "Format wird nicht unterstützt" }[code] || "Unbekannter Fehler";
+  showMessage(`Das Video kann nicht abgespielt werden (${reason}).`);
+});
+video.addEventListener("click", togglePlay);
+video.addEventListener("dblclick", toggleFullscreen);
+
+$("#btn-play").addEventListener("click", togglePlay);
+$("#btn-back").addEventListener("click", () => seekTo(currentTime() - 10));
+$("#btn-fwd").addEventListener("click", () => seekTo(currentTime() + 10));
+$("#btn-full").addEventListener("click", toggleFullscreen);
+$("#btn-mute").addEventListener("click", () => {
+  video.muted = !video.muted;
+  if (!video.muted && video.volume === 0) video.volume = 0.5;
+  localStorage.setItem("vt-muted", video.muted ? "1" : "0");
+  updateVolumeUi();
+});
+$("#volume").addEventListener("input", e => {
+  video.volume = Number(e.target.value);
+  video.muted = video.volume === 0;
+  localStorage.setItem("vt-volume", video.volume);
+  localStorage.setItem("vt-muted", video.muted ? "1" : "0");
+  updateVolumeUi();
+});
+seek.addEventListener("input", () => { seeking = true; updateTime(); });
+seek.addEventListener("change", () => { seeking = false; seekTo(Number(seek.value)); });
+
+// Beim Verlassen der Seite den FFmpeg-Prozess dieses Tabs beenden
+window.addEventListener("pagehide", () => {
+  if (info && !isDirect()) {
+    fetch("/api/streams/stop", {
+      method: "POST", keepalive: true,
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ tab: tabId }),
+    }).catch(() => {});
+  }
+});
+
+// ---------------------------------------------------------------------------
+// Tags
+// ---------------------------------------------------------------------------
+function idsKey(list) { return list.map(t => t.id).sort((a, b) => a - b).join(","); }
+function isDirty() { return idsKey(assigned) !== savedIds; }
+
+function renderChips() {
+  const box = $("#chips");
+  box.innerHTML = assigned.length
+    ? assigned.map(t => `<span class="chip">${esc(t.name)}<button data-id="${t.id}" title="Tag entfernen">×</button></span>`).join("")
+    : `<span class="muted small">Noch keine Tags zugewiesen.</span>`;
+  $("#dirty").textContent = isDirty() ? "Ungespeicherte Änderungen" : "\u00a0";
+}
+
+$("#chips").addEventListener("click", e => {
+  const btn = e.target.closest("button[data-id]");
+  if (!btn) return;
+  assigned = assigned.filter(t => t.id !== Number(btn.dataset.id));
+  renderChips();
+  $("#tag-input").focus();
+});
+
+function currentSuggestions() {
+  const q = $("#tag-input").value.trim();
+  const key = q.toLocaleLowerCase("de");
+  const taken = new Set(assigned.map(t => t.id));
+  let list = allTags.filter(t => !taken.has(t.id));
+  if (key) {
+    list = list.filter(t => t.name.toLocaleLowerCase("de").includes(key));
+    list.sort((a, b) => {
+      const as = a.name.toLocaleLowerCase("de").startsWith(key) ? 0 : 1;
+      const bs = b.name.toLocaleLowerCase("de").startsWith(key) ? 0 : 1;
+      return as - bs || b.videos - a.videos || a.name.localeCompare(b.name, "de");
+    });
+  } else {
+    list.sort((a, b) => b.videos - a.videos || a.name.localeCompare(b.name, "de"));
+  }
+  const items = list.slice(0, 12).map(t => ({ type: "tag", tag: t, label: t.name }));
+  const exact = allTags.some(t => t.name.toLocaleLowerCase("de") === key);
+  if (q && !exact) items.push({ type: "create", label: `„${q}“ als neuen Tag anlegen` , name: q });
+  return items;
+}
+
+function renderSuggestions(show = true) {
+  const box = $("#suggestions");
+  const items = currentSuggestions();
+  if (!show || !items.length) { box.classList.add("hidden"); box.innerHTML = ""; return items; }
+  if (activeSuggestion >= items.length) activeSuggestion = items.length - 1;
+  box.innerHTML = items.map((it, i) =>
+    `<div data-i="${i}" class="${it.type === "create" ? "create" : ""} ${i === activeSuggestion ? "active" : ""}">` +
+    `${esc(it.label)}${it.type === "tag" ? ` <span class="muted small">(${it.tag.videos})</span>` : ""}</div>`).join("");
+  box.classList.remove("hidden");
+  return items;
+}
+
+async function pick(item) {
+  if (!item) return;
+  if (item.type === "tag") {
+    assigned.push(item.tag);
+  } else {
+    const ok = await confirmBox("Neuen Tag anlegen?", `Der Tag „${item.name}“ existiert noch nicht. Soll er angelegt werden?`, "Anlegen");
+    if (!ok) return;
+    try {
+      const tag = await api("POST", "/api/tags", { name: item.name });
+      tag.videos = 0;
+      allTags.push(tag);
+      assigned.push(tag);
+    } catch (e) {
+      if (e.status === 409 && e.data.tag) {
+        const existing = allTags.find(t => t.id === e.data.tag.id) || e.data.tag;
+        if (!assigned.some(t => t.id === existing.id)) assigned.push(existing);
+      } else { showError(e); return; }
+    }
+  }
+  $("#tag-input").value = "";
+  activeSuggestion = -1;
+  renderChips();
+  renderSuggestions(false);
+  $("#tag-input").focus();
+}
+
+const input = $("#tag-input");
+input.addEventListener("input", () => { activeSuggestion = input.value.trim() ? 0 : -1; renderSuggestions(); });
+input.addEventListener("focus", () => renderSuggestions());
+input.addEventListener("blur", () => setTimeout(() => renderSuggestions(false), 150));
+input.addEventListener("keydown", e => {
+  if (e.key === "Enter" && (e.ctrlKey || e.metaKey)) return; // global behandelt
+  const items = currentSuggestions();
+  if (e.key === "ArrowDown") { e.preventDefault(); activeSuggestion = Math.min(items.length - 1, activeSuggestion + 1); renderSuggestions(); }
+  else if (e.key === "ArrowUp") { e.preventDefault(); activeSuggestion = Math.max(0, activeSuggestion - 1); renderSuggestions(); }
+  else if (e.key === "Enter") {
+    e.preventDefault();
+    if (!input.value.trim()) return;
+    pick(items[Math.max(0, activeSuggestion)]);
+  } else if (e.key === "Escape") { input.value = ""; renderSuggestions(false); input.blur(); }
+  else if (e.key === "Backspace" && !input.value && assigned.length) { assigned.pop(); renderChips(); }
+});
+$("#suggestions").addEventListener("mousedown", e => {
+  const div = e.target.closest("div[data-i]");
+  if (!div) return;
+  e.preventDefault();
+  pick(currentSuggestions()[Number(div.dataset.i)]);
+});
+
+async function save() {
+  const result = await api("PUT", `/api/videos/${videoId}/tags`, { tag_ids: assigned.map(t => t.id) });
+  assigned = result;
+  savedIds = idsKey(assigned);
+  renderChips();
+}
+
+async function goNext() {
+  const { sort, dir } = getSort();
+  const r = await api("GET", `/api/videos/untagged/next?after=${videoId}&sort=${sort}&dir=${dir}`);
+  if (r.id) location.href = `/player.html?id=${r.id}`;
+  else { toast("Alle Videos sind getaggt."); setTimeout(() => { location.href = "/"; }, 1200); }
+}
+
+$("#btn-save").addEventListener("click", () => save().then(() => toast("Gespeichert")).catch(showError));
+$("#btn-save-next").addEventListener("click", saveAndNext);
+$("#btn-skip").addEventListener("click", async () => {
+  if (isDirty() && !(await confirmBox("Änderungen verwerfen?", "Die Tags dieses Videos wurden noch nicht gespeichert.", "Verwerfen", true))) return;
+  goNext().catch(showError);
+});
+
+async function saveAndNext() {
+  try {
+    if (!assigned.length && !(await confirmBox("Ohne Tags weiter?",
+      "Diesem Video ist kein Tag zugewiesen. Es bleibt ungetaggt.", "Weiter"))) return;
+    await save();
+    await goNext();
+  } catch (e) { showError(e); }
+}
+
+window.addEventListener("beforeunload", e => {
+  if (isDirty()) { e.preventDefault(); e.returnValue = ""; }
+});
+
+// ---------------------------------------------------------------------------
+// Tastenkürzel
+// ---------------------------------------------------------------------------
+document.addEventListener("keydown", e => {
+  if (document.querySelector("dialog[open]")) return;
+  if (e.key === "Enter" && (e.ctrlKey || e.metaKey)) { e.preventDefault(); saveAndNext(); return; }
+  const tag = (e.target.tagName || "").toLowerCase();
+  if (tag === "input" && e.target.type === "text" || tag === "textarea" || tag === "select") return;
+  if (e.ctrlKey || e.metaKey || e.altKey) return;
+  switch (e.key) {
+    case " ": e.preventDefault(); togglePlay(); break;
+    case "ArrowLeft": e.preventDefault(); seekTo(currentTime() - 10); break;
+    case "ArrowRight": e.preventDefault(); seekTo(currentTime() + 10); break;
+    case "f": case "F": e.preventDefault(); toggleFullscreen(); break;
+    case "m": case "M": e.preventDefault(); $("#btn-mute").click(); break;
+  }
+});
+
+// ---------------------------------------------------------------------------
+// Laden
+// ---------------------------------------------------------------------------
+function renderMeta(v) {
+  const rows = [
+    ["Pfad", v.path],
+    ["Laufzeit", fmtDuration(v.duration_s)],
+    ["Größe", fmtSize(v.size_bytes)],
+    ["Auflösung", v.width && v.height ? `${v.width} × ${v.height}` : "–"],
+    ["Container", v.container || "–"],
+    ["Codecs", [v.video_codec, v.audio_codec].filter(Boolean).join(" / ") || "–"],
+    ["Wiedergabe", { direct: "Direkt", remux: "Remux (ohne Neukodierung)", transcode: "Transkodierung" }[v.delivery]],
+    ["Importiert", fmtDate(v.imported_at)],
+  ];
+  $("#meta").innerHTML = rows.map(([k, val]) => `<dt>${k}</dt><dd>${esc(val)}</dd>`).join("");
+}
+
+async function init() {
+  renderNav("");
+  checkSystem();
+  const vol = localStorage.getItem("vt-volume");
+  if (vol !== null) video.volume = Number(vol);
+  video.muted = localStorage.getItem("vt-muted") === "1";
+  updateVolumeUi();
+  if (!videoId) { showMessage("Kein Video angegeben."); return; }
+  try {
+    const [v, tags] = await Promise.all([api("GET", `/api/videos/${videoId}`), api("GET", "/api/tags")]);
+    info = v;
+    allTags = tags;
+    assigned = v.tags.map(t => allTags.find(a => a.id === t.id) || t);
+    savedIds = idsKey(assigned);
+    document.title = `VideoTagger – ${v.filename}`;
+    $("#title").textContent = v.filename;
+    renderMeta(v);
+    renderChips();
+    duration = v.duration_s || 0;
+    seek.max = duration || 0;
+    $("#t-total").textContent = fmtDuration(duration || null);
+    if (v.status === "missing") showMessage("Die Datei wurde beim letzten Scan nicht gefunden.");
+    else if (v.status === "error") showMessage("Die Datei konnte beim Scan nicht gelesen werden.");
+    else {
+      video.src = streamUrl(0);
+      video.play().catch(() => {}); // Autoplay kann vom Browser blockiert werden
+    }
+  } catch (e) {
+    showError(e);
+    showMessage(e.message);
+  }
+}
+
+init();

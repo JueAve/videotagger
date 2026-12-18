@@ -1,0 +1,115 @@
+"""Abfragen für Dashboard und Player (Spezifikation 4)."""
+from __future__ import annotations
+
+import sqlite3
+
+from .errors import AppError
+from .tagging import video_tags
+from .video import delivery_mode
+
+# Verfügbar = nicht fehlend und in einem aktiven Ordner
+AVAILABLE = "v.status != 'missing' AND f.enabled = 1"
+UNTAGGED = "NOT EXISTS (SELECT 1 FROM video_tags vt WHERE vt.video_id = v.id)"
+
+SORTS = {
+    "path": "v.path",
+    "name": "v.filename",
+    "imported": "v.imported_at",
+}
+
+
+def stats(conn: sqlite3.Connection) -> dict:
+    row = conn.execute(
+        f"""
+        SELECT COUNT(*) AS total,
+               COALESCE(SUM(CASE WHEN {UNTAGGED} THEN 1 ELSE 0 END), 0) AS untagged
+        FROM videos v JOIN folders f ON f.id = v.folder_id
+        WHERE {AVAILABLE}
+        """
+    ).fetchone()
+    missing = conn.execute("SELECT COUNT(*) FROM videos WHERE status = 'missing'").fetchone()[0]
+    errors = conn.execute(
+        "SELECT COUNT(*) FROM videos v JOIN folders f ON f.id = v.folder_id "
+        "WHERE v.status = 'error' AND f.enabled = 1"
+    ).fetchone()[0]
+    folders = conn.execute("SELECT COUNT(*) FROM folders").fetchone()[0]
+    return {
+        "total": row["total"],
+        "untagged": row["untagged"],
+        "tagged": row["total"] - row["untagged"],
+        "missing": missing,
+        "errors": errors,
+        "folders": folders,
+    }
+
+
+def _order(sort: str, direction: str) -> tuple[str, str]:
+    col = SORTS.get(sort)
+    if col is None:
+        raise AppError(400, f"Unbekannte Sortierung: {sort}")
+    if direction not in ("asc", "desc"):
+        raise AppError(400, f"Unbekannte Sortierrichtung: {direction}")
+    if sort in ("path", "name"):
+        col += " COLLATE NOCASE"
+    return col, direction.upper()
+
+
+def untagged(conn: sqlite3.Connection, sort: str = "path", direction: str = "asc",
+             page: int = 1, page_size: int = 50) -> dict:
+    col, d = _order(sort, direction)
+    page = max(page, 1)
+    total = conn.execute(
+        f"SELECT COUNT(*) FROM videos v JOIN folders f ON f.id = v.folder_id WHERE {AVAILABLE} AND {UNTAGGED}"
+    ).fetchone()[0]
+    rows = conn.execute(
+        f"""
+        SELECT v.id, v.filename, v.path, f.path AS folder, v.duration_s, v.imported_at, v.status
+        FROM videos v JOIN folders f ON f.id = v.folder_id
+        WHERE {AVAILABLE} AND {UNTAGGED}
+        ORDER BY {col} {d}, v.id {d}
+        LIMIT ? OFFSET ?
+        """,
+        (page_size, (page - 1) * page_size),
+    ).fetchall()
+    return {"total": total, "page": page, "page_size": page_size, "items": [dict(r) for r in rows]}
+
+
+def next_untagged(conn: sqlite3.Connection, after_id: int | None, sort: str = "path",
+                  direction: str = "asc") -> int | None:
+    """Nächstes ungetaggtes Video in der gewählten Sortierung nach after_id.
+    Gibt es danach keines mehr, wird von vorn begonnen."""
+    col, d = _order(sort, direction)
+    raw_col = SORTS[sort]
+    cmp = ">" if d == "ASC" else "<"
+    base = f"SELECT v.id FROM videos v JOIN folders f ON f.id = v.folder_id WHERE {AVAILABLE} AND {UNTAGGED}"
+    if after_id is not None:
+        cur = conn.execute(f"SELECT {raw_col} AS k FROM videos v WHERE v.id = ?", (after_id,)).fetchone()
+        if cur is not None:
+            collate = " COLLATE NOCASE" if sort in ("path", "name") else ""
+            row = conn.execute(
+                f"{base} AND v.id != ? AND ({raw_col}{collate} {cmp} ?{collate} "
+                f"OR ({raw_col}{collate} = ?{collate} AND v.id {cmp} ?)) "
+                f"ORDER BY {col} {d}, v.id {d} LIMIT 1",
+                (after_id, cur["k"], cur["k"], after_id),
+            ).fetchone()
+            if row is not None:
+                return row["id"]
+    row = conn.execute(f"{base} AND v.id != ? ORDER BY {col} {d}, v.id {d} LIMIT 1",
+                       (after_id or -1,)).fetchone()
+    return row["id"] if row else None
+
+
+def video_detail(conn: sqlite3.Connection, video_id: int) -> dict:
+    row = conn.execute(
+        """
+        SELECT v.*, f.path AS folder, f.enabled AS folder_enabled
+        FROM videos v LEFT JOIN folders f ON f.id = v.folder_id WHERE v.id = ?
+        """,
+        (video_id,),
+    ).fetchone()
+    if row is None:
+        raise AppError(404, "Video nicht gefunden.")
+    d = dict(row)
+    d["delivery"] = delivery_mode(d["container"], d["video_codec"], d["audio_codec"])
+    d["tags"] = video_tags(conn, video_id)
+    return d

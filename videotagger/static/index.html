@@ -1,0 +1,67 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>VideoTagger – Dashboard</title>
+  <link rel="icon" href="/favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="/css/app.css">
+</head>
+<body>
+<main>
+  <div id="missing-notice" class="notice hidden"></div>
+  <div id="no-folders" class="notice hidden">
+    Es ist noch kein Videoordner eingetragen. <a href="/settings.html">Ordner in den Einstellungen hinzufügen</a>.
+  </div>
+
+  <div class="stats">
+    <div class="stat"><div class="label">Videos gesamt</div><div class="value" id="st-total">–</div></div>
+    <div class="stat primary"><div class="label">Ungetaggt</div><div class="value" id="st-untagged">–</div></div>
+    <div class="stat"><div class="label">Getaggt</div><div class="value" id="st-tagged">–</div></div>
+  </div>
+
+  <div class="panel">
+    <div class="row">
+      <h2 class="grow" style="margin:0">Ordner-Scan</h2>
+      <button id="scan-cancel" class="hidden">Abbrechen</button>
+      <button id="scan-start" class="primary">Scan starten</button>
+    </div>
+    <div id="scan-info" class="muted small" style="margin-top:8px">Noch kein Scan in dieser Sitzung.</div>
+    <div id="scan-bar" class="progress indeterminate hidden"><div></div></div>
+  </div>
+
+  <div class="panel">
+    <div class="row" style="margin-bottom:12px">
+      <h2 class="grow" style="margin:0">Ungetaggte Videos</h2>
+      <label class="small muted">Sortierung
+        <select id="sort">
+          <option value="path:asc">Pfad (A–Z)</option>
+          <option value="path:desc">Pfad (Z–A)</option>
+          <option value="name:asc">Name (A–Z)</option>
+          <option value="name:desc">Name (Z–A)</option>
+          <option value="imported:desc">Importdatum (neueste zuerst)</option>
+          <option value="imported:asc">Importdatum (älteste zuerst)</option>
+        </select>
+      </label>
+    </div>
+    <table>
+      <thead><tr>
+        <th class="sortable" data-sort="name">Dateiname</th>
+        <th class="sortable" data-sort="path">Ordner</th>
+        <th style="text-align:right">Laufzeit</th>
+        <th class="sortable" data-sort="imported">Importdatum</th>
+      </tr></thead>
+      <tbody id="list"></tbody>
+    </table>
+    <div class="pager">
+      <span id="page-info" class="muted small"></span>
+      <button id="prev">Zurück</button>
+      <button id="next">Weiter</button>
+    </div>
+  </div>
+</main>
+<script src="/js/common.js"></script>
+<script src="/js/scan.js"></script>
+<script src="/js/dashboard.js"></script>
+</body>
+</html>
