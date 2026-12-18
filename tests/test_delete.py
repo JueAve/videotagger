@@ -87,3 +87,25 @@ def test_real_send2trash_never_deletes_permanently(tmp_path, monkeypatch):
     with pytest.raises(AppError) as e:
         trash.move_to_trash(str(f))
     assert e.value.status == 409 and f.exists()
+
+
+@pytest.mark.skipif(os.name == "nt" or __import__("sys").platform == "darwin", reason="nur Linux")
+def test_fallback_to_home_trash_when_volume_trash_fails(tmp_path, monkeypatch):
+    """Cryptomator/FUSE: .Trash-1000 lässt sich nicht anlegen (Errno 17)."""
+    import send2trash
+
+    def broken(path):
+        raise FileExistsError(17, "File exists", b"/mnt/vault/.Trash-1000")
+
+    monkeypatch.setattr(send2trash, "send2trash", broken)
+    monkeypatch.setenv("XDG_DATA_HOME", str(tmp_path / "data"))
+    src_dir = tmp_path / "vault"
+    src_dir.mkdir()
+    for _ in range(2):
+        (src_dir / "film ä.mkv").write_bytes(b"123")
+        trash.move_to_trash(str(src_dir / "film ä.mkv"))
+        assert not (src_dir / "film ä.mkv").exists()
+    files = sorted(p.name for p in (tmp_path / "data" / "Trash" / "files").iterdir())
+    assert files == ["film ä 2.mkv", "film ä.mkv"]
+    info = (tmp_path / "data" / "Trash" / "info" / "film ä.mkv.trashinfo").read_text()
+    assert "Path=" + str(src_dir).replace(" ", "%20") in info and "%C3%A4" in info

@@ -92,6 +92,8 @@ Tags lassen sich per Klick hinzufügen. Die Videogröße lässt sich mit dem Gri
 **Video löschen** (Knopf im Player oder `Entf`): Nach einer Rückfrage wird das Video mit seinen Tags und der Bewertung aus der
 Datenbank entfernt und die Datei in den Papierkorb verschoben; danach öffnet sich das nächste ungetaggte Video. Endgültig gelöscht
 wird nie: Gibt es keinen Papierkorb (z. B. Netzlaufwerk unter Windows), bleibt die Datei unverändert und es erscheint ein Hinweis.
+Kann unter Linux auf dem Laufwerk der Datei kein Papierkorb angelegt werden (z. B. Cryptomator oder andere FUSE-Laufwerke),
+landet sie im Papierkorb im Home-Verzeichnis; bei großen Dateien dauert das Kopieren dorthin etwas.
 
 ### Wiedergabe
 
