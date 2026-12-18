@@ -249,6 +249,10 @@ def create_app(cfg: Config) -> FastAPI:
     def get_next_untagged(after: int | None = None, sort: str = "path", dir: str = "asc", conn=Conn):
         return {"id": library.next_untagged(conn, after, sort, dir)}
 
+    @app.get("/api/videos/{video_id}/neighbors")
+    def get_neighbors(video_id: int, sort: str = "path", dir: str = "asc", conn=Conn):
+        return library.neighbors(conn, video_id, sort, dir)
+
     @app.get("/api/videos/{video_id}")
     def get_video(video_id: int, conn=Conn):
         return library.video_detail(conn, video_id)

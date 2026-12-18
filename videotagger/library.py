@@ -78,24 +78,48 @@ def next_untagged(conn: sqlite3.Connection, after_id: int | None, sort: str = "p
                   direction: str = "asc") -> int | None:
     """Nächstes ungetaggtes Video in der gewählten Sortierung nach after_id.
     Gibt es danach keines mehr, wird von vorn begonnen."""
+    found = _neighbor(conn, after_id, sort, direction, UNTAGGED, forward=True)
+    if found is not None:
+        return found
+    col, d = _order(sort, direction)
+    row = conn.execute(
+        f"SELECT v.id FROM videos v JOIN folders f ON f.id = v.folder_id "
+        f"WHERE {AVAILABLE} AND {UNTAGGED} AND v.id != ? ORDER BY {col} {d}, v.id {d} LIMIT 1",
+        (after_id or -1,),
+    ).fetchone()
+    return row["id"] if row else None
+
+
+def neighbors(conn: sqlite3.Connection, video_id: int, sort: str = "path", direction: str = "asc") -> dict:
+    """Vorheriges und nächstes Video (getaggt oder nicht) in der gewählten Sortierung,
+    für die Knöpfe Zurück/Vor im Player. Am Anfang bzw. Ende None."""
+    _order(sort, direction)  # prüft die Parameter
+    return {
+        "prev": _neighbor(conn, video_id, sort, direction, "1", forward=False),
+        "next": _neighbor(conn, video_id, sort, direction, "1", forward=True),
+    }
+
+
+def _neighbor(conn: sqlite3.Connection, video_id: int | None, sort: str, direction: str,
+              condition: str, forward: bool) -> int | None:
+    if video_id is None:
+        return None
     col, d = _order(sort, direction)
     raw_col = SORTS[sort]
+    if not forward:  # rückwärts: Sortierung umdrehen
+        d = "DESC" if d == "ASC" else "ASC"
     cmp = ">" if d == "ASC" else "<"
-    base = f"SELECT v.id FROM videos v JOIN folders f ON f.id = v.folder_id WHERE {AVAILABLE} AND {UNTAGGED}"
-    if after_id is not None:
-        cur = conn.execute(f"SELECT {raw_col} AS k FROM videos v WHERE v.id = ?", (after_id,)).fetchone()
-        if cur is not None:
-            collate = " COLLATE NOCASE" if sort in ("path", "name") else ""
-            row = conn.execute(
-                f"{base} AND v.id != ? AND ({raw_col}{collate} {cmp} ?{collate} "
-                f"OR ({raw_col}{collate} = ?{collate} AND v.id {cmp} ?)) "
-                f"ORDER BY {col} {d}, v.id {d} LIMIT 1",
-                (after_id, cur["k"], cur["k"], after_id),
-            ).fetchone()
-            if row is not None:
-                return row["id"]
-    row = conn.execute(f"{base} AND v.id != ? ORDER BY {col} {d}, v.id {d} LIMIT 1",
-                       (after_id or -1,)).fetchone()
+    cur = conn.execute(f"SELECT {raw_col} AS k FROM videos v WHERE v.id = ?", (video_id,)).fetchone()
+    if cur is None:
+        return None
+    collate = " COLLATE NOCASE" if sort in ("path", "name") else ""
+    row = conn.execute(
+        f"SELECT v.id FROM videos v JOIN folders f ON f.id = v.folder_id "
+        f"WHERE {AVAILABLE} AND {condition} AND v.id != ? "
+        f"AND ({raw_col}{collate} {cmp} ?{collate} OR ({raw_col}{collate} = ?{collate} AND v.id {cmp} ?)) "
+        f"ORDER BY {col} {d}, v.id {d} LIMIT 1",
+        (video_id, cur["k"], cur["k"], video_id),
+    ).fetchone()
     return row["id"] if row else None
 
 
