@@ -172,7 +172,7 @@ async function runSearch() {
     sort: state.sort, dir: state.dir, page });
   if (state.folder) p.set("folder", state.folder);
   if (state.missing) p.set("missing", "true");
-  if (state.rating) p.set("min_rating", state.rating);
+  if (state.rating) p.set("rating", state.rating);
   updateExportLinks(state);
   try {
     const r = await api("GET", `/api/search?${p}`);
@@ -207,7 +207,7 @@ function updateExportLinks(state) {
   // Export enthält immer alle Treffer, aber nie fehlende Videos
   const p = new URLSearchParams({ q: state.q, name: state.name, status: state.status, sort: state.sort, dir: state.dir });
   if (state.folder) p.set("folder", state.folder);
-  if (state.rating) p.set("min_rating", state.rating);
+  if (state.rating) p.set("rating", state.rating);
   $("#export-m3u").href = `/api/export/search.m3u?${p}`;
   $("#export-csv").href = `/api/export/search.csv?${p}`;
 }

@@ -33,12 +33,20 @@
           <select id="folder" title="Ordner"><option value="">Alle Ordner</option></select>
           <select id="rating" title="Bewertung">
             <option value="">Jede Bewertung</option>
-            <option value="5">★★★★★</option>
-            <option value="4">ab ★★★★</option>
-            <option value="3">ab ★★★</option>
-            <option value="2">ab ★★</option>
-            <option value="1">ab ★ (bewertet)</option>
-            <option value="0">Nicht bewertet</option>
+            <optgroup label="Genau">
+              <option value="5">★★★★★</option>
+              <option value="4">★★★★</option>
+              <option value="3">★★★</option>
+              <option value="2">★★</option>
+              <option value="1">★</option>
+            </optgroup>
+            <optgroup label="Mindestens">
+              <option value=">=4">ab ★★★★</option>
+              <option value=">=3">ab ★★★</option>
+              <option value=">=2">ab ★★</option>
+              <option value=">=1">bewertet</option>
+            </optgroup>
+            <option value="keine">Nicht bewertet</option>
           </select>
           <select id="sort" title="Sortierung">
             <option value="path:asc">Pfad (A–Z)</option>
@@ -59,6 +67,8 @@
       <p class="muted small" style="margin:10px 0 0">
         Operatoren: <strong>UND</strong>, <strong>ODER</strong>, <strong>NICHT</strong> und Klammern.
         NICHT bindet stärker als UND, UND stärker als ODER. Tag-Namen mit Leerzeichen in Anführungszeichen.
+        Bewertung im Ausdruck: <code>bewertung:3</code>, <code>bewertung:3-5</code>, <code>bewertung:&gt;=4</code>, <code>bewertung:keine</code>,
+        z. B. <code>ABC UND bewertung:3</code>.
       </p>
     </div>
 

@@ -60,6 +60,8 @@ Ordner, Dateiendungen und alle anderen Einstellungen werden in der Anwendung gep
 | `A ODER B` | Videos mit mindestens einem der Tags |
 | `A UND B UND NICHT C` | Videos mit A und B, aber ohne C |
 | `A UND (B ODER C)` | Videos mit A und mindestens einem von B oder C |
+| `ABC UND bewertung:3` | Videos mit Tag ABC und genau 3 Sternen |
+| `bewertung:3-5`, `bewertung:>=4`, `bewertung:keine` | Bereich, Mindestbewertung, nicht bewertet |
 | `"Road Trip" ODER urlaub` | Tag-Namen mit Leerzeichen in Anführungszeichen, Groß-/Kleinschreibung egal |
 
 Rangfolge: NICHT vor UND vor ODER. `AND`, `OR`, `NOT` werden ebenfalls akzeptiert.

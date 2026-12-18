@@ -12,6 +12,7 @@ Grammatik (Rangfolge NICHT vor UND vor ODER):
 """
 from __future__ import annotations
 
+import re
 import sqlite3
 from dataclasses import dataclass, field
 from typing import Union
@@ -25,6 +26,34 @@ OPERATORS = {
     "NICHT": "NOT", "NOT": "NOT",
 }
 MAX_DEPTH = 64
+
+# Bewertungsbedingung in der Suchsyntax, z. B. bewertung:3, bewertung:3-5, bewertung:>=4, bewertung:keine
+RATING_RE = re.compile(r"^(?:bewertung|rating|sterne):(.*)$", re.IGNORECASE)
+
+
+def parse_rating(spec: str) -> tuple[int, int] | None:
+    """Wandelt eine Bewertungsangabe in einen Bereich (von, bis) um.
+    None bedeutet „nicht bewertet“. Ungültige Angaben lösen ValueError aus."""
+    spec = spec.strip().lower().replace(" ", "")
+    if spec in ("keine", "none", "0", "ohne"):
+        return None
+    m = re.fullmatch(r"([1-5])", spec)
+    if m:
+        n = int(m.group(1))
+        return n, n
+    m = re.fullmatch(r"([1-5])-([1-5])", spec)
+    if m and int(m.group(1)) <= int(m.group(2)):
+        return int(m.group(1)), int(m.group(2))
+    m = re.fullmatch(r"(>=|<=|>|<)([0-5])|([1-5])\+", spec)
+    if m:
+        if m.group(3):
+            return int(m.group(3)), 5
+        op, n = m.group(1), int(m.group(2))
+        lo, hi = {">=": (n, 5), ">": (n + 1, 5), "<=": (1, n), "<": (1, n - 1)}[op]
+        lo = max(lo, 1)
+        if lo <= hi <= 5:
+            return lo, hi
+    raise ValueError(spec)
 
 
 # ---------------------------------------------------------------------------
@@ -74,6 +103,8 @@ def tokenize(text: str) -> list[Token]:
                 j += 1
             word = text[i:j]
             op = OPERATORS.get(word.upper())
+            if op is None and RATING_RE.match(word):
+                op = "RATING"
             tokens.append(Token(op or "TAG", word, i, j))
             i = j
     tokens.append(Token("END", "", n, n))
@@ -92,6 +123,12 @@ class TagNode:
 
 
 @dataclass
+class RatingNode:
+    low: int | None  # None = nicht bewertet
+    high: int | None
+
+
+@dataclass
 class NotNode:
     child: "Node"
 
@@ -102,7 +139,7 @@ class BinNode:
     children: list["Node"] = field(default_factory=list)
 
 
-Node = Union[TagNode, NotNode, BinNode]
+Node = Union[TagNode, RatingNode, NotNode, BinNode]
 
 _OP_LABEL = {"AND": "UND", "OR": "ODER", "NOT": "NICHT"}
 
@@ -177,6 +214,15 @@ class Parser:
         if t.kind == "TAG":
             self.advance()
             return TagNode(t.value, t.start, t.end)
+        if t.kind == "RATING":
+            self.advance()
+            try:
+                rng = parse_rating(RATING_RE.match(t.value).group(1))
+            except ValueError:
+                raise SearchSyntaxError(
+                    "Ungültige Bewertung. Möglich sind z. B. bewertung:3, bewertung:3-5, "
+                    "bewertung:>=4 oder bewertung:keine.", t.start, t.end) from None
+            return RatingNode(*(rng or (None, None)))
         if t.kind == "END":
             prev = self.tokens[self.pos - 1] if self.pos else t
             raise SearchSyntaxError("Der Ausdruck endet unvollständig, es fehlt ein Tag.", prev.start, t.end)
@@ -202,6 +248,8 @@ def tag_nodes(node: Node | None) -> list[TagNode]:
         return []
     if isinstance(node, TagNode):
         return [node]
+    if isinstance(node, RatingNode):
+        return []
     if isinstance(node, NotNode):
         return tag_nodes(node.child)
     return [t for c in node.children for t in tag_nodes(c)]
@@ -226,6 +274,11 @@ def to_sql(node: Node, params: list) -> str:
             return "0"  # unbekannter Tag: kein Video besitzt ihn
         params.append(node.tag_id)
         return "EXISTS (SELECT 1 FROM video_tags vt WHERE vt.video_id = v.id AND vt.tag_id = ?)"
+    if isinstance(node, RatingNode):
+        if node.low is None:
+            return "v.rating IS NULL"
+        params.extend([node.low, node.high])
+        return "v.rating BETWEEN ? AND ?"
     if isinstance(node, NotNode):
         return f"NOT ({to_sql(node.child, params)})"
     joiner = f" {node.op} "
@@ -253,6 +306,7 @@ class SearchParams:
     folder: int | None = None
     missing: bool = False
     min_rating: int | None = None  # 1 bis 5, 0 = nur unbewertete
+    rating: str = ""  # wie in der Suchsyntax: 3, 3-5, >=4, keine
     sort: str = "path"
     dir: str = "asc"
 
@@ -297,6 +351,12 @@ def build_where(conn: sqlite3.Connection, p: SearchParams) -> tuple[str, list, l
             params.append(p.min_rating)
         else:
             raise AppError(400, "Die Mindestbewertung muss zwischen 1 und 5 liegen.")
+    if p.rating.strip():
+        try:
+            rng = parse_rating(p.rating)
+        except ValueError:
+            raise AppError(400, f"Ungültige Bewertung: {p.rating}") from None
+        clauses.append(to_sql(RatingNode(*(rng or (None, None))), params))
     if p.folder is not None:
         clauses.append("v.folder_id = ?")
         params.append(p.folder)
