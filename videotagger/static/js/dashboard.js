@@ -8,6 +8,9 @@ async function loadStats() {
   $("#st-total").textContent = fmtNumber(s.total);
   $("#st-untagged").textContent = fmtNumber(s.untagged);
   $("#st-tagged").textContent = fmtNumber(s.tagged);
+  const pct = s.total ? Math.round(s.tagged / s.total * 100) : 0;
+  $("#st-percent").textContent = s.total ? `${pct} %` : "";
+  $("#st-meter").style.width = `${pct}%`;
   const notice = $("#missing-notice");
   notice.classList.toggle("hidden", !s.missing);
   if (s.missing) {
