@@ -151,6 +151,8 @@ function rememberRecent(tags) {
   localStorage.setItem(RECENT_KEY, JSON.stringify(ids.slice(0, 40)));
 }
 
+const byName = (a, b) => a.name.localeCompare(b.name, "de", { sensitivity: "base" }) || a.name.localeCompare(b.name, "de");
+
 function renderRecent() {
   const taken = new Set(assigned.map(t => t.id));
   // Zuerst die zuletzt verwendeten, dann mit den am häufigsten verwendeten auffüllen
@@ -160,7 +162,8 @@ function renderRecent() {
   const frequent = allTags
     .filter(t => !taken.has(t.id) && !shown.has(t.id) && t.videos > 0)
     .sort((a, b) => b.videos - a.videos || a.name.localeCompare(b.name, "de"));
-  const list = [...recent, ...frequent].slice(0, MAX_QUICK_TAGS);
+  // Auswahl nach Verwendung, Anzeige alphabetisch
+  const list = [...recent, ...frequent].slice(0, MAX_QUICK_TAGS).sort(byName);
   $("#recent").classList.toggle("hidden", !list.length);
   $("#recent-chips").innerHTML = list.map(t => `<span class="chip" data-id="${t.id}">+ ${esc(t.name)}</span>`).join("");
 }
@@ -176,7 +179,7 @@ $("#recent-chips").addEventListener("click", e => {
 function renderChips() {
   const box = $("#chips");
   box.innerHTML = assigned.length
-    ? assigned.map(t => `<span class="chip">${esc(t.name)}<button data-id="${t.id}" title="Tag entfernen">×</button></span>`).join("")
+    ? [...assigned].sort(byName).map(t => `<span class="chip">${esc(t.name)}<button data-id="${t.id}" title="Tag entfernen">×</button></span>`).join("")
     : `<span class="muted small">Noch keine Tags zugewiesen.</span>`;
   $("#dirty").textContent = isDirty() ? "Ungespeicherte Änderungen" : "\u00a0";
   renderRecent();
