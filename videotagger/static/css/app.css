@@ -140,7 +140,7 @@ body.resizing video { pointer-events: none; }
 .controls .seek { flex: 1; min-width: 80px; }
 .controls .volume { width: 90px; }
 .video-message {
-  position: absolute; inset: 0; display: flex; align-items: center; justify-content: center;
+  position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center;
   color: #fff; background: rgba(0, 0, 0, .6); text-align: center; padding: 24px;
 }
 .meta dt { color: var(--muted); font-size: 12px; margin-top: 8px; }

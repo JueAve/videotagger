@@ -43,6 +43,17 @@ function showMessage(text) {
   el.classList.toggle("hidden", !text);
 }
 
+// Datei gerade nicht erreichbar (z. B. Tresor gesperrt, Laufwerk nicht eingebunden)
+function showUnavailable(v) {
+  const el = $("#video-msg");
+  el.innerHTML = `<div><strong>Die Videodatei ist gerade nicht erreichbar.</strong></div>
+    <div class="small" style="margin:6px 0; word-break:break-all">${esc(v.path)}</div>
+    <div class="small">Ist das Laufwerk eingebunden bzw. der Cryptomator-Tresor entsperrt?</div>
+    <button id="btn-retry" style="margin-top:10px">Erneut versuchen</button>`;
+  el.classList.remove("hidden");
+  $("#btn-retry").addEventListener("click", () => loadVideo(videoId));
+}
+
 function seekTo(t, keepPlaying = !video.paused) {
   if (!info) return;
   const max = duration || video.duration || 0;
@@ -96,7 +107,26 @@ video.addEventListener("error", () => {
   const code = video.error ? video.error.code : 0;
   const reason = { 2: "Netzwerkfehler", 3: "Dekodierfehler", 4: "Format wird nicht unterstützt" }[code] || "Unbekannter Fehler";
   showMessage(`Das Video kann nicht abgespielt werden (${reason}).`);
+  explainStreamError(video.src);
 });
+
+// Hat der Server statt des Videos einen Fehler geschickt, dessen Meldung anzeigen
+async function explainStreamError(src) {
+  try {
+    const r = await fetch(src, { headers: { Range: "bytes=0-1" } });
+    let detail = "";
+    if (!r.ok) {
+      const body = await r.text();
+      try { detail = JSON.parse(body).error || ""; } catch { detail = body.slice(0, 200); }
+      detail = detail || `Server antwortet mit Status ${r.status}`;
+    } else {
+      const buf = new Uint8Array(await r.arrayBuffer());
+      if (!buf.length) detail = "Der Server hat keine Videodaten geliefert (FFmpeg-Fehler, siehe Log-Datei unter Einstellungen → System).";
+      else detail = `Der Browser kann dieses Format nicht abspielen (${r.headers.get("Content-Type") || "?"}, Wiedergabe: ${info ? info.delivery : "?"}).`;
+    }
+    if (video.src === src) showMessage(`Das Video kann nicht abgespielt werden. ${detail}`);
+  } catch (e) { /* Meldung von oben bleibt stehen */ }
+}
 video.addEventListener("click", togglePlay);
 video.addEventListener("dblclick", toggleFullscreen);
 
@@ -535,6 +565,7 @@ async function loadVideo(id, push = false) {
     $("#t-total").textContent = fmtDuration(duration || null);
     if (v.status === "missing") showMessage("Die Datei wurde beim letzten Scan nicht gefunden.");
     else if (v.status === "error") showMessage("Die Datei konnte beim Scan nicht gelesen werden.");
+    else if (!v.available) showUnavailable(v);
     else {
       video.src = streamUrl(0);
       autoplay();
