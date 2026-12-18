@@ -251,7 +251,8 @@ const EXAMPLES = [
   ["Größe je Ordner (GB)", "SELECT f.path, COUNT(v.id) AS videos, round(SUM(v.size_bytes) / 1e9, 1) AS gb\nFROM folders f LEFT JOIN videos v ON v.folder_id = f.id\nGROUP BY f.id"],
   ["Videos mit nur einem Tag", "SELECT v.id, v.filename, t.name AS tag\nFROM videos v\nJOIN video_tags vt ON vt.video_id = v.id\nJOIN tags t ON t.id = vt.tag_id\nGROUP BY v.id\nHAVING COUNT(*) = 1"],
   ["Beste Bewertungen", "SELECT id, filename, rating\nFROM videos\nWHERE rating IS NOT NULL\nORDER BY rating DESC, filename"],
-  ["Videos mit Tag-Beschreibung 'ABC'", "SELECT DISTINCT v.id, v.filename\nFROM videos v\nJOIN video_tags vt ON vt.video_id = v.id\nJOIN tags t ON t.id = vt.tag_id\nWHERE t.description = 'ABC'\nORDER BY v.filename"],
+  ["Videos mit Tag-Beschreibung 'ABC'", "SELECT DISTINCT v.id, v.filename, t.name AS tag, t.description\nFROM videos v\nJOIN video_tags vt ON vt.video_id = v.id\nJOIN tags t ON t.id = vt.tag_id\nWHERE t.description LIKE '%ABC%'\nORDER BY v.filename"],
+  ["Alle Tags mit Beschreibung", "SELECT id, name, description\nFROM tags\nORDER BY name"],
   ["HD-Videos ohne Tags", "SELECT id, filename, width, height\nFROM videos v\nWHERE height >= 720\n  AND NOT EXISTS (SELECT 1 FROM video_tags vt WHERE vt.video_id = v.id)"],
 ];
 
