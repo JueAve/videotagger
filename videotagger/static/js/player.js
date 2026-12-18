@@ -1,7 +1,7 @@
 "use strict";
 
 const params = new URLSearchParams(location.search);
-const videoId = Number(params.get("id"));
+let videoId = Number(params.get("id"));
 const video = $("#video");
 const seek = $("#seek");
 
@@ -20,6 +20,7 @@ let allTags = [];      // alle Tags für die Autovervollständigung
 let assigned = [];     // Tags des Videos (noch nicht gespeichert)
 let savedIds = "";     // zuletzt gespeicherter Zustand
 let activeSuggestion = -1;
+let autoMuted = false;  // nur für Autoplay stummgeschaltet, nicht vom Benutzer
 
 // ---------------------------------------------------------------------------
 // Player
@@ -104,12 +105,15 @@ $("#btn-back").addEventListener("click", () => seekTo(currentTime() - 10));
 $("#btn-fwd").addEventListener("click", () => seekTo(currentTime() + 10));
 $("#btn-full").addEventListener("click", toggleFullscreen);
 $("#btn-mute").addEventListener("click", () => {
+  if (autoMuted) { unmuteAfterAutoplay(); return; }
   video.muted = !video.muted;
   if (!video.muted && video.volume === 0) video.volume = 0.5;
   localStorage.setItem("vt-muted", video.muted ? "1" : "0");
   updateVolumeUi();
 });
 $("#volume").addEventListener("input", e => {
+  autoMuted = false;
+  $("#unmute").classList.add("hidden");
   video.volume = Number(e.target.value);
   video.muted = video.volume === 0;
   localStorage.setItem("vt-volume", video.volume);
@@ -272,7 +276,8 @@ async function save() {
 async function goNext() {
   const { sort, dir } = getSort();
   const r = await api("GET", `/api/videos/untagged/next?after=${videoId}&sort=${sort}&dir=${dir}`);
-  if (r.id) location.href = `/player.html?id=${r.id}`;
+  // Nächstes Video ohne Neuladen der Seite öffnen: so darf der Browser es direkt mit Ton abspielen
+  if (r.id) await loadVideo(r.id, true);
   else { toast("Alle Videos sind getaggt."); setTimeout(() => { location.href = "/"; }, 1200); }
 }
 
@@ -395,16 +400,59 @@ function renderMeta(v) {
   $("#meta").innerHTML = rows.map(([k, val]) => `<dt>${k}</dt><dd>${esc(val)}</dd>`).join("");
 }
 
-async function init() {
-  renderNav("");
-  checkSystem();
-  const vol = localStorage.getItem("vt-volume");
-  if (vol !== null) video.volume = Number(vol);
-  video.muted = localStorage.getItem("vt-muted") === "1";
+// ---------------------------------------------------------------------------
+// Automatische Wiedergabe
+// ---------------------------------------------------------------------------
+
+async function autoplay() {
+  try {
+    await video.play();
+  } catch (err) {
+    if (err.name !== "NotAllowedError") return;
+    // Browser blockiert Autoplay mit Ton: stumm starten und Hinweis anzeigen
+    if (!video.muted) {
+      video.muted = true;
+      autoMuted = true;
+      updateVolumeUi();
+      try { await video.play(); } catch { return; }
+      $("#unmute").classList.remove("hidden");
+    }
+  }
+}
+
+function unmuteAfterAutoplay() {
+  if (!autoMuted) return;
+  autoMuted = false;
+  video.muted = false;
   updateVolumeUi();
+  $("#unmute").classList.add("hidden");
+}
+
+$("#unmute").addEventListener("click", e => { e.stopPropagation(); unmuteAfterAutoplay(); });
+// Jede Bedienung der Seite erlaubt danach Ton: dann automatisch wieder einschalten
+document.addEventListener("pointerdown", e => {
+  if (!e.target.closest("#btn-mute, #volume")) unmuteAfterAutoplay();
+}, { capture: true });
+document.addEventListener("keydown", e => { if (!["Tab", "Shift", "Control", "Alt", "Meta"].includes(e.key)) unmuteAfterAutoplay(); }, { capture: true });
+
+// ---------------------------------------------------------------------------
+// Video laden
+// ---------------------------------------------------------------------------
+async function loadVideo(id, push = false) {
+  videoId = Number(id);
+  if (push) history.pushState({ id: videoId }, "", `/player.html?id=${videoId}`);
+  info = null;
+  offset = 0;
+  showMessage("");
+  video.removeAttribute("src");
+  video.load();
+  seek.value = 0;
+  $("#t-cur").textContent = "0:00";
+  $("#tag-input").value = "";
   if (!videoId) { showMessage("Kein Video angegeben."); return; }
   try {
     const [v, tags] = await Promise.all([api("GET", `/api/videos/${videoId}`), api("GET", "/api/tags")]);
+    if (v.id !== videoId) return; // inzwischen anderes Video gewählt
     info = v;
     allTags = tags;
     assigned = v.tags.map(t => allTags.find(a => a.id === t.id) || t);
@@ -421,12 +469,28 @@ async function init() {
     else if (v.status === "error") showMessage("Die Datei konnte beim Scan nicht gelesen werden.");
     else {
       video.src = streamUrl(0);
-      video.play().catch(() => {}); // Autoplay kann vom Browser blockiert werden
+      autoplay();
     }
   } catch (e) {
     showError(e);
     showMessage(e.message);
   }
+}
+
+window.addEventListener("popstate", e => {
+  const id = (e.state && e.state.id) || Number(new URLSearchParams(location.search).get("id"));
+  loadVideo(id);
+});
+
+function init() {
+  renderNav("");
+  checkSystem();
+  const vol = localStorage.getItem("vt-volume");
+  if (vol !== null) video.volume = Number(vol);
+  video.muted = localStorage.getItem("vt-muted") === "1";
+  updateVolumeUi();
+  history.replaceState({ id: videoId }, "", location.href);
+  loadVideo(videoId);
 }
 
 init();

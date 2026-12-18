@@ -80,6 +80,10 @@ Fehlende Videos werden nie exportiert. In der SQL-Konsole können Ergebnisse mit
 
 In den Einstellungen lässt sich ein automatischer Scan beim Programmstart einschalten.
 
+Videos starten nach dem Laden automatisch. Blockiert der Browser den Ton beim direkten Öffnen, startet das Video
+stumm und der Ton geht mit „Ton einschalten“ oder der ersten Bedienung der Seite an. „Speichern und nächstes“
+lädt das nächste Video ohne Neuladen der Seite, es läuft dann direkt mit Ton.
+
 Tasten im Player: `Leertaste` Play/Pause, `←`/`→` 10 Sekunden spulen, `0`–`9` zu 0–90 % springen, `F` Vollbild, `M` Stumm,
 `T` Tag-Eingabe, `Strg`+`Enter` speichern und nächstes Video, `?` zeigt alle Tasten. Zuletzt verwendete Tags lassen sich per Klick hinzufügen.
 
