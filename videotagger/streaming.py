@@ -7,6 +7,7 @@ from __future__ import annotations
 
 import asyncio
 import logging
+import queue
 import subprocess
 import threading
 from typing import AsyncIterator
@@ -16,6 +17,8 @@ from .video import start_ffmpeg
 log = logging.getLogger("videotagger.streaming")
 
 CHUNK = 256 * 1024
+# Bis zu 64 × 256 KB (16 MB) werden zwischengepuffert, danach bremst FFmpeg.
+QUEUE_CHUNKS = 64
 
 
 def _stop(proc: subprocess.Popen) -> None:
@@ -67,13 +70,48 @@ class StreamRegistry:
         return proc
 
     async def iterate(self, tab: str, proc: subprocess.Popen) -> AsyncIterator[bytes]:
+        """Liefert die Ausgabe von FFmpeg an den Browser.
+
+        Ein eigener Lese-Thread leert die Pipe ständig. Unter Windows ist der
+        Pipe-Puffer nur 4 KB groß: Ohne diesen Thread wartet FFmpeg bei jedem
+        Senden an den Browser und liefert die Daten zu langsam.
+        """
+        chunks: queue.Queue[bytes | None] = queue.Queue(maxsize=QUEUE_CHUNKS)
+        stop = threading.Event()
+
+        def reader() -> None:
+            try:
+                while not stop.is_set():
+                    data = proc.stdout.read(CHUNK)  # type: ignore[union-attr]
+                    if not data:
+                        break
+                    while not stop.is_set():
+                        try:
+                            chunks.put(data, timeout=0.5)
+                            break
+                        except queue.Full:
+                            continue
+            except (OSError, ValueError):
+                pass
+            finally:
+                try:
+                    chunks.put_nowait(None)
+                except queue.Full:
+                    pass
+
+        thread = threading.Thread(target=reader, name=f"stream-{tab}", daemon=True)
+        thread.start()
         try:
             while True:
-                data = await asyncio.to_thread(proc.stdout.read, CHUNK)  # type: ignore[union-attr]
-                if not data:
+                try:
+                    data = chunks.get_nowait()
+                except queue.Empty:
+                    data = await asyncio.to_thread(chunks.get)
+                if data is None:
                     break
                 yield data
         finally:
+            stop.set()
             with self._lock:
                 if self._procs.get(tab) is proc:
                     del self._procs[tab]
