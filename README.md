@@ -47,7 +47,8 @@ chmod +x VideoTagger-*-x86_64.AppImage   # oder im Dateimanager: Eigenschaften �
 ./VideoTagger-*-x86_64.AppImage          # Doppelklick geht auch
 ```
 
-Der Server startet und der Browser öffnet sich. Ein zweiter Start öffnet nur den Browser. Beendet wird über
+Der Server startet und der Browser öffnet sich. Ein zweiter Start desselben Stands öffnet nur den Browser. Läuft noch ein
+anderer Stand (z. B. ein älteres AppImage oder ein Start vor `git pull`), wird er beendet und der neue übernimmt. Beendet wird über
 **Einstellungen → System → VideoTagger beenden**. Datenbank und Einstellungen liegen wie sonst in `~/.local/share/videotagger`
 bzw. `~/.config/videotagger`, die AppImage-Datei kann also jederzeit ersetzt werden. Startet es nicht (z. B. ohne FUSE
 in Containern), hilft `./VideoTagger-*-x86_64.AppImage --appimage-extract-and-run`.

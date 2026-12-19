@@ -1,6 +1,7 @@
 """FastAPI-Anwendung: JSON-API und statisches Frontend."""
 from __future__ import annotations
 
+import hashlib
 import logging
 import os
 import sqlite3
@@ -25,7 +26,35 @@ from .video import DIRECT, delivery_mode, ffmpeg_stream_args
 
 log = logging.getLogger("videotagger")
 
-STATIC_DIR = Path(__file__).parent / "static"
+PACKAGE_DIR = Path(__file__).parent
+STATIC_DIR = PACKAGE_DIR / "static"
+
+
+def code_fingerprint() -> str:
+    """Kurzer Prüfwert über Programmcode und Frontend-Dateien.
+
+    Unterscheidet zwei Stände mit gleicher Versionsnummer (z. B. nach ``git pull``), damit ein
+    neuer Start erkennt, dass noch ein älterer VideoTagger läuft.
+    """
+    h = hashlib.sha256()
+    files = sorted(p for p in PACKAGE_DIR.rglob("*") if p.is_file() and "__pycache__" not in p.parts)
+    for path in files:
+        h.update(path.relative_to(PACKAGE_DIR).as_posix().encode())
+        h.update(path.read_bytes())
+    return h.hexdigest()[:12]
+
+
+class FrontendFiles(StaticFiles):
+    """Statische Dateien, die der Browser bei jedem Aufruf neu prüft (ETag).
+
+    Ohne Cache-Control nimmt der Browser CSS und JS sonst eine Zeit lang ungeprüft aus dem
+    Cache, und nach einem Update sieht man noch das alte Aussehen.
+    """
+
+    def file_response(self, *args, **kwargs):
+        resp = super().file_response(*args, **kwargs)
+        resp.headers["Cache-Control"] = "no-cache"
+        return resp
 
 
 # ----- Anfrage-Modelle ------------------------------------------------------
@@ -120,6 +149,7 @@ def create_app(cfg: Config) -> FastAPI:
         scanner.cancel()
         streams.stop_all()
 
+    fingerprint = code_fingerprint()
     app = FastAPI(title="VideoTagger", version=__version__, lifespan=lifespan,
                   docs_url=None, redoc_url=None, openapi_url=None)
     app.add_middleware(LocalOnlyMiddleware, port=cfg.port)
@@ -147,6 +177,7 @@ def create_app(cfg: Config) -> FastAPI:
     def system():
         return {
             "version": __version__,
+            "build": fingerprint,
             "ffmpeg": cfg.ffmpeg,
             "ffprobe": cfg.ffprobe,
             "database": str(cfg.database),
@@ -410,5 +441,5 @@ def create_app(cfg: Config) -> FastAPI:
         return sqlconsole.run_query(cfg.database, body.query)
 
     # ----- Frontend -------------------------------------------------------------
-    app.mount("/", StaticFiles(directory=STATIC_DIR, html=True), name="static")
+    app.mount("/", FrontendFiles(directory=STATIC_DIR, html=True), name="static")
     return app
