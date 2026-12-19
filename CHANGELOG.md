@@ -20,7 +20,11 @@ anlegen.
 - `release.sh` baut das AppImage (und auf Wunsch das Windows-ZIP), `release.bat` baut das Windows-ZIP unter Windows mit WSL, beides nach `dist/`.
 
 ### Geändert
+- Läuft beim Start noch ein anderer Stand von VideoTagger (z. B. ein älteres AppImage oder ein Start vor `git pull`), wird er beendet und der neue übernimmt. Bisher öffnete sich dann nur der Browser mit dem alten Stand.
 - `pyproject.toml` übernimmt die Versionsnummer aus `videotagger/__init__.py`, statt sie doppelt zu führen.
+
+### Behoben
+- Nach einem Update zeigte der Browser teils noch altes CSS und JavaScript aus dem Cache; er prüft die Dateien jetzt bei jedem Aufruf.
 
 ## 0.1.0 – 2026-12-19
 

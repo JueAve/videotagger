@@ -7,12 +7,14 @@ import socket
 import sys
 import json
 import threading
+import time
 import urllib.request
 import webbrowser
 
 import uvicorn
 
-from .app import create_app
+from . import __version__
+from .app import code_fingerprint, create_app
 from .config import load_config, setup_logging
 
 HOST = "127.0.0.1"  # nur vom eigenen Rechner erreichbar (Spezifikation 10)
@@ -31,13 +33,33 @@ def _port_free(port: int) -> bool:
         return True
 
 
-def _running_videotagger(port: int) -> bool:
-    """True, wenn auf dem Port bereits ein VideoTagger antwortet."""
+def _running_videotagger(port: int) -> dict | None:
+    """Angaben von /api/system, wenn auf dem Port bereits ein VideoTagger antwortet, sonst None."""
     try:
         with urllib.request.urlopen(f"http://{HOST}:{port}/api/system", timeout=2) as r:
-            return "version" in json.load(r)
+            info = json.load(r)
+    except Exception:
+        return None
+    return info if isinstance(info, dict) and "version" in info else None
+
+
+def _stop_running(port: int) -> bool:
+    """Laufenden VideoTagger über /api/shutdown beenden und warten, bis der Port frei ist."""
+    origin = f"http://{HOST}:{port}"
+    req = urllib.request.Request(
+        f"{origin}/api/shutdown", data=b"{}", method="POST",
+        headers={"Content-Type": "application/json", "Origin": origin},
+    )
+    try:
+        with urllib.request.urlopen(req, timeout=5):
+            pass
     except Exception:
         return False
+    for _ in range(50):
+        if _port_free(port):
+            return True
+        time.sleep(0.2)
+    return False
 
 
 def main() -> None:
@@ -54,17 +76,27 @@ def main() -> None:
     log.info("Datenbank: %s", cfg.database)
     url = f"http://{HOST}:{cfg.port}"
     if not _port_free(cfg.port):
-        if _running_videotagger(cfg.port):
-            # Zweiter Start (z. B. Doppelklick aufs AppImage): nur den Browser öffnen
+        running = _running_videotagger(cfg.port)
+        if running and running.get("version") == __version__ and running.get("build") == code_fingerprint():
+            # Zweiter Start desselben Stands (z. B. Doppelklick aufs AppImage): nur den Browser öffnen
             log.info("VideoTagger läuft bereits unter %s", url)
             if args.open:
                 webbrowser.open(url)
             return
-        log.error(
-            "Port %d ist bereits belegt. Anderen Port in %s eintragen oder mit --port starten, "
-            "z. B.: python -m videotagger --port 8422", cfg.port, cfg.config_file or "config.json",
-        )
-        sys.exit(1)
+        if running:
+            # Anderer Stand (z. B. altes AppImage oder Start vor „git pull“): beenden und diesen starten
+            log.info("Unter %s läuft noch ein anderer Stand von VideoTagger (Version %s), er wird beendet",
+                     url, running.get("version"))
+            if not _stop_running(cfg.port):
+                log.error("Der laufende VideoTagger ließ sich nicht beenden. Bitte unter Einstellungen "
+                          "„VideoTagger beenden“ wählen und danach neu starten.")
+                sys.exit(1)
+        else:
+            log.error(
+                "Port %d ist bereits belegt. Anderen Port in %s eintragen oder mit --port starten, "
+                "z. B.: python -m videotagger --port 8422", cfg.port, cfg.config_file or "config.json",
+            )
+            sys.exit(1)
     app = create_app(cfg)
     server = uvicorn.Server(uvicorn.Config(app, host=HOST, port=cfg.port, log_level="warning"))
     app.state.request_shutdown = lambda: setattr(server, "should_exit", True)
