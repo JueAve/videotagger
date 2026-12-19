@@ -80,4 +80,8 @@ Kommentare wie „(Spezifikation 7.3)“ verweisen auf `Projektspezifikation.pdf
   Versionsanzeige in der Menüleiste lesen sie von dort. Nirgends sonst eine Versionsnummer eintragen.
 - `packaging/appimage/build.sh` und `packaging/windows/build.sh` bauen die Pakete nach `dist/`. GitHub Actions baut sie
   bei einem Tag `v*` und hängt sie ans Release. Wer Dateien im Paket oder Abhängigkeiten ändert, prüft die Build-Skripte mit.
+- **Release-Skripte im Wurzelordner, nicht löschen oder verschieben:** `release.sh` (Linux) baut das AppImage nach `dist/`
+  (`./release.sh windows` das Windows-ZIP, `./release.sh alle` beides), `release.bat` (Windows, über WSL) baut das komplette
+  Windows-ZIP nach `dist/`. Beide rufen nur die Build-Skripte unter `packaging/` auf. Nicht unter `build/` ablegen: `build/`
+  steht in `.gitignore`, dort landen nur Zwischenstände. `.gitattributes` hält `*.sh` auf LF, sonst scheitern sie in WSL.
 - `start.sh`/`start.bat` prüfen die Pakete per Import-Liste. Neue Abhängigkeit dort ebenfalls eintragen.
