@@ -27,6 +27,17 @@ python -m videotagger --open
 
 Die Anwendung läuft unter <http://127.0.0.1:8421> und ist nur vom eigenen Rechner erreichbar.
 
+### Windows: ZIP-Paket
+
+`VideoTagger-<version>-windows-x64.zip` enthält alles, was nötig ist: das offizielle, von der Python Software Foundation
+signierte Python für Windows (NuGet-Paket „python“), alle Pakete und FFmpeg/FFprobe. Keine Installation, keine Internetverbindung:
+entpacken und `VideoTagger.bat` doppelklicken. Beendet wird über **Einstellungen → System → VideoTagger beenden** oder durch
+Schließen des Fensters. Datenbank und Einstellungen liegen wie bei `start.bat` im Benutzerprofil, eine neue Version kann den
+Ordner also einfach ersetzen. Hinweis: Die FFmpeg-Dateien (conda-forge) sind nicht digital signiert.
+
+Selbst bauen (unter Linux): `packaging/windows/build.sh`. GitHub Actions baut das ZIP, testet es auf Windows und hängt es bei
+einem Tag `v*` an das Release.
+
 ### Linux: AppImage
 
 `VideoTagger-<version>-x86_64.AppImage` enthält Python, alle Pakete und FFmpeg, eine Installation ist nicht nötig:

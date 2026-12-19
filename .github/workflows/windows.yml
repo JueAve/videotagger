@@ -1,0 +1,84 @@
+name: Windows-Paket
+
+# Baut das Windows-ZIP (Python + Pakete + FFmpeg) und prüft es auf einem echten Windows.
+# Bei einem Tag v* wird das ZIP an das Release gehängt.
+on:
+  push:
+    tags: ["v*"]
+  pull_request:
+    paths: ["packaging/windows/**", ".github/workflows/windows.yml"]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: ZIP bauen
+        run: packaging/windows/build.sh
+      - uses: actions/upload-artifact@v4
+        with:
+          name: VideoTagger-Windows
+          path: dist/*.zip
+
+  test:
+    needs: build
+    runs-on: windows-latest
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: VideoTagger-Windows
+      - name: Entpacken
+        shell: pwsh
+        run: Expand-Archive -Path (Get-ChildItem *.zip).FullName -DestinationPath C:\vt
+      - name: Signatur von Python prüfen
+        shell: pwsh
+        run: |
+          $s = Get-AuthenticodeSignature C:\vt\VideoTagger\python\python.exe
+          "$($s.Status) $($s.SignerCertificate.Subject)"
+          if ($s.Status -ne 'Valid') { exit 1 }
+      - name: FFmpeg und FFprobe starten
+        shell: pwsh
+        run: |
+          C:\vt\VideoTagger\ffmpeg\ffmpeg.exe -hide_banner -v error -f lavfi -i testsrc2=duration=3:size=320x240 -f lavfi -i sine=duration=3 -c:v libx264 -c:a aac -shortest C:\vt\test.mkv
+          C:\vt\VideoTagger\ffmpeg\ffprobe.exe -v error -show_entries stream=codec_name -of csv C:\vt\test.mkv
+      - name: Server starten, scannen, abspielen, beenden
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory C:\vt\videos | Out-Null
+          Move-Item C:\vt\test.mkv C:\vt\videos\test.mkv
+          $env:PATH = "C:\vt\VideoTagger\ffmpeg;$env:PATH"
+          $p = Start-Process -FilePath C:\vt\VideoTagger\python\python.exe -ArgumentList "-m","videotagger","--port","8455" -PassThru -NoNewWindow
+          $b = "http://127.0.0.1:8455"; $h = @{ Origin = $b }
+          for ($i = 0; $i -lt 30; $i++) { try { Invoke-RestMethod "$b/api/system" | ConvertTo-Json; break } catch { Start-Sleep 1 } }
+          Invoke-RestMethod -Method Post "$b/api/folders" -Headers $h -ContentType application/json -Body '{"path":"C:\\vt\\videos"}' | Out-Null
+          Invoke-RestMethod -Method Post "$b/api/scan" -Headers $h -ContentType application/json -Body '{}' | Out-Null
+          Start-Sleep 8
+          $s = Invoke-RestMethod "$b/api/scan"; $s | ConvertTo-Json
+          if ($s.new -ne 1) { exit 1 }
+          $id = (Invoke-RestMethod "$b/api/videos/untagged").items[0].id
+          $r = Invoke-WebRequest "$b/api/videos/$id/stream?tab=ci" -OutFile C:\vt\out.mp4 -PassThru
+          "Stream: $($r.Headers['X-Delivery']) $((Get-Item C:\vt\out.mp4).Length) Bytes"
+          if ((Get-Item C:\vt\out.mp4).Length -lt 10000) { exit 1 }
+          Invoke-RestMethod -Method Post "$b/api/shutdown" -Headers $h -ContentType application/json -Body '{}'
+          if (-not $p.WaitForExit(15000)) { "Server hat sich nicht beendet"; exit 1 }
+          "OK"
+
+  release:
+    needs: test
+    if: startsWith(github.ref, 'refs/tags/v')
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: VideoTagger-Windows
+      - name: An Release hängen
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          gh release view "$GITHUB_REF_NAME" >/dev/null 2>&1 || gh release create "$GITHUB_REF_NAME" --title "VideoTagger $GITHUB_REF_NAME" --notes "Linux-AppImage und Windows-ZIP."
+          gh release upload "$GITHUB_REF_NAME" *.zip --clobber
