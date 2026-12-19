@@ -1,0 +1,47 @@
+# Changelog
+
+Alle nennenswerten Änderungen an VideoTagger stehen in dieser Datei. Das Format folgt
+[Keep a Changelog](https://keepachangelog.com/de/1.1.0/), die Versionsnummern folgen
+[Semantic Versioning](https://semver.org/lang/de/).
+
+Die Versionsnummer steht an einer einzigen Stelle, in `videotagger/__init__.py` (`__version__`).
+`pyproject.toml`, die Build-Skripte für AppImage und Windows-ZIP und die Anzeige oben rechts in der
+Menüleiste lesen sie von dort.
+
+**Neue Version veröffentlichen:** `__version__` erhöhen, den Abschnitt „Unveröffentlicht“ in eine
+neue Versionsüberschrift mit Datum umbenennen und einen leeren Abschnitt „Unveröffentlicht“ darüber
+anlegen.
+
+## Unveröffentlicht
+
+### Hinzugefügt
+- Versionsanzeige rechtsbündig in der Menüleiste auf allen Seiten.
+- Dieser Changelog.
+
+### Geändert
+- `pyproject.toml` übernimmt die Versionsnummer aus `videotagger/__init__.py`, statt sie doppelt zu führen.
+
+## 0.1.0 – 2026-12-19
+
+Erste Version.
+
+### Hinzugefügt
+- Grundanwendung nach Spezifikation v1.1: Ordner-Scan, Dashboard mit ungetaggten Videos, Player mit Tagging, Tag-Verwaltung, Einstellungen.
+- Suche mit UND/ODER/NICHT, Filtern und SQL-Konsole (inkl. Beispiel für Videos mit bestimmter Tag-Beschreibung).
+- M3U- und CSV-Export, Scan beim Start und weitere Komfortfunktionen.
+- Bewertung mit 1 bis 5 Sternen, auch in der Suchsyntax und als Filter nach genauen Sternen.
+- Player: automatisches Abspielen, änderbare Videogröße, mehr Tag-Vorschläge, Tag-Knöpfe alphabetisch sortiert.
+- Player: Knöpfe Zurück/Vor zum Blättern durch alle Videos, dezent unter dem Video.
+- Video löschen über einen Knopf im Player; die Datei wandert in den Papierkorb (mit Ausweichen auf den Home-Papierkorb bei FUSE-Laufwerken).
+- Mehrere Videos auf einmal taggen.
+- Linux-AppImage und Windows-ZIP mit Python, allen Paketen und FFmpeg, gebaut per GitHub Actions; Beenden-Knopf in den Einstellungen.
+- `start.bat` legt beim ersten Start eine virtuelle Umgebung an.
+
+### Geändert
+- Standardport 8421 statt 8000, mit Hinweis bei belegtem Port.
+- Flüssigere Wiedergabe durch großen Pipe-Puffer und 1-Sekunden-Fragmente.
+- Wiedergabe: genaue Fehlermeldung statt „Format wird nicht unterstützt“; der Player prüft vor dem Abspielen, ob die Datei erreichbar ist.
+- Design aufgefrischt: Farben, Karten, Navigation, Player.
+
+### Sicherheit
+- SQL-Konsole erlaubt nur noch `SELECT`, der Schutz gegen Injection wurde verschärft.

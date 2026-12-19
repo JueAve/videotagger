@@ -80,6 +80,7 @@ header.nav nav a {
 header.nav nav a:hover { background: var(--panel-2); color: var(--text); text-decoration: none; }
 header.nav nav a.active { background: var(--accent-soft); color: var(--accent); }
 header.nav .spacer { flex: 1; }
+header.nav .version { color: var(--muted); font-size: 12px; font-variant-numeric: tabular-nums; white-space: nowrap; }
 
 main { max-width: 1200px; margin: 0 auto; padding: 28px; }
 h1 { font-size: 24px; margin: 0 0 18px; letter-spacing: -.02em; }
