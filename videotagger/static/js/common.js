@@ -159,13 +159,25 @@ function renderNav(active) {
   header.innerHTML =
     `<a class="brand" href="/"><span class="logo"><svg width="14" height="14" viewBox="0 0 14 14" aria-hidden="true"><path d="M3 1.8v10.4L12 7z" fill="#fff"/></svg></span>VideoTagger</a><nav>` +
     links.map(([k, href, label]) => `<a href="${href}" class="${k === active ? "active" : ""}">${label}</a>`).join("") +
-    `</nav><span class="spacer"></span>`;
+    `</nav><span class="spacer"></span><span class="version" id="app-version"></span>`;
   document.body.prepend(header);
+  systemInfo().then(sys => {
+    const v = $("#app-version");
+    v.textContent = "v" + sys.version;
+    v.title = `VideoTagger Version ${sys.version}`;
+  }).catch(() => { /* Versionsanzeige ist optional */ });
+}
+
+// /api/system nur einmal pro Seite abfragen (Versionsanzeige und FFmpeg-Hinweis)
+let systemInfoPromise = null;
+function systemInfo() {
+  if (!systemInfoPromise) systemInfoPromise = api("GET", "/api/system");
+  return systemInfoPromise;
 }
 
 async function checkSystem() {
   try {
-    const sys = await api("GET", "/api/system");
+    const sys = await systemInfo();
     const missing = [];
     if (!sys.ffprobe) missing.push("FFprobe");
     if (!sys.ffmpeg) missing.push("FFmpeg");

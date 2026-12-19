@@ -1,12 +1,15 @@
 [project]
 name = "videotagger"
-version = "0.1.0"
+dynamic = ["version"]
 description = "Lokale Videoverwaltung mit Tags"
 requires-python = ">=3.11"
 dependencies = ["fastapi>=0.115", "uvicorn>=0.30", "platformdirs>=4.2", "send2trash>=1.8"]
 
 [project.scripts]
 videotagger = "videotagger.__main__:main"
+
+[tool.setuptools.dynamic]
+version = { attr = "videotagger.__version__" }
 
 [tool.setuptools.packages.find]
 include = ["videotagger*"]

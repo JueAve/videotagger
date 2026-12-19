@@ -62,6 +62,7 @@ install -m 644 "$HERE/VideoTagger.bat" "$OUT_DIR/VideoTagger.bat"
 install -m 644 "$HERE/LIESMICH.txt" "$OUT_DIR/LIESMICH.txt"
 sed -i 's/$/\r/' "$OUT_DIR/VideoTagger.bat" "$OUT_DIR/LIESMICH.txt"   # Windows-Zeilenenden
 cp "$ROOT/README.md" "$OUT_DIR/README.md"
+cp "$ROOT/CHANGELOG.md" "$OUT_DIR/CHANGELOG.md"
 mkdir -p "$OUT_DIR/Lizenzen"
 cp "$OUT_DIR/python/LICENSE.txt" "$OUT_DIR/Lizenzen/Python.txt"
 find "$WORK/ffenv/info/licenses" -maxdepth 0 >/dev/null 2>&1 && cp -r "$WORK/ffenv/info/licenses" "$OUT_DIR/Lizenzen/ffmpeg" || true
