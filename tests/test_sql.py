@@ -2,7 +2,10 @@ import pytest
 
 from videotagger import database as db
 from videotagger.errors import AppError
-from videotagger.sqlconsole import MAX_ROWS, run_query, schema
+import sqlite3
+
+from videotagger import sqlconsole
+from videotagger.sqlconsole import MAX_ROWS, run_query, schema, video_ids
 
 
 @pytest.fixture
@@ -31,11 +34,28 @@ def test_select(path):
     "PRAGMA user_version = 99",
     "PRAGMA journal_mode = DELETE",
     "WITH t AS (SELECT 1) DELETE FROM tags",
+    "REPLACE INTO tags(name, created_at) VALUES ('B', 'x')",
+    "INSERT OR REPLACE INTO tags(id, name, created_at) VALUES (1, 'B', 'x')",
+    "VACUUM INTO '/tmp/kopie.db'",
+    "VACUUM",
+    "ALTER TABLE tags RENAME TO t2",
+    "BEGIN",
+    "PRAGMA table_info(tags)",
+    "PRAGMA wal_checkpoint",
+    "EXPLAIN SELECT 1",
+    "VALUES (1)",
+    "  -- Kommentar\n  DROP TABLE tags",
+    "/* SELECT */ DELETE FROM tags",
+    "drop table tags",
+    "DrOp TaBlE tags",
+    "SELECT * FROM tags WHERE name = '' OR 1=1; DROP TABLE tags --'",
+    "SELECT load_extension('x')",
 ])
 def test_writes_rejected(path, query):
     with pytest.raises(AppError) as e:
         run_query(path, query)
-    assert "nur lesende" in e.value.message, e.value.message
+    assert e.value.status == 400
+    assert "nur SELECT" in e.value.message or "eine Abfrage" in e.value.message, e.value.message
     c = db.connect(path)
     assert c.execute("SELECT COUNT(*) FROM tags").fetchone()[0] == 1
     assert c.execute("PRAGMA user_version").fetchone()[0] == db.SCHEMA_VERSION
@@ -61,9 +81,46 @@ def test_timeout(path, monkeypatch):
     assert e.value.status == 408
 
 
-def test_pragma_table_info_allowed(path):
-    assert run_query(path, "PRAGMA table_info(tags)")["row_count"] == 4
-    assert run_query(path, "PRAGMA user_version")["rows"] == [[db.SCHEMA_VERSION]]
+@pytest.mark.parametrize("query", ["DELETE FROM tags", "SELECT 1; DELETE FROM tags", "PRAGMA user_version = 1"])
+def test_export_rejects_writes(path, query):
+    with pytest.raises(AppError):
+        video_ids(path, query)
+    c = db.connect(path)
+    assert c.execute("SELECT COUNT(*) FROM tags").fetchone()[0] == 1
+    c.close()
+
+
+@pytest.mark.parametrize("query", [
+    "SELECT 'DROP TABLE tags; DELETE FROM tags' AS text",
+    'SELECT name AS "update", name AS [delete] FROM tags',
+    "SELECT id FROM tags -- danach DELETE FROM tags",
+    "SELECT id /* DROP */ FROM tags;",
+    "WITH t AS (SELECT id FROM tags) SELECT * FROM t",
+    "SELECT replace(name, 'A', 'B') FROM tags",
+    "select v.id, t.name from videos v left join video_tags vt on vt.video_id = v.id left join tags t on t.id = vt.tag_id",
+    "SELECT * FROM pragma_table_info('tags')",
+])
+def test_selects_allowed(path, query):
+    run_query(path, query)
+
+
+def test_authorizer_blocks_writes_without_precheck(path):
+    """Auch wenn die Textprüfung umgangen würde, verweigert SQLite selbst."""
+    c = db.connect(path)
+    c.set_authorizer(sqlconsole._authorizer)
+    for q in ["DELETE FROM tags", "UPDATE tags SET name = 'B'", "DROP TABLE tags",
+              "INSERT INTO tags(name, created_at) VALUES ('B', 'x')", "PRAGMA user_version = 99"]:
+        with pytest.raises(sqlite3.DatabaseError):
+            c.execute(q)
+    c.set_authorizer(None)
+    assert c.execute("SELECT COUNT(*) FROM tags").fetchone()[0] == 1
+    c.close()
+
+
+def test_unterminated_string(path):
+    with pytest.raises(AppError) as e:
+        run_query(path, "SELECT 'abc")
+    assert "nicht abgeschlossen" in e.value.message
 
 
 def test_schema(path):
