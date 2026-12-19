@@ -87,6 +87,9 @@ Ordner, Dateiendungen und alle anderen Einstellungen werden in der Anwendung gep
 5. **Suche**: Tags mit `UND`, `ODER`, `NICHT` und Klammern kombinieren, dazu Filter für Dateiname, Tag-Status, Ordner und fehlende Videos.
    Filter und Sortierung auch nach Bewertung. Daneben eine **SQL-Konsole** für freie Abfragen. Erlaubt ist nur SELECT (auch mit WITH); INSERT, UPDATE, DELETE, DROP, PRAGMA und andere ändernde Befehle werden abgewiesen.
 
+Oben rechts in der Menüleiste schaltet das Mond-/Sonnensymbol zwischen hellem und dunklem Modus um. Die Wahl merkt sich der
+Browser; solange nichts gewählt ist, folgt VideoTagger der Systemeinstellung.
+
 ### Suchsyntax
 
 | Ausdruck | Ergebnis |

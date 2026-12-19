@@ -1,0 +1,33 @@
+"""Hell/Dunkel-Umschalter: Skript in jeder Seite, Farben hängen am data-theme-Attribut."""
+from pathlib import Path
+
+from fastapi.testclient import TestClient
+
+STATIC = Path(__file__).resolve().parent.parent / "videotagger" / "static"
+
+
+def test_every_page_loads_theme_script_in_head():
+    for page in STATIC.glob("*.html"):
+        html = page.read_text(encoding="utf-8")
+        head = html.split("</head>")[0]
+        assert '<script src="/js/theme.js"></script>' in head, page.name
+
+
+def test_dark_colors_follow_data_theme():
+    css = (STATIC / "css" / "app.css").read_text(encoding="utf-8")
+    assert ':root[data-theme="dark"]' in css
+    # Die Systemeinstellung wertet nur noch theme.js aus, sonst wirkt der Umschalter nicht
+    assert "prefers-color-scheme" not in css
+
+
+def test_nav_has_theme_toggle():
+    js = (STATIC / "js" / "common.js").read_text(encoding="utf-8")
+    assert 'id="theme-toggle"' in js
+    assert "toggleTheme" in js
+
+
+def test_theme_script_is_served_uncached(client: TestClient):
+    r = client.get("/js/theme.js")
+    assert r.status_code == 200
+    assert "vt-theme" in r.text
+    assert r.headers["cache-control"] == "no-cache"

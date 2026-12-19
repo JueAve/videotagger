@@ -14,6 +14,9 @@ anlegen.
 
 ## Unveröffentlicht
 
+### Hinzugefügt
+- Menüleiste: Umschalter mit Sonnen-/Mondsymbol für hellen und dunklen Modus; die Wahl bleibt gespeichert, ohne Wahl gilt weiter die Systemeinstellung.
+
 ## 2026-12-19_29
 
 ### Hinzugefügt
