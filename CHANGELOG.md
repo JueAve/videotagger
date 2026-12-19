@@ -17,6 +17,7 @@ anlegen.
 ### Hinzugefügt
 - Versionsanzeige rechtsbündig in der Menüleiste auf allen Seiten.
 - Dieser Changelog.
+- `release.sh` baut das AppImage (und auf Wunsch das Windows-ZIP), `release.bat` baut das Windows-ZIP unter Windows mit WSL, beides nach `dist/`.
 
 ### Geändert
 - `pyproject.toml` übernimmt die Versionsnummer aus `videotagger/__init__.py`, statt sie doppelt zu führen.

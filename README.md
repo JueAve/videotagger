@@ -35,7 +35,7 @@ entpacken und `VideoTagger.bat` doppelklicken. Beendet wird über **Einstellunge
 Schließen des Fensters. Datenbank und Einstellungen liegen wie bei `start.bat` im Benutzerprofil, eine neue Version kann den
 Ordner also einfach ersetzen. Hinweis: Die FFmpeg-Dateien (conda-forge) sind nicht digital signiert.
 
-Selbst bauen (unter Linux): `packaging/windows/build.sh`. GitHub Actions baut das ZIP, testet es auf Windows und hängt es bei
+Selbst bauen: unter Windows `release.bat` (braucht WSL), unter Linux `./release.sh windows`; Ergebnis in `dist/`. GitHub Actions baut das ZIP, testet es auf Windows und hängt es bei
 einem Tag `v*` an das Release.
 
 ### Linux: AppImage
@@ -52,7 +52,7 @@ Der Server startet und der Browser öffnet sich. Ein zweiter Start öffnet nur d
 bzw. `~/.config/videotagger`, die AppImage-Datei kann also jederzeit ersetzt werden. Startet es nicht (z. B. ohne FUSE
 in Containern), hilft `./VideoTagger-*-x86_64.AppImage --appimage-extract-and-run`.
 
-Selbst bauen: `packaging/appimage/build.sh` (Ergebnis in `dist/`). Bei einem Git-Tag `v*` baut GitHub Actions das AppImage
+Selbst bauen: `./release.sh` (Ergebnis in `dist/`, `./release.sh alle` baut zusätzlich das Windows-ZIP). Bei einem Git-Tag `v*` baut GitHub Actions das AppImage
 und hängt es an das Release.
 
 ## Dateien
