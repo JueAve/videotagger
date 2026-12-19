@@ -43,6 +43,12 @@ Kommentare wie „(Spezifikation 7.3)“ verweisen auf `Projektspezifikation.pdf
 
 ## Konventionen im Code
 
+- **Start und laufende Instanz**: `__main__.py` fragt bei belegtem Port `/api/system` ab. Läuft derselbe Stand
+  (gleiche `version` und `build` = `code_fingerprint()`), wird nur der Browser geöffnet. Läuft ein anderer Stand
+  (älteres AppImage, Start vor `git pull`), wird er über `/api/shutdown` beendet und der neue startet. Belegt ein
+  fremdes Programm den Port, bricht der Start mit Hinweis ab. Dieses Verhalten nicht entfernen; Tests in `tests/test_shutdown.py`.
+- **Kein Cache für das Frontend**: statische Dateien (HTML, CSS, JS) gehen mit `Cache-Control: no-cache` raus, damit nach
+  einem Update nie alter Stand im Browser hängt. Kein langes Caching und kein Service Worker einführen.
 - **Fehler**: fachliche Fehler als `raise AppError(status, "deutsche Meldung")`; das Frontend zeigt `error` direkt an.
 - **Datenbank**: Verbindung pro Anfrage über `conn=Conn`, Parameter immer mit `?`, nie per f-String.
   Schemaänderungen nur als **neuer Eintrag am Ende von `MIGRATIONS`** in `database.py`, bestehende nie ändern
@@ -80,6 +86,9 @@ Kommentare wie „(Spezifikation 7.3)“ verweisen auf `Projektspezifikation.pdf
   Versionsanzeige in der Menüleiste lesen sie von dort. Nirgends sonst eine Versionsnummer eintragen.
 - `packaging/appimage/build.sh` und `packaging/windows/build.sh` bauen die Pakete nach `dist/`. GitHub Actions baut sie
   bei einem Tag `v*` und hängt sie ans Release. Wer Dateien im Paket oder Abhängigkeiten ändert, prüft die Build-Skripte mit.
+- **Dateinamen der Pakete enthalten immer die Version:** `dist/VideoTagger-<version>-x86_64.AppImage` und
+  `dist/VideoTagger-<version>-windows-x64.zip`, `<version>` aus `__init__.py`. Gilt für `release.sh`, `release.bat` und die
+  GitHub-Release-Builds (alle nutzen dieselben Build-Skripte). Namen nicht ohne Version erzeugen oder umbenennen.
 - **Release-Skripte im Wurzelordner, nicht löschen oder verschieben:** `release.sh` (Linux) baut das AppImage nach `dist/`
   (`./release.sh windows` das Windows-ZIP, `./release.sh alle` beides), `release.bat` (Windows, über WSL) baut das komplette
   Windows-ZIP nach `dist/`. Beide rufen nur die Build-Skripte unter `packaging/` auf. Nicht unter `build/` ablegen: `build/`
