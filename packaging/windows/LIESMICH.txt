@@ -1,0 +1,25 @@
+VideoTagger fuer Windows
+========================
+
+Starten:  Doppelklick auf "VideoTagger.bat".
+          Der Server startet, der Browser oeffnet sich unter http://127.0.0.1:8421
+Beenden:  Einstellungen -> System -> "VideoTagger beenden"
+          (oder das schwarze Fenster schliessen)
+
+Es ist keine Installation noetig. Der Ordner kann an einen beliebigen Ort
+kopiert werden (auch USB-Stick). Datenbank und Einstellungen liegen wie bei
+start.bat unter %LOCALAPPDATA%\VideoTagger bzw. %APPDATA%\VideoTagger,
+eine neue Version kann den Ordner also einfach ersetzen.
+
+Inhalt
+------
+python\   Offizielles Python fuer Windows (python.org / NuGet-Paket "python"),
+          signiert von der Python Software Foundation, mit den benoetigten
+          Paketen (FastAPI, Uvicorn, platformdirs, send2trash).
+ffmpeg\   FFmpeg und FFprobe (GPL-Build von conda-forge) mit den benoetigten
+          DLLs. Diese Dateien sind nicht digital signiert.
+videotagger ist als Paket in python\Lib\site-packages enthalten.
+
+Hinweis: Windows SmartScreen kann beim ersten Start nachfragen, weil die
+Datei aus dem Internet stammt. Ggf. vorher im Explorer: Rechtsklick auf die
+ZIP-Datei -> Eigenschaften -> "Zulassen" ankreuzen, dann entpacken.
