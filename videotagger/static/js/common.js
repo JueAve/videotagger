@@ -163,7 +163,7 @@ function renderNav(active) {
   document.body.prepend(header);
   systemInfo().then(sys => {
     const v = $("#app-version");
-    v.textContent = "v" + sys.version;
+    v.textContent = sys.version;
     v.title = `VideoTagger Version ${sys.version}`;
   }).catch(() => { /* Versionsanzeige ist optional */ });
 }

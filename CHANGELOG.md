@@ -1,18 +1,20 @@
 # Changelog
 
 Alle nennenswerten Änderungen an VideoTagger stehen in dieser Datei. Das Format folgt
-[Keep a Changelog](https://keepachangelog.com/de/1.1.0/), die Versionsnummern folgen
-[Semantic Versioning](https://semver.org/lang/de/).
+[Keep a Changelog](https://keepachangelog.com/de/1.1.0/).
 
-Die Versionsnummer steht an einer einzigen Stelle, in `videotagger/__init__.py` (`__version__`).
-`pyproject.toml`, die Build-Skripte für AppImage und Windows-ZIP und die Anzeige oben rechts in der
-Menüleiste lesen sie von dort.
+Versionen heißen `<JJJJ-MM-TT>_<PR>`: Datum der Veröffentlichung und Nummer des Pull Requests, der sie
+veröffentlicht, z. B. `2026-12-19_29`. Die Versionsnummer steht an einer einzigen Stelle, in
+`videotagger/__init__.py` (`__version__`). Die Anzeige oben rechts in der Menüleiste, die Build-Skripte für
+AppImage und Windows-ZIP und `pyproject.toml` lesen sie von dort.
 
-**Neue Version veröffentlichen:** `__version__` erhöhen, den Abschnitt „Unveröffentlicht“ in eine
-neue Versionsüberschrift mit Datum umbenennen und einen leeren Abschnitt „Unveröffentlicht“ darüber
+**Neue Version veröffentlichen:** `__version__` auf `<heutiges Datum>_<Nummer des Release-PRs>` setzen, den
+Abschnitt „Unveröffentlicht“ in `## <version>` umbenennen und einen leeren Abschnitt „Unveröffentlicht“ darüber
 anlegen.
 
 ## Unveröffentlicht
+
+## 2026-12-19_29
 
 ### Hinzugefügt
 - Versionsanzeige rechtsbündig in der Menüleiste auf allen Seiten.
@@ -20,8 +22,8 @@ anlegen.
 - `release.sh` baut das AppImage (und auf Wunsch das Windows-ZIP), `release.bat` baut das Windows-ZIP unter Windows mit WSL, beides nach `dist/`.
 
 ### Geändert
-- Läuft beim Start noch ein anderer Stand von VideoTagger (z. B. ein älteres AppImage oder ein Start vor `git pull`), wird er beendet und der neue übernimmt. Bisher öffnete sich dann nur der Browser mit dem alten Stand.
-- `pyproject.toml` übernimmt die Versionsnummer aus `videotagger/__init__.py`, statt sie doppelt zu führen.
+- Versionen heißen jetzt `<JJJJ-MM-TT>_<PR>` statt `0.1.0`, das es steht auch in den Dateinamen der Pakete.
+- Läuft beim Start noch ein anderer Stand von VideoTagger (z. B. ein älteres AppImage oder ein Start vor `git pull`), wird er beendet und der neue übernimmt, statt nur den Browser mit dem alten Stand zu öffnen.
 
 ### Behoben
 - Nach einem Update zeigte der Browser teils noch altes CSS und JavaScript aus dem Cache; er prüft die Dateien jetzt bei jedem Aufruf.
