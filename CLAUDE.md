@@ -1,0 +1,83 @@
+# CLAUDE.md – VideoTagger
+
+Lokale Webanwendung (FastAPI + SQLite + Vanilla-JS) zum Verwalten, Abspielen und Taggen einer Videosammlung
+unter Linux und Windows. Läuft nur auf `127.0.0.1:8421`. Bedienung und Funktionsumfang: siehe `README.md`.
+
+## Grundregeln
+
+- **Videodateien werden nie verändert oder endgültig gelöscht.** Löschen heißt: Datenbankeintrag entfernen und Datei
+  über `trash.py` (send2trash) in den Papierkorb. Kein `os.remove`/`unlink` auf Videos.
+- **Alles, was Nutzer sehen, ist Deutsch**: UI-Texte, Fehlermeldungen (`AppError`), Log-Meldungen, README.
+  Typografische Anführungszeichen „…“, Gedankenstrich –, `Strg` statt `Ctrl`. Auch Docstrings und Kommentare auf Deutsch.
+- Commit-Nachrichten und PR-Titel auf Deutsch, kurz, aus Nutzersicht
+  (z. B. „Player: Tag-Knöpfe alphabetisch sortieren“). Branch-Namen kurz und deutsch (`mehrfach-taggen`).
+- Neue Funktionen im `README.md` (Abschnitt „Bedienung“) beschreiben und in `CHANGELOG.md` eintragen (siehe unten).
+- Keine neuen Abhängigkeiten ohne Rückfrage. Sie müssen auch in die Pakete (AppImage, Windows-ZIP) passen.
+
+## Befehle
+
+```bash
+pip install -r requirements-dev.txt
+python -m pytest -q                       # ca. 10 s, braucht ffmpeg/ffprobe (sonst werden Tests übersprungen)
+python -m pytest tests/test_search.py -q  # einzelne Datei
+python -m videotagger --port 8422         # Entwicklungsserver, eigener Port neben einer laufenden Instanz
+```
+
+Kein Build-Schritt fürs Frontend, kein Linter konfiguriert. Python ≥ 3.11.
+
+## Aufbau
+
+| Datei | Zuständig für |
+|---|---|
+| `videotagger/__main__.py` | Start, Port-Prüfung, Browser öffnen, Beenden |
+| `videotagger/app.py` | `create_app(cfg)`: alle Routen `/api/...`, Pydantic-Modelle, statische Dateien |
+| `videotagger/database.py` | Verbindung, Schema, Migrationen, Einstellungen |
+| `videotagger/security.py` | Middleware: nur localhost, Schreibzugriffe nur als JSON vom eigenen Origin |
+| `scanner.py`, `video.py`, `streaming.py` | Hintergrund-Scan, FFprobe, Direkt/Remux/Transkodierung über FFmpeg |
+| `library.py`, `tagging.py`, `search.py` | Dashboard/Player-Abfragen, Tags, Suchsprache (UND/ODER/NICHT, `bewertung:`) |
+| `sqlconsole.py`, `playlist.py` | SQL-Konsole (nur SELECT), Export M3U/CSV |
+| `folders.py`, `paths.py`, `trash.py` | Stammverzeichnisse, plattformabhängige Pfade, Papierkorb |
+| `videotagger/static/` | Je Seite eine HTML-Datei + `js/<seite>.js`; gemeinsame Helfer in `js/common.js`, Stil in `css/app.css` |
+
+Kommentare wie „(Spezifikation 7.3)“ verweisen auf `Projektspezifikation.pdf` (liegt nicht im Repository).
+
+## Konventionen im Code
+
+- **Fehler**: fachliche Fehler als `raise AppError(status, "deutsche Meldung")`; das Frontend zeigt `error` direkt an.
+- **Datenbank**: Verbindung pro Anfrage über `conn=Conn`, Parameter immer mit `?`, nie per f-String.
+  Schemaänderungen nur als **neuer Eintrag am Ende von `MIGRATIONS`** in `database.py`, bestehende nie ändern
+  (Nutzer haben echte Datenbanken). Neue Einstellungen in `DEFAULT_SETTINGS`.
+- **FFmpeg/FFprobe** immer mit Argumentliste aufrufen, nie über eine Shell. Pfade kommen aus `cfg.ffmpeg`/`cfg.ffprobe`.
+- **Pfade**: Windows-Laufwerke, UNC-Pfade (`\\nas\...`), lange Pfade und Groß-/Kleinschreibung beachten,
+  Vergleiche über `paths.normkey`/`is_within`. Nicht erreichbare Stammverzeichnisse sind kein Fehler.
+- **Frontend**: Vanilla-JS ohne Framework und ohne Build; API-Aufrufe über `api(method, url, body)` aus `common.js`,
+  Nutzerdaten im HTML immer mit `esc()`. Tastenkürzel im Player auch in der `?`-Hilfe und im README ergänzen.
+- **Sicherheit**: Die Middleware in `security.py` und die drei Schutzstufen der SQL-Konsole nicht aufweichen.
+  Änderungen daran brauchen Tests in `tests/test_security.py` bzw. `tests/test_sql.py`.
+
+## Tests
+
+- Jede Änderung mit Test; API-Tests über die Fixtures in `tests/conftest.py` (`client`, `library_dir`, `run_scan`).
+  Der `client` schickt den nötigen `Origin`-Header bereits mit.
+- Testvideos erzeugt `conftest.py` mit FFmpeg (MP4, MKV/H.264, MKV/HEVC+AC3); keine Videodateien einchecken.
+- Vor dem Commit `python -m pytest -q` komplett grün.
+
+## CHANGELOG.md
+
+- Jede Änderung, die Nutzer bemerken, bekommt im selben PR einen Eintrag in `CHANGELOG.md` unter **„Unveröffentlicht“**.
+  Reine Refactorings, Tests und interne Aufräumarbeiten brauchen keinen Eintrag.
+- Format nach [Keep a Changelog](https://keepachangelog.com/de/1.1.0/), Unterabschnitte in dieser Reihenfolge:
+  „Hinzugefügt“, „Geändert“, „Veraltet“, „Entfernt“, „Behoben“, „Sicherheit“. Nur Unterabschnitte anlegen, die Einträge haben.
+- Einträge auf Deutsch, ein Satz pro Punkt, aus Nutzersicht formuliert („Player: …“, „Suche: …“), nicht als Code-Beschreibung.
+- Bestehende Einträge veröffentlichter Versionen nicht nachträglich ändern.
+- **Neue Version veröffentlichen** (nur auf ausdrücklichen Wunsch): `__version__` erhöhen (Semantic Versioning),
+  „Unveröffentlicht“ in `## <version> – <JJJJ-MM-TT>` umbenennen, darüber einen leeren Abschnitt „Unveröffentlicht“ anlegen.
+  Den Git-Tag `v<version>` setzt der Projektinhaber selbst, er löst die Release-Builds aus.
+
+## Versionen und Pakete
+
+- Die Version steht **nur** in `videotagger/__init__.py` (`__version__`). `pyproject.toml`, die Build-Skripte und die
+  Versionsanzeige in der Menüleiste lesen sie von dort. Nirgends sonst eine Versionsnummer eintragen.
+- `packaging/appimage/build.sh` und `packaging/windows/build.sh` bauen die Pakete nach `dist/`. GitHub Actions baut sie
+  bei einem Tag `v*` und hängt sie ans Release. Wer Dateien im Paket oder Abhängigkeiten ändert, prüft die Build-Skripte mit.
+- `start.sh`/`start.bat` prüfen die Pakete per Import-Liste. Neue Abhängigkeit dort ebenfalls eintragen.
