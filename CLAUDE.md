@@ -76,12 +76,18 @@ Kommentare wie „(Spezifikation 7.3)“ verweisen auf `Projektspezifikation.pdf
   „Hinzugefügt“, „Geändert“, „Veraltet“, „Entfernt“, „Behoben“, „Sicherheit“. Nur Unterabschnitte anlegen, die Einträge haben.
 - Einträge auf Deutsch, ein Satz pro Punkt, aus Nutzersicht formuliert („Player: …“, „Suche: …“), nicht als Code-Beschreibung.
 - Bestehende Einträge veröffentlichter Versionen nicht nachträglich ändern.
-- **Neue Version veröffentlichen** (nur auf ausdrücklichen Wunsch): `__version__` erhöhen (Semantic Versioning),
-  „Unveröffentlicht“ in `## <version> – <JJJJ-MM-TT>` umbenennen, darüber einen leeren Abschnitt „Unveröffentlicht“ anlegen.
+- **Neue Version veröffentlichen** (nur auf ausdrücklichen Wunsch): `__version__` nach dem Versionsschema (siehe unten)
+  setzen, „Unveröffentlicht“ in `## <version>` umbenennen, darüber einen leeren Abschnitt „Unveröffentlicht“ anlegen.
   Den Git-Tag `v<version>` setzt der Projektinhaber selbst, er löst die Release-Builds aus.
 
 ## Versionen und Pakete
 
+- **Versionsschema `<JJJJ-MM-TT>_<PR>`**: Datum der Veröffentlichung und Nummer des Pull Requests, der die Version
+  veröffentlicht, z. B. `2026-12-19_29`. Vor dem Setzen die nächste freie PR-Nummer prüfen (höchste Issue-/PR-Nummer + 1);
+  ändert sie sich bis zum Öffnen des PRs, Version anpassen. Keine Semantic-Versioning-Nummern (`0.1.0`) mehr.
+  Git-Tag dazu: `v<version>`, z. B. `v2026-12-19_29`.
+- `pyproject.toml` bekommt die PEP-440-Form `__paketversion__` (`2026.12.19.29`), die `__init__.py` aus `__version__`
+  ableitet. Die Zeile `__version__ = "…"` in `__init__.py` nicht umformatieren, die Build-Skripte lesen sie per `sed`.
 - Die Version steht **nur** in `videotagger/__init__.py` (`__version__`). `pyproject.toml`, die Build-Skripte und die
   Versionsanzeige in der Menüleiste lesen sie von dort. Nirgends sonst eine Versionsnummer eintragen.
 - `packaging/appimage/build.sh` und `packaging/windows/build.sh` bauen die Pakete nach `dist/`. GitHub Actions baut sie

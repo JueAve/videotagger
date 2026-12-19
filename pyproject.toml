@@ -9,7 +9,7 @@ dependencies = ["fastapi>=0.115", "uvicorn>=0.30", "platformdirs>=4.2", "send2tr
 videotagger = "videotagger.__main__:main"
 
 [tool.setuptools.dynamic]
-version = { attr = "videotagger.__version__" }
+version = { attr = "videotagger.__paketversion__" }
 
 [tool.setuptools.packages.find]
 include = ["videotagger*"]
