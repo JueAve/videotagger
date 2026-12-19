@@ -70,21 +70,25 @@ Kommentare wie „(Spezifikation 7.3)“ verweisen auf `Projektspezifikation.pdf
 
 ## CHANGELOG.md
 
-- Jede Änderung, die Nutzer bemerken, bekommt im selben PR einen Eintrag in `CHANGELOG.md` unter **„Unveröffentlicht“**.
-  Reine Refactorings, Tests und interne Aufräumarbeiten brauchen keinen Eintrag.
+- Jede Änderung, die Nutzer bemerken, bekommt im selben PR einen Eintrag in `CHANGELOG.md` unter **`## <version>` dieses PRs**
+  (siehe „Versionen und Pakete“). Reine Refactorings, Tests und interne Aufräumarbeiten brauchen keinen Eintrag; der
+  Abschnitt der neuen Version entsteht trotzdem, dann mit „Geändert“ und einem kurzen Satz, was sich intern geändert hat.
 - Format nach [Keep a Changelog](https://keepachangelog.com/de/1.1.0/), Unterabschnitte in dieser Reihenfolge:
   „Hinzugefügt“, „Geändert“, „Veraltet“, „Entfernt“, „Behoben“, „Sicherheit“. Nur Unterabschnitte anlegen, die Einträge haben.
 - Einträge auf Deutsch, ein Satz pro Punkt, aus Nutzersicht formuliert („Player: …“, „Suche: …“), nicht als Code-Beschreibung.
 - Bestehende Einträge veröffentlichter Versionen nicht nachträglich ändern.
-- **Neue Version veröffentlichen** (nur auf ausdrücklichen Wunsch): `__version__` nach dem Versionsschema (siehe unten)
-  setzen, „Unveröffentlicht“ in `## <version>` umbenennen, darüber einen leeren Abschnitt „Unveröffentlicht“ anlegen.
-  Den Git-Tag `v<version>` setzt der Projektinhaber selbst, er löst die Release-Builds aus.
+- Neue Versionsabschnitte stehen ganz oben, direkt unter der Einleitung. Kein Abschnitt „Unveröffentlicht“ mehr.
+  Den Git-Tag `v<version>` setzt der Projektinhaber selbst, er löst die GitHub-Release-Builds aus.
 
 ## Versionen und Pakete
 
-- **Versionsschema `<JJJJ-MM-TT>_<PR>`**: Datum der Veröffentlichung und Nummer des Pull Requests, der die Version
-  veröffentlicht, z. B. `2026-12-19_29`. Vor dem Setzen die nächste freie PR-Nummer prüfen (höchste Issue-/PR-Nummer + 1);
-  ändert sie sich bis zum Öffnen des PRs, Version anpassen. Keine Semantic-Versioning-Nummern (`0.1.0`) mehr.
+- **Jeder PR setzt seine eigene Version**, ohne dass man darum bitten muss: `__version__` in `videotagger/__init__.py`
+  auf `<heutiges Datum>_<Nummer dieses PRs>`, dazu der passende Abschnitt `## <version>` in `CHANGELOG.md`. So trägt
+  jedes AppImage/ZIP nach `git pull` und `release.sh` eine neue Versionsnummer.
+- **Versionsschema `<JJJJ-MM-TT>_<PR>`**: Datum des PRs und seine Nummer, z. B. `2026-12-19_29`. Vor dem Setzen die
+  nächste freie PR-Nummer prüfen (höchste Issue-/PR-Nummer + 1, `gh api "repos/jueave/videotagger/issues?state=all&per_page=1"`);
+  bekommt der PR beim Öffnen doch eine andere Nummer, Version und Changelog sofort im selben PR nachziehen.
+  Keine Semantic-Versioning-Nummern (`0.1.0`) mehr.
   Git-Tag dazu: `v<version>`, z. B. `v2026-12-19_29`.
 - `pyproject.toml` bekommt die PEP-440-Form `__paketversion__` (`2026.12.19.29`), die `__init__.py` aus `__version__`
   ableitet. Die Zeile `__version__ = "…"` in `__init__.py` nicht umformatieren, die Build-Skripte lesen sie per `sed`.

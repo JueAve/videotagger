@@ -8,14 +8,15 @@ veröffentlicht, z. B. `2026-12-19_29`. Die Versionsnummer steht an einer einzig
 `videotagger/__init__.py` (`__version__`). Die Anzeige oben rechts in der Menüleiste, die Build-Skripte für
 AppImage und Windows-ZIP und `pyproject.toml` lesen sie von dort.
 
-**Neue Version veröffentlichen:** `__version__` auf `<heutiges Datum>_<Nummer des Release-PRs>` setzen, den
-Abschnitt „Unveröffentlicht“ in `## <version>` umbenennen und einen leeren Abschnitt „Unveröffentlicht“ darüber
-anlegen.
+Jeder Pull Request setzt seine eigene Version (`<Datum>_<Nummer des PRs>`) und trägt hier einen Abschnitt dafür ein.
 
-## Unveröffentlicht
+## 2026-12-19_31
 
 ### Hinzugefügt
 - Menüleiste: Umschalter mit Sonnen-/Mondsymbol für hellen und dunklen Modus; die Wahl bleibt gespeichert, ohne Wahl gilt weiter die Systemeinstellung.
+
+### Geändert
+- Jede Änderung bekommt jetzt eine eigene Versionsnummer, sodass ein neu gebautes AppImage oder Windows-ZIP nach einem Update nie mehr den Namen der Vorversion trägt.
 
 ## 2026-12-19_29
 
