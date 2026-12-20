@@ -10,6 +10,11 @@ AppImage und Windows-ZIP und `pyproject.toml` lesen sie von dort.
 
 Jeder Pull Request setzt seine eigene Version (`<Datum>_<Nummer des PRs>`) und trägt hier einen Abschnitt dafür ein.
 
+## 2026-12-20_33
+
+### Geändert
+- Player: Die Schnellauswahl „Zuletzt und häufig verwendet“ zeigt die zuletzt verwendeten Tags vorne statt alphabetisch, danach folgen die häufigsten.
+
 ## 2026-12-20_32
 
 ### Geändert

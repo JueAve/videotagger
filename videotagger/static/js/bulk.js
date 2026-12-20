@@ -151,7 +151,7 @@ const Bulk = (() => {
     if (mode === "remove" && !(await confirmBox("Tags entfernen?",
       `${picked.filter(t => t.id).map(t => `„${t.name}“`).join(", ")} bei ${fmtNumber(n)} Video${n === 1 ? "" : "s"} entfernen?`, "Entfernen", true))) return;
     const r = await api("POST", "/api/videos/tags", { video_ids: [...selected], [mode]: ids });
-    if (mode === "add") rememberRecent(picked.filter(t => t.id));
+    if (mode === "add") rememberRecent(picked.filter(t => t.id).reverse());
     toast(mode === "add"
       ? `${fmtNumber(r.videos)} Video${r.videos === 1 ? "" : "s"} getaggt (${fmtNumber(r.added)} neue Zuordnungen)`
       : `${fmtNumber(r.removed)} Zuordnungen entfernt`);

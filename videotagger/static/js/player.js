@@ -181,8 +181,8 @@ function renderRecent() {
   const frequent = allTags
     .filter(t => !taken.has(t.id) && !shown.has(t.id) && t.videos > 0)
     .sort((a, b) => b.videos - a.videos || a.name.localeCompare(b.name, "de"));
-  // Auswahl nach Verwendung, Anzeige alphabetisch
-  const list = [...recent, ...frequent].slice(0, MAX_QUICK_TAGS).sort(byName);
+  // Reihenfolge wie ausgewählt: zuletzt verwendete vorne
+  const list = [...recent, ...frequent].slice(0, MAX_QUICK_TAGS);
   $("#recent").classList.toggle("hidden", !list.length);
   $("#recent-chips").innerHTML = list.map(t => `<span class="chip" data-id="${t.id}">+ ${esc(t.name)}</span>`).join("");
 }
@@ -295,10 +295,13 @@ $("#suggestions").addEventListener("mousedown", e => {
 });
 
 async function save() {
+  // Neu hinzugefügte Tags zählen als zuletzt verwendet, der zuletzt hinzugefügte ganz vorne
+  const before = new Set(savedIds.split(",").filter(Boolean).map(Number));
+  const added = assigned.filter(t => !before.has(t.id)).map(t => t.id).reverse();
   const result = await api("PUT", `/api/videos/${videoId}/tags`, { tag_ids: assigned.map(t => t.id) });
   assigned = result;
   savedIds = idsKey(assigned);
-  rememberRecent(assigned);
+  rememberRecent(usageOrder(assigned, added));
   renderChips();
 }
 
