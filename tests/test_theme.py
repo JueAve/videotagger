@@ -40,3 +40,16 @@ def test_light_theme_keeps_saved_stars_colored():
     for line in css.splitlines():
         if line.startswith(':root:not([data-theme="dark"])') and ".stars .star" in line:
             assert ".star:not(.on)" in line, line
+
+
+def test_settings_store_theme(client):
+    assert client.get("/api/settings").json()["theme"] == "auto"
+    assert client.put("/api/settings", json={"theme": "dark"}).json()["theme"] == "dark"
+    assert client.get("/api/settings").json()["theme"] == "dark"
+    assert client.put("/api/settings", json={"theme": "lila"}).status_code == 400
+
+
+def test_theme_choice_is_saved_in_database():
+    js = (STATIC / "js" / "theme.js").read_text(encoding="utf-8")
+    assert '"/api/settings"' in js
+    assert "JSON.stringify({ theme })" in js

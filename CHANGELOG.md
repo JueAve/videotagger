@@ -10,6 +10,15 @@ AppImage und Windows-ZIP und `pyproject.toml` lesen sie von dort.
 
 Jeder Pull Request setzt seine eigene Version (`<Datum>_<Nummer des PRs>`) und trägt hier einen Abschnitt dafür ein.
 
+## 2026-12-20_36
+
+### Hinzugefügt
+- Player: Einfacher Schnitteditor unter dem Video. Bereiche mit Anfang (`I`) und Ende (`O`) markieren, herausschneiden oder nur behalten; gespeichert wird ohne Neukodierung, die Datei wird ersetzt und Tags und Bewertung bleiben erhalten.
+- Schneiden: Das Original kommt in den Papierkorb oder auf Wunsch als Sicherheitskopie `<Name>.bak` neben das Video; die Wahl wird in der Datenbank gespeichert und steht auch unter Einstellungen.
+
+### Geändert
+- Die Wahl zwischen hellem und dunklem Modus wird jetzt in der Datenbank gespeichert und gilt damit in jedem Browser und auf jedem Port, nicht mehr nur im Browser.
+
 ## 2026-12-20_35
 
 ### Geändert

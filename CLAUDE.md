@@ -7,6 +7,8 @@ unter Linux und Windows. Läuft nur auf `127.0.0.1:8421`. Bedienung und Funktion
 
 - **Videodateien werden nie verändert oder endgültig gelöscht.** Löschen heißt: Datenbankeintrag entfernen und Datei
   über `trash.py` (send2trash) in den Papierkorb. Kein `os.remove`/`unlink` auf Videos.
+  Einzige Ausnahme ist der Schnitteditor (`cutting.py`), und nur auf ausdrückliche Bestätigung im Player: Er schreibt das
+  Ergebnis erst in eine Zwischendatei und legt das Original danach in den Papierkorb oder als `<Name>.bak` daneben.
 - **Alles, was Nutzer sehen, ist Deutsch**: UI-Texte, Fehlermeldungen (`AppError`), Log-Meldungen, README.
   Typografische Anführungszeichen „…“, Gedankenstrich –, `Strg` statt `Ctrl`. Auch Docstrings und Kommentare auf Deutsch.
 - Commit-Nachrichten und PR-Titel auf Deutsch, kurz, aus Nutzersicht
@@ -37,6 +39,7 @@ Kein Build-Schritt fürs Frontend, kein Linter konfiguriert. Python ≥ 3.11.
 | `library.py`, `tagging.py`, `search.py` | Dashboard/Player-Abfragen, Tags, Suchsprache (UND/ODER/NICHT, `bewertung:`) |
 | `sqlconsole.py`, `playlist.py` | SQL-Konsole (nur SELECT), Export M3U/CSV |
 | `folders.py`, `paths.py`, `trash.py` | Stammverzeichnisse, plattformabhängige Pfade, Papierkorb |
+| `cutting.py` | Schnitteditor: Bereiche ohne Neukodierung entfernen, Datei ersetzen |
 | `videotagger/static/` | Je Seite eine HTML-Datei + `js/<seite>.js`; gemeinsame Helfer in `js/common.js`, Stil in `css/app.css` |
 
 Kommentare wie „(Spezifikation 7.3)“ verweisen auf `Projektspezifikation.pdf` (liegt nicht im Repository).

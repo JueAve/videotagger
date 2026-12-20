@@ -16,6 +16,10 @@ DEFAULT_SETTINGS: dict[str, Any] = {
     "page_size": 50,
     "default_sort": "path",
     "scan_on_start": False,
+    # Schnitteditor: Original als „<Name>.bak“ behalten statt in den Papierkorb
+    "cut_backup": False,
+    # Hell/Dunkel: "auto" folgt der Systemeinstellung
+    "theme": "auto",
 }
 
 MIGRATIONS: list[str] = [
