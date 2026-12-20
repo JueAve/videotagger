@@ -10,6 +10,11 @@ AppImage und Windows-ZIP und `pyproject.toml` lesen sie von dort.
 
 Jeder Pull Request setzt seine eigene Version (`<Datum>_<Nummer des PRs>`) und trägt hier einen Abschnitt dafür ein.
 
+## 2026-12-20_34
+
+### Behoben
+- Player: Im hellen Modus wird die gespeicherte Bewertung eines Videos beim Öffnen wieder mit gelben Sternen angezeigt; bisher blieben alle Sterne grau.
+
 ## 2026-12-20_33
 
 ### Geändert
