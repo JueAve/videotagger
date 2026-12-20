@@ -58,10 +58,13 @@
         <label class="small cut-backup">
           <input id="cut-backup" type="checkbox"> Original als Sicherheitskopie (<code>.bak</code>) neben dem Video behalten
         </label>
+        <label class="small cut-backup" style="margin-top:4px">
+          <input id="cut-trash" type="checkbox"> Sonst Original in den Papierkorb verschieben (ohne Haken wird es endgültig gelöscht)
+        </label>
         <div class="row" style="margin-top:10px">
           <p class="muted small grow" style="margin:0">
             Ohne Neukodierung: Jeder Abschnitt beginnt am Keyframe vor dem gewählten Anfang, also unter Umständen etwas früher.
-            Ohne Sicherheitskopie kommt das Original in den Papierkorb. Tags und Bewertung bleiben erhalten.
+            Tags und Bewertung bleiben erhalten.
           </p>
           <button id="cut-reset" class="link">Zurücksetzen</button>
           <button id="cut-save" class="primary" disabled>Schnitt speichern…</button>

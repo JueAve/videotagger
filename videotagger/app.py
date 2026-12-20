@@ -113,6 +113,7 @@ class SettingsIn(BaseModel):
     extensions: list[str] | None = None
     scan_on_start: bool | None = None
     cut_backup: bool | None = None
+    cut_trash: bool | None = None
     theme: str | None = None
 
 
@@ -121,6 +122,8 @@ class CutIn(BaseModel):
     remove: list[tuple[float, float]] = Field(default_factory=list, max_length=200)
     # None: Einstellung „cut_backup“ verwenden
     backup: bool | None = None
+    # None: Einstellung „cut_trash“ verwenden
+    trash: bool | None = None
     tab: str = "default"
 
 
@@ -234,6 +237,8 @@ def create_app(cfg: Config) -> FastAPI:
             db.set_setting(conn, "scan_on_start", body.scan_on_start)
         if body.cut_backup is not None:
             db.set_setting(conn, "cut_backup", body.cut_backup)
+        if body.cut_trash is not None:
+            db.set_setting(conn, "cut_trash", body.cut_trash)
         if body.theme is not None:
             if body.theme not in ("auto", "light", "dark"):
                 raise AppError(400, f"Unbekannte Darstellung: {body.theme}")
@@ -353,7 +358,8 @@ def create_app(cfg: Config) -> FastAPI:
             # Wiedergabe dieses Tabs beenden, damit die Datei nicht mehr geöffnet ist (Windows)
             streams.stop_tab(body.tab[:64])
             backup = body.backup if body.backup is not None else bool(db.get_setting(conn, "cut_backup"))
-            result = cutting.cut_video(conn, cfg.ffmpeg, cfg.ffprobe, video_id, body.remove, backup)
+            to_trash = body.trash if body.trash is not None else bool(db.get_setting(conn, "cut_trash"))
+            result = cutting.cut_video(conn, cfg.ffmpeg, cfg.ffprobe, video_id, body.remove, backup, to_trash)
         finally:
             cut_lock.release()
         result["video"] = library.video_detail(conn, video_id)

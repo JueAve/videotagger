@@ -176,3 +176,36 @@ def test_cut_without_trash_keeps_original(client, cut_library, monkeypatch):
     assert r.status_code == 409 and "Sicherheitskopie" in r.json()["error"]
     assert (cut_library / "lang.mp4").stat().st_size == size
     assert sorted(os.listdir(cut_library)) == ["lang.mkv", "lang.mp4"]
+
+
+@needs_ffmpeg
+def test_cut_without_trash_deletes_original_when_chosen(client, cut_library, fake_trash):
+    vid = _setup(client, cut_library)
+    assert client.get("/api/settings").json()["cut_trash"] is True
+    assert client.put("/api/settings", json={"cut_trash": False}).json()["cut_trash"] is False
+    r = client.post(f"/api/videos/{vid}/cut", json={"remove": [[2, 4]]})
+    assert r.status_code == 200, r.text
+    data = r.json()
+    assert data["deleted"] is True and data["trashed"] is False and data["backup"] is None
+    # Nicht im Papierkorb, keine Sicherheitskopie, nur die geschnittene Datei bleibt
+    assert fake_trash == []
+    assert sorted(os.listdir(cut_library)) == ["lang.mkv", "lang.mp4"]
+    assert 5.5 < probe("ffprobe", str(cut_library / "lang.mp4")).duration_s < 6.6
+
+
+@needs_ffmpeg
+def test_cut_backup_wins_over_disabled_trash(client, cut_library, fake_trash):
+    vid = _setup(client, cut_library)
+    r = client.post(f"/api/videos/{vid}/cut", json={"remove": [[0, 2]], "backup": True, "trash": False})
+    assert r.status_code == 200, r.text
+    assert r.json()["backup"].endswith("lang.mp4.bak") and r.json()["deleted"] is False
+    assert (cut_library / "lang.mp4.bak").exists() and fake_trash == []
+
+
+@needs_ffmpeg
+def test_cut_trash_request_overrides_setting(client, cut_library, fake_trash):
+    vid = _setup(client, cut_library)
+    client.put("/api/settings", json={"cut_trash": False})
+    r = client.post(f"/api/videos/{vid}/cut", json={"remove": [[0, 2]], "trash": True})
+    assert r.status_code == 200, r.text
+    assert r.json()["trashed"] is True and [p.name for p in fake_trash] == ["lang.mp4"]

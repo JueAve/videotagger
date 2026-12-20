@@ -59,6 +59,8 @@ async function loadSettings() {
   $("#extensions").value = s.extensions.join(", ");
   $("#scan-on-start").checked = !!s.scan_on_start;
   $("#cut-backup").checked = !!s.cut_backup;
+  $("#cut-trash").checked = s.cut_trash !== false;
+  $("#cut-trash").disabled = !!s.cut_backup;
   const sys = await api("GET", "/api/system");
   const rows = [
     ["Version", sys.version],
@@ -174,9 +176,17 @@ $("#scan-on-start").addEventListener("change", async e => {
 });
 
 $("#cut-backup").addEventListener("change", async e => {
+  $("#cut-trash").disabled = e.target.checked;
   try {
     await api("PUT", "/api/settings", { cut_backup: e.target.checked });
-    toast(e.target.checked ? "Sicherheitskopie beim Schneiden aktiviert" : "Original kommt beim Schneiden in den Papierkorb");
+    toast(e.target.checked ? "Sicherheitskopie beim Schneiden aktiviert" : "Sicherheitskopie beim Schneiden deaktiviert");
+  } catch (err) { e.target.checked = !e.target.checked; $("#cut-trash").disabled = e.target.checked; showError(err); }
+});
+
+$("#cut-trash").addEventListener("change", async e => {
+  try {
+    await api("PUT", "/api/settings", { cut_trash: e.target.checked });
+    toast(e.target.checked ? "Original kommt beim Schneiden in den Papierkorb" : "Original wird beim Schneiden endgültig gelöscht");
   } catch (err) { e.target.checked = !e.target.checked; showError(err); }
 });
 

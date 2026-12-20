@@ -10,6 +10,11 @@ AppImage und Windows-ZIP und `pyproject.toml` lesen sie von dort.
 
 Jeder Pull Request setzt seine eigene Version (`<Datum>_<Nummer des PRs>`) und trägt hier einen Abschnitt dafür ein.
 
+## 2026-12-20_37
+
+### Hinzugefügt
+- Schneiden: Der Papierkorb für das Original lässt sich abschalten; ohne Papierkorb und ohne Sicherheitskopie wird das Original nach Rückfrage endgültig gelöscht, die Wahl wird in der Datenbank gespeichert.
+
 ## 2026-12-20_36
 
 ### Hinzugefügt

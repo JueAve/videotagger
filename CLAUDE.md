@@ -9,6 +9,8 @@ unter Linux und Windows. Läuft nur auf `127.0.0.1:8421`. Bedienung und Funktion
   über `trash.py` (send2trash) in den Papierkorb. Kein `os.remove`/`unlink` auf Videos.
   Einzige Ausnahme ist der Schnitteditor (`cutting.py`), und nur auf ausdrückliche Bestätigung im Player: Er schreibt das
   Ergebnis erst in eine Zwischendatei und legt das Original danach in den Papierkorb oder als `<Name>.bak` daneben.
+  Nur wenn der Nutzer beides abschaltet (Einstellungen `cut_backup` aus, `cut_trash` aus), überschreibt das Ergebnis das
+  Original per `os.replace` und es ist endgültig weg. Standard bleibt der Papierkorb.
 - **Alles, was Nutzer sehen, ist Deutsch**: UI-Texte, Fehlermeldungen (`AppError`), Log-Meldungen, README.
   Typografische Anführungszeichen „…“, Gedankenstrich –, `Strg` statt `Ctrl`. Auch Docstrings und Kommentare auf Deutsch.
 - Commit-Nachrichten und PR-Titel auf Deutsch, kurz, aus Nutzersicht

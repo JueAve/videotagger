@@ -4,7 +4,8 @@ Geschnitten wird ohne Neukodierung (wie Avidemux im Kopiermodus). Jeder behalten
 beginnt deshalb am Keyframe vor dem gewählten Startpunkt. Das Ergebnis entsteht zuerst als
 versteckte Zwischendatei im selben Ordner. Erst wenn FFmpeg fehlerfrei fertig ist, wird das
 Original ersetzt: Es landet im Papierkorb oder, mit Sicherheitskopie, als „<Name>.bak“ neben
-der neuen Datei. Endgültig gelöscht wird das Original nie.
+der neuen Datei. Nur wenn beides abgeschaltet ist (Einstellungen „cut_backup“ und „cut_trash“),
+überschreibt das Ergebnis das Original in einem Schritt (atomares Umbenennen) und es ist endgültig weg.
 """
 from __future__ import annotations
 
@@ -102,7 +103,7 @@ def backup_path(path: str) -> str:
 
 
 def cut_video(conn: sqlite3.Connection, ffmpeg: str | None, ffprobe: str | None, video_id: int,
-              remove: list[tuple[float, float]], backup: bool,
+              remove: list[tuple[float, float]], backup: bool, to_trash: bool = True,
               trash: Callable[[str], None] | None = None, timeout: float = 6 * 3600) -> dict:
     """Entfernt die Bereiche ``remove`` (Sekunden) und ersetzt die Datei. Tags und Bewertung bleiben."""
     if trash is None:
@@ -151,17 +152,19 @@ def cut_video(conn: sqlite3.Connection, ffmpeg: str | None, ffprobe: str | None,
         except ProbeError as exc:
             raise AppError(500, f"Das geschnittene Video ist nicht lesbar, das Original ist unverändert: {exc}") from exc
 
-        # Original beiseitelegen (Papierkorb oder .bak), dann das Ergebnis an seine Stelle
+        # Original beiseitelegen (.bak oder Papierkorb), dann das Ergebnis an seine Stelle.
+        # Ohne beides ersetzt os.replace das Original in einem Schritt.
         saved_as = None
         if backup:
             saved_as = backup_path(path)
             os.replace(long_path(path), long_path(saved_as))
-        else:
+        elif to_trash:
             try:
                 trash(path)
             except AppError as exc:
                 raise AppError(exc.status, "Der Schnitt wurde nicht übernommen, das Original ist unverändert: "
-                               f"{exc.message} Mit dem Haken „Sicherheitskopie“ geht es ohne Papierkorb.") from exc
+                               f"{exc.message} Mit dem Haken „Sicherheitskopie“ oder ohne den Haken „Papierkorb“ "
+                               "geht es ohne Papierkorb.") from exc
         try:
             os.replace(long_path(result), long_path(path))
         except OSError as exc:
@@ -169,8 +172,8 @@ def cut_video(conn: sqlite3.Connection, ffmpeg: str | None, ffprobe: str | None,
                 os.replace(long_path(saved_as), long_path(path))
             log.error("Geschnittenes Video konnte nicht abgelegt werden: %s (%s)", path, exc)
             raise AppError(500, "Das geschnittene Video konnte nicht abgelegt werden. "
-                                + ("Das Original ist unverändert." if saved_as
-                                   else "Das Original liegt im Papierkorb.")) from exc
+                                + ("Das Original liegt im Papierkorb." if to_trash and not backup
+                                   else "Das Original ist unverändert.")) from exc
     finally:
         shutil.rmtree(work, ignore_errors=True)
 
@@ -187,13 +190,15 @@ def cut_video(conn: sqlite3.Connection, ffmpeg: str | None, ffprobe: str | None,
     )
     conn.commit()
     removed = duration - sum(e - s for s, e in keep)
+    trashed = not backup and to_trash
     log.info("Video geschnitten: %s (%.1f s entfernt, Original %s)", path, removed,
-             f"als {saved_as}" if saved_as else "im Papierkorb")
+             f"als {saved_as}" if saved_as else ("im Papierkorb" if trashed else "endgültig gelöscht"))
     return {
         "id": video_id,
         "duration_before": duration,
         "duration_after": new.duration_s,
         "segments": len(keep),
         "backup": saved_as,
-        "trashed": not backup,
+        "trashed": trashed,
+        "deleted": not backup and not to_trash,
     }

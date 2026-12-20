@@ -18,6 +18,8 @@ DEFAULT_SETTINGS: dict[str, Any] = {
     "scan_on_start": False,
     # Schnitteditor: Original als „<Name>.bak“ behalten statt in den Papierkorb
     "cut_backup": False,
+    # Schnitteditor ohne Sicherheitskopie: Original in den Papierkorb (False: endgültig löschen)
+    "cut_trash": True,
     # Hell/Dunkel: "auto" folgt der Systemeinstellung
     "theme": "auto",
 }
