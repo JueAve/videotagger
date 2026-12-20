@@ -31,3 +31,12 @@ def test_theme_script_is_served_uncached(client: TestClient):
     assert r.status_code == 200
     assert "vt-theme" in r.text
     assert r.headers["cache-control"] == "no-cache"
+
+
+def test_light_theme_keeps_saved_stars_colored():
+    # Die graue Sternfarbe im hellen Modus darf vergebene Sterne (.on) nicht überdecken,
+    # sonst ist die gespeicherte Bewertung beim Öffnen eines Videos unsichtbar.
+    css = (STATIC / "css" / "app.css").read_text(encoding="utf-8")
+    for line in css.splitlines():
+        if line.startswith(':root:not([data-theme="dark"])') and ".stars .star" in line:
+            assert ".star:not(.on)" in line, line
