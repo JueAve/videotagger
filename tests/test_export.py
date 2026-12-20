@@ -72,6 +72,30 @@ def test_csv(conn):
     assert len(rows) == 4
 
 
+@pytest.mark.parametrize("q, name", [
+    ("bewertung:>3 AND ABC", "Bewertung_groesser_3_AND_ABC"),
+    ("rating:>=4 und urlaub", "Bewertung_groesser_gleich_4_UND_urlaub"),
+    ("sterne:<3 OR bewertung:<=2", "Bewertung_kleiner_3_OR_Bewertung_kleiner_gleich_2"),
+    ("bewertung:3-5", "Bewertung_3_bis_5"),
+    ("bewertung:4+", "Bewertung_groesser_gleich_4"),
+    ("bewertung:keine", "Bewertung_keine"),
+    ('("Mein Urlaub" ODER Berge) NICHT Ärger', "Mein_Urlaub_ODER_Berge_NICHT_Aerger"),
+    ('a/b:c*?|"', "a_b_c"),  # ungültige Syntax: Text wird nur bereinigt
+    ("   ", ""),
+])
+def test_name_from_query(q, name):
+    assert playlist.name_from_query(q) == name
+
+
+def test_export_filename():
+    assert playlist.export_filename("m3u", "bewertung:>3 AND ABC") == "Bewertung_groesser_3_AND_ABC.m3u"
+    assert playlist.export_filename("csv", "").startswith("videotagger-")
+    assert len(playlist.export_filename("m3u", "x" * 500)) == playlist.MAX_NAME_LEN + 4
+    assert playlist.content_disposition("ABC.m3u") == 'attachment; filename="ABC.m3u"'
+    assert playlist.content_disposition("日本_AND_x.m3u") == (
+        "attachment; filename=\"AND_x.m3u\"; filename*=UTF-8''%E6%97%A5%E6%9C%AC_AND_x.m3u")
+
+
 def test_rows_for_ids_keeps_order(conn):
     assert [r["id"] for r in playlist.rows_for_ids(conn, [3, 1, 4, 3, 99, "x"])] == [3, 1]
 
@@ -86,6 +110,9 @@ def test_export_api(client, library_dir):
     assert str(library_dir / "a" / "film.mp4") in r.text
     r = client.get("/api/export/search.csv", params={"q": "Unbekannt"})
     assert r.headers["x-export-count"] == "0"
+    assert r.headers["content-disposition"] == 'attachment; filename="Unbekannt.csv"'
+    r = client.get("/api/export/search.m3u", params={"q": "bewertung:>3 AND ABC"})
+    assert r.headers["content-disposition"] == 'attachment; filename="Bewertung_groesser_3_AND_ABC.m3u"'
     assert client.get("/api/export/search.pdf").status_code == 400
     r = client.post("/api/export/sql", json={"query": "SELECT id FROM videos WHERE filename LIKE '%.mkv' ORDER BY id DESC", "format": "m3u"})
     assert r.status_code == 200 and r.headers["x-export-count"] == "3"

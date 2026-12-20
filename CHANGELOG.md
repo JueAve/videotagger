@@ -10,6 +10,11 @@ AppImage und Windows-ZIP und `pyproject.toml` lesen sie von dort.
 
 Jeder Pull Request setzt seine eigene Version (`<Datum>_<Nummer des PRs>`) und trägt hier einen Abschnitt dafür ein.
 
+## 2026-12-20_32
+
+### Geändert
+- Export: M3U- und CSV-Dateien heißen wie die Suchanfrage, z. B. `Bewertung_groesser_3_AND_ABC.m3u` für `bewertung:>3 AND ABC`, statt nur nach Datum und Uhrzeit.
+
 ## 2026-12-19_31
 
 ### Hinzugefügt
