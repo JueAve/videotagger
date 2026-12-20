@@ -7,12 +7,14 @@ from __future__ import annotations
 
 import csv
 import io
+import re
 import sqlite3
 import unicodedata
 from datetime import datetime
 from typing import Iterable
+from urllib.parse import quote
 
-from .search import FROM, SearchParams, build_where, order_by
+from .search import FROM, RATING_RE, SearchParams, SearchSyntaxError, build_where, order_by, tokenize
 from .tagging import video_tags_for
 
 CSV_COLUMNS = [
@@ -128,5 +130,58 @@ def to_csv(rows: list[dict]) -> bytes:
     return ("\ufeff" + buf.getvalue()).encode("utf-8")
 
 
-def export_filename(fmt: str) -> str:
-    return f"videotagger-{datetime.now().strftime('%Y-%m-%d-%H%M')}.{fmt}"
+MAX_NAME_LEN = 120
+_RATING_OPS = [(">=", "groesser_gleich_"), ("<=", "kleiner_gleich_"), (">", "groesser_"), ("<", "kleiner_")]
+_UMLAUTE = str.maketrans({"ä": "ae", "ö": "oe", "ü": "ue", "Ä": "Ae", "Ö": "Oe", "Ü": "Ue", "ß": "ss"})
+
+
+def _rating_words(spec: str) -> str:
+    """bewertung:>3 → „Bewertung_groesser_3“, bewertung:3-5 → „Bewertung_3_bis_5“."""
+    spec = spec.strip().replace(" ", "")
+    for op, word in _RATING_OPS:
+        if spec.startswith(op):
+            return "Bewertung_" + word + spec[len(op):]
+    if spec.endswith("+"):
+        return "Bewertung_groesser_gleich_" + spec[:-1]
+    return "Bewertung_" + spec.replace("-", "_bis_")
+
+
+def name_from_query(q: str) -> str:
+    """Lesbarer Dateiname (ohne Endung) aus dem Suchausdruck, z. B.
+    „bewertung:>3 AND ABC“ → „Bewertung_groesser_3_AND_ABC“. Leer, wenn nichts übrig bleibt."""
+    try:
+        words = []
+        for t in tokenize(q):
+            if t.kind in ("AND", "OR", "NOT"):
+                words.append(t.value.upper())
+            elif t.kind == "RATING":
+                words.append(_rating_words(RATING_RE.match(t.value).group(1)))
+            elif t.kind == "TAG":
+                words.append(t.value)
+        text = " ".join(words)
+    except SearchSyntaxError:
+        text = q
+    # In Dateinamen unter Windows und Linux verbotene oder störende Zeichen
+    text = re.sub(r'[<>:"/\\|?*()\x00-\x1f\s]+', "_", text.translate(_UMLAUTE))
+    text = re.sub(r"_+", "_", text).strip("._ ")
+    return text[:MAX_NAME_LEN].rstrip("._ ")
+
+
+def _ascii(name: str) -> str:
+    """Ersatzname nur aus ASCII-Zeichen für ältere Programme."""
+    base = unicodedata.normalize("NFKD", name).encode("ascii", "ignore").decode("ascii")
+    return re.sub(r"_+", "_", re.sub(r"[^A-Za-z0-9._+=,-]", "_", base)).strip("._") or "videotagger"
+
+
+def export_filename(fmt: str, q: str = "") -> str:
+    """Dateiname des Exports: aus der Suchanfrage, sonst „videotagger-<Datum>-<Uhrzeit>“."""
+    base = name_from_query(q) or f"videotagger-{datetime.now().strftime('%Y-%m-%d-%H%M')}"
+    return f"{base}.{fmt}"
+
+
+def content_disposition(filename: str) -> str:
+    """Header für den Download, auch mit Tags in Nicht-ASCII-Schrift (RFC 6266/5987)."""
+    if filename.isascii():
+        return f'attachment; filename="{filename}"'
+    stem, _, ext = filename.rpartition(".")
+    return f'attachment; filename="{_ascii(stem)}.{ext}"; filename*=UTF-8\'\'{quote(filename, safe="")}'

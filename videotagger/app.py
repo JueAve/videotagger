@@ -396,16 +396,16 @@ def create_app(cfg: Config) -> FastAPI:
         return searching.check(conn, q)
 
     # ----- Export ---------------------------------------------------------------
-    def _download(rows: list[dict], fmt: str) -> Response:
+    def _download(rows: list[dict], fmt: str, q: str = "") -> Response:
         if fmt == "m3u":
             body, media = playlist.to_m3u(rows), "audio/x-mpegurl; charset=utf-8"
         elif fmt == "csv":
             body, media = playlist.to_csv(rows), "text/csv; charset=utf-8"
         else:
             raise AppError(400, f"Unbekanntes Exportformat: {fmt}")
-        name = playlist.export_filename(fmt)
+        name = playlist.export_filename(fmt, q)
         return Response(body, media_type=media, headers={
-            "Content-Disposition": f'attachment; filename="{name}"',
+            "Content-Disposition": playlist.content_disposition(name),
             "X-Export-Count": str(len(rows)),
         })
 
@@ -424,7 +424,7 @@ def create_app(cfg: Config) -> FastAPI:
     ):
         params = searching.SearchParams(q=q, name=name, status=status, folder=folder,
                                         min_rating=min_rating, rating=rating, sort=sort, dir=dir)
-        return _download(playlist.rows_for_search(conn, params), fmt)
+        return _download(playlist.rows_for_search(conn, params), fmt, q)
 
     @app.post("/api/export/sql")
     def export_sql(body: SqlExportIn, conn=Conn):

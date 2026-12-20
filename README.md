@@ -111,6 +111,10 @@ Auf der Suchseite lassen sich alle Treffer der aktuellen Suche exportieren, in d
 - **M3U**: erweiterte Playlist (UTF-8) mit den Originalpfaden, z. B. für VLC oder mpv.
 - **CSV**: Übersicht mit technischen Details (UTF-8 mit BOM, Semikolon, Dezimalkomma), öffnet sich direkt in LibreOffice Calc und Excel.
 
+Der Dateiname ergibt sich aus der Suchanfrage, z. B. wird aus `bewertung:>3 AND ABC` die Datei
+`Bewertung_groesser_3_AND_ABC.m3u`. Ohne Suchanfrage (und beim Export aus der SQL-Konsole) heißt die Datei
+`videotagger-<Datum>-<Uhrzeit>`.
+
 Fehlende Videos werden nie exportiert. In der SQL-Konsole können Ergebnisse mit einer Spalte `id` (aus `videos`) genauso exportiert werden.
 
 In den Einstellungen lässt sich ein automatischer Scan beim Programmstart einschalten.
