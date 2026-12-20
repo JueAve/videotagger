@@ -10,6 +10,11 @@ AppImage und Windows-ZIP und `pyproject.toml` lesen sie von dort.
 
 Jeder Pull Request setzt seine eigene Version (`<Datum>_<Nummer des PRs>`) und trägt hier einen Abschnitt dafür ein.
 
+## 2026-12-20_35
+
+### Geändert
+- Player: Die Sternebewertung steht jetzt unter den Tags, direkt über dem Knopf „Speichern“.
+
 ## 2026-12-20_34
 
 ### Behoben
