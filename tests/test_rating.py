@@ -50,3 +50,14 @@ def test_rating_api_and_search(client, library_dir):
     assert names(min_rating=4) == []
     r = client.get("/api/export/search.csv", params={"min_rating": 3})
     assert r.headers["x-export-count"] == "1" and r.text.strip().endswith(";3")
+
+
+def test_player_shows_rating_between_tags_and_save_button():
+    # Die Sterne stehen unter den Tags, direkt über dem Speichern-Knopf.
+    from pathlib import Path
+
+    html = (Path(__file__).resolve().parent.parent / "videotagger" / "static" / "player.html").read_text(encoding="utf-8")
+    tags = html.index('id="recent-chips"')
+    stars = html.index('id="stars"')
+    save = html.index('id="btn-save"')
+    assert tags < stars < save
