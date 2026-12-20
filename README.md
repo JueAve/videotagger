@@ -1,7 +1,7 @@
 # VideoTagger
 
 Lokale Webanwendung zum Verwalten, Abspielen und Verschlagworten einer Videosammlung unter Linux und Windows.
-Videos bleiben an ihrem Ort und werden nie verändert. Pfade, technische Eigenschaften und Tags liegen in einer SQLite-Datenbank.
+Videos bleiben an ihrem Ort und werden nur verändert, wenn man sie im Player ausdrücklich schneidet. Pfade, technische Eigenschaften und Tags liegen in einer SQLite-Datenbank.
 
 ## Voraussetzungen
 
@@ -87,8 +87,8 @@ Ordner, Dateiendungen und alle anderen Einstellungen werden in der Anwendung gep
 5. **Suche**: Tags mit `UND`, `ODER`, `NICHT` und Klammern kombinieren, dazu Filter für Dateiname, Tag-Status, Ordner und fehlende Videos.
    Filter und Sortierung auch nach Bewertung. Daneben eine **SQL-Konsole** für freie Abfragen. Erlaubt ist nur SELECT (auch mit WITH); INSERT, UPDATE, DELETE, DROP, PRAGMA und andere ändernde Befehle werden abgewiesen.
 
-Oben rechts in der Menüleiste schaltet das Mond-/Sonnensymbol zwischen hellem und dunklem Modus um. Die Wahl merkt sich der
-Browser; solange nichts gewählt ist, folgt VideoTagger der Systemeinstellung.
+Oben rechts in der Menüleiste schaltet das Mond-/Sonnensymbol zwischen hellem und dunklem Modus um. Die Wahl wird in der
+Datenbank gespeichert und gilt damit in jedem Browser; solange nichts gewählt ist, folgt VideoTagger der Systemeinstellung.
 
 ### Suchsyntax
 
@@ -124,7 +124,7 @@ stumm und der Ton geht mit „Ton einschalten“ oder der ersten Bedienung der S
 lädt das nächste Video ohne Neuladen der Seite, es läuft dann direkt mit Ton.
 
 Tasten im Player: `Leertaste` Play/Pause, `←`/`→` 10 Sekunden spulen, `0`–`9` zu 0–90 % springen, `F` Vollbild, `M` Stumm,
-`T` Tag-Eingabe, `Strg`+`Enter` speichern und nächstes Video, `?` zeigt alle Tasten. Bis zu 24 zuletzt und häufig verwendete
+`T` Tag-Eingabe, `I`/`O` Anfang/Ende eines Schnittbereichs, `X` Bereich zum Entfernen vormerken, `Strg`+`Enter` speichern und nächstes Video, `?` zeigt alle Tasten. Bis zu 24 zuletzt und häufig verwendete
 Tags lassen sich per Klick hinzufügen: vorne die zuletzt verwendeten (der zuletzt gespeicherte ganz links), danach die
 häufigsten. Die zugewiesenen Tags stehen alphabetisch. Die Videogröße lässt sich mit dem Griff zwischen Video und Seitenleiste ändern und wird gespeichert
 (Doppelklick auf den Griff stellt die Standardgröße wieder her).
@@ -136,6 +136,16 @@ Datenbank entfernt und die Datei in den Papierkorb verschoben; danach öffnet si
 wird nie: Gibt es keinen Papierkorb (z. B. Netzlaufwerk unter Windows), bleibt die Datei unverändert und es erscheint ein Hinweis.
 Kann unter Linux auf dem Laufwerk der Datei kein Papierkorb angelegt werden (z. B. Cryptomator oder andere FUSE-Laufwerke),
 landet sie im Papierkorb im Home-Verzeichnis; bei großen Dateien dauert das Kopieren dorthin etwas.
+
+**Schneiden** (Bereich „Schneiden“ unter dem Video, ähnlich Avidemux): An die gewünschte Stelle spulen und mit `I` bzw.
+„[ Anfang“ den Anfang, mit `O` bzw. „Ende ]“ das Ende eines Bereichs setzen. „Bereich entfernen“ (`X`) merkt ihn zum
+Herausschneiden vor (rot im Balken), „Nur Bereich behalten“ merkt alles davor und danach vor. Fehlt der Anfang, gilt der Videoanfang,
+fehlt das Ende, das Videoende. Mehrere Bereiche sind möglich, × nimmt einen wieder heraus. „Schnitt speichern…“ schneidet nach
+einer Rückfrage mit FFmpeg ohne Neukodierung und ersetzt die Datei; Tags und Bewertung bleiben erhalten. Weil nicht neu kodiert wird,
+beginnt jeder behaltene Abschnitt am Keyframe vor dem gewählten Anfang, also unter Umständen ein bis zwei Sekunden früher.
+Das Original kommt in den Papierkorb. Mit dem Haken „Original als Sicherheitskopie behalten“ bleibt es stattdessen als
+`<Name>.bak` (z. B. `Urlaub.mp4.bak`) neben dem Video liegen; der Scanner ignoriert diese Dateien. Der Haken ist anfangs aus,
+die Wahl wird in der Datenbank gespeichert und lässt sich auch unter Einstellungen → Schneiden ändern.
 
 ### Wiedergabe
 

@@ -42,6 +42,31 @@
         </p>
         <button id="btn-next" class="navlink" title="Nächstes Video in der Sortierung des Dashboards (Bild ↓)" disabled>Vor ›</button>
       </div>
+      <details class="panel cut-panel" id="cut">
+        <summary><h2>Schneiden</h2><span class="muted small" id="cut-summary"></span></summary>
+        <div id="cut-bar" class="cut-bar" title="Rot: wird entfernt">
+          <div id="cut-sel" class="cut-sel hidden"></div>
+          <div id="cut-pos" class="cut-pos"></div>
+        </div>
+        <div class="row cut-buttons">
+          <button id="cut-in" title="Anfang des Bereichs an der aktuellen Position (I)">[ Anfang <span id="cut-in-t" class="muted"></span></button>
+          <button id="cut-out" title="Ende des Bereichs an der aktuellen Position (O)">Ende ] <span id="cut-out-t" class="muted"></span></button>
+          <button id="cut-remove" title="Bereich zwischen Anfang und Ende herausschneiden (X)">✂ Bereich entfernen</button>
+          <button id="cut-keep" title="Alles außerhalb von Anfang bis Ende herausschneiden">Nur Bereich behalten</button>
+        </div>
+        <ul id="cut-list" class="cut-list"></ul>
+        <label class="small cut-backup">
+          <input id="cut-backup" type="checkbox"> Original als Sicherheitskopie (<code>.bak</code>) neben dem Video behalten
+        </label>
+        <div class="row" style="margin-top:10px">
+          <p class="muted small grow" style="margin:0">
+            Ohne Neukodierung: Jeder Abschnitt beginnt am Keyframe vor dem gewählten Anfang, also unter Umständen etwas früher.
+            Ohne Sicherheitskopie kommt das Original in den Papierkorb. Tags und Bewertung bleiben erhalten.
+          </p>
+          <button id="cut-reset" class="link">Zurücksetzen</button>
+          <button id="cut-save" class="primary" disabled>Schnitt speichern…</button>
+        </div>
+      </details>
     </section>
     <div id="splitter" class="splitter" role="separator" aria-orientation="vertical"
          title="Ziehen ändert die Videogröße, Doppelklick stellt die Standardgröße wieder her"></div>

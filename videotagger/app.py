@@ -15,7 +15,7 @@ from fastapi.responses import FileResponse, JSONResponse, Response, StreamingRes
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field
 
-from . import __version__, database as db, folders, library, playlist, search as searching, sqlconsole, tagging
+from . import __version__, cutting, database as db, folders, library, playlist, search as searching, sqlconsole, tagging
 from .config import Config
 from .errors import AppError
 from .paths import long_path
@@ -112,6 +112,16 @@ class ReviewIn(BaseModel):
 class SettingsIn(BaseModel):
     extensions: list[str] | None = None
     scan_on_start: bool | None = None
+    cut_backup: bool | None = None
+    theme: str | None = None
+
+
+class CutIn(BaseModel):
+    # Zu entfernende Bereiche als [Start, Ende] in Sekunden
+    remove: list[tuple[float, float]] = Field(default_factory=list, max_length=200)
+    # None: Einstellung „cut_backup“ verwenden
+    backup: bool | None = None
+    tab: str = "default"
 
 
 class Empty(BaseModel):
@@ -222,6 +232,12 @@ def create_app(cfg: Config) -> FastAPI:
             db.set_setting(conn, "extensions", exts)
         if body.scan_on_start is not None:
             db.set_setting(conn, "scan_on_start", body.scan_on_start)
+        if body.cut_backup is not None:
+            db.set_setting(conn, "cut_backup", body.cut_backup)
+        if body.theme is not None:
+            if body.theme not in ("auto", "light", "dark"):
+                raise AppError(400, f"Unbekannte Darstellung: {body.theme}")
+            db.set_setting(conn, "theme", body.theme)
         conn.commit()
         return get_settings(conn)
 
@@ -324,6 +340,24 @@ def create_app(cfg: Config) -> FastAPI:
         # Laufende Wiedergabe dieses Tabs beenden, damit die Datei nicht mehr geöffnet ist
         streams.stop_tab(body.tab[:64])
         return library.delete_video(conn, video_id)
+
+    cut_lock = threading.Lock()
+
+    @app.post("/api/videos/{video_id}/cut")
+    def cut_video(video_id: int, body: CutIn, conn=Conn):
+        if scanner.running:
+            raise AppError(409, "Während eines Scans kann nicht geschnitten werden.")
+        if not cut_lock.acquire(blocking=False):
+            raise AppError(409, "Es wird bereits ein anderes Video geschnitten.")
+        try:
+            # Wiedergabe dieses Tabs beenden, damit die Datei nicht mehr geöffnet ist (Windows)
+            streams.stop_tab(body.tab[:64])
+            backup = body.backup if body.backup is not None else bool(db.get_setting(conn, "cut_backup"))
+            result = cutting.cut_video(conn, cfg.ffmpeg, cfg.ffprobe, video_id, body.remove, backup)
+        finally:
+            cut_lock.release()
+        result["video"] = library.video_detail(conn, video_id)
+        return result
 
     @app.get("/api/videos/{video_id}/stream")
     def stream(video_id: int, t: float = Query(0, ge=0), tab: str = "default", conn=Conn):

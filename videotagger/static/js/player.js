@@ -422,6 +422,173 @@ $("#stars").addEventListener("click", async e => {
 });
 
 // ---------------------------------------------------------------------------
+// Schnitteditor: Bereiche markieren und ohne Neukodierung herausschneiden
+// ---------------------------------------------------------------------------
+let cutIn = null;      // Anfang des markierten Bereichs (Sekunden)
+let cutOut = null;     // Ende des markierten Bereichs
+let cutRanges = [];    // zu entfernende Bereiche [[Start, Ende], …], sortiert und ohne Überlappung
+let cutBusy = false;
+
+const cutLength = () => duration || (isFinite(video.duration) ? video.duration : 0);
+const cutPct = t => `${Math.max(0, Math.min(100, cutLength() ? t / cutLength() * 100 : 0))}%`;
+
+// Zeit mit Zehntelsekunden, z. B. 1:05,3
+function fmtCutTime(t) {
+  return `${fmtDuration(t)},${Math.floor((t % 1) * 10)}`;
+}
+
+function mergeRanges(list) {
+  const sorted = list.map(r => [...r]).sort((a, b) => a[0] - b[0]);
+  const out = [];
+  for (const r of sorted) {
+    if (out.length && r[0] <= out[out.length - 1][1]) out[out.length - 1][1] = Math.max(out[out.length - 1][1], r[1]);
+    else out.push(r);
+  }
+  return out;
+}
+
+function cutSelection() {
+  if (cutIn === null && cutOut === null) return null;
+  let s = cutIn ?? 0, e = cutOut ?? cutLength();
+  if (s > e) [s, e] = [e, s];
+  return e - s >= 0.1 ? [s, e] : null;
+}
+
+function resetCut() {
+  cutIn = cutOut = null;
+  cutRanges = [];
+  renderCut();
+}
+
+function updateCutPos() {
+  $("#cut-pos").style.left = cutPct(currentTime());
+}
+
+function renderCut() {
+  const bar = $("#cut-bar");
+  bar.querySelectorAll(".cut-removed").forEach(el => el.remove());
+  for (const [s, e] of cutRanges) {
+    const el = document.createElement("div");
+    el.className = "cut-removed";
+    el.style.left = cutPct(s);
+    el.style.width = `calc(${cutPct(e)} - ${cutPct(s)})`;
+    bar.insertBefore(el, $("#cut-sel"));
+  }
+  const sel = (cutIn !== null || cutOut !== null) ? [cutIn ?? 0, cutOut ?? cutLength()].sort((a, b) => a - b) : null;
+  $("#cut-sel").classList.toggle("hidden", !sel);
+  if (sel) {
+    $("#cut-sel").style.left = cutPct(sel[0]);
+    $("#cut-sel").style.width = `calc(${cutPct(sel[1])} - ${cutPct(sel[0])})`;
+  }
+  $("#cut-in-t").textContent = cutIn === null ? "" : fmtCutTime(cutIn);
+  $("#cut-out-t").textContent = cutOut === null ? "" : fmtCutTime(cutOut);
+  $("#cut-list").innerHTML = cutRanges.map(([s, e], i) =>
+    `<li>✂ ${fmtCutTime(s)} – ${fmtCutTime(e)}<button data-i="${i}" title="Bereich wieder behalten">×</button></li>`).join("");
+  const removed = cutRanges.reduce((sum, [s, e]) => sum + e - s, 0);
+  $("#cut-summary").textContent = cutRanges.length
+    ? `${cutRanges.length} ${cutRanges.length === 1 ? "Bereich" : "Bereiche"}, ${fmtDuration(removed)} werden entfernt`
+    : "";
+  $("#cut-save").disabled = cutBusy || !cutRanges.length;
+  updateCutPos();
+}
+
+function setCutIn() {
+  if (!info) return;
+  cutIn = currentTime();
+  if (cutOut !== null && cutOut <= cutIn) cutOut = null;
+  $("#cut").open = true;
+  renderCut();
+}
+
+function setCutOut() {
+  if (!info) return;
+  cutOut = currentTime();
+  if (cutIn !== null && cutIn >= cutOut) cutIn = null;
+  $("#cut").open = true;
+  renderCut();
+}
+
+function removeSelection() {
+  const sel = cutSelection();
+  if (!sel) { toast("Zuerst Anfang (I) und/oder Ende (O) des Bereichs setzen.", true); return; }
+  cutRanges = mergeRanges([...cutRanges, sel]);
+  cutIn = cutOut = null;
+  $("#cut").open = true;
+  renderCut();
+}
+
+function keepSelection() {
+  const sel = cutSelection();
+  if (!sel) { toast("Zuerst Anfang (I) und/oder Ende (O) des Bereichs setzen.", true); return; }
+  const extra = [];
+  if (sel[0] > 0.05) extra.push([0, sel[0]]);
+  if (cutLength() - sel[1] > 0.05) extra.push([sel[1], cutLength()]);
+  cutRanges = mergeRanges([...cutRanges, ...extra]);
+  cutIn = cutOut = null;
+  renderCut();
+}
+
+async function saveCut() {
+  if (!info || cutBusy || !cutRanges.length) return;
+  const removed = cutRanges.reduce((sum, [s, e]) => sum + e - s, 0);
+  const backup = $("#cut-backup").checked;
+  const text = `Aus „${info.filename}“ werden ${cutRanges.length === 1 ? "ein Bereich" : `${cutRanges.length} Bereiche`} ` +
+    `(${fmtDuration(removed)}) entfernt und die Datei ersetzt. ` +
+    (backup ? "Das Original bleibt als Sicherheitskopie (.bak) neben dem Video liegen."
+            : "Das Original wird in den Papierkorb verschoben.") +
+    (isDirty() ? " Ungespeicherte Tag-Änderungen werden vorher gespeichert." : "");
+  if (!(await confirmBox("Schnitt speichern?", text, "Schneiden und ersetzen", !backup))) return;
+  if (isDirty()) await save();
+  const id = videoId;
+  cutBusy = true;
+  $("#cut-save").textContent = "Wird geschnitten…";
+  renderCut();
+  // Wiedergabe beenden, damit die Datei nicht mehr geöffnet ist (wichtig unter Windows)
+  video.pause();
+  video.removeAttribute("src");
+  video.load();
+  showMessage("Das Video wird geschnitten…");
+  try {
+    const r = await api("POST", `/api/videos/${id}/cut`, { remove: cutRanges, backup, tab: tabId });
+    toast(`Geschnitten: neue Laufzeit ${fmtDuration(r.duration_after)}` +
+      (r.backup ? `, Original als ${r.backup.split(/[\\/]/).pop()} behalten.` : ", Original im Papierkorb."));
+  } catch (e) {
+    showError(e);
+  } finally {
+    cutBusy = false;
+    $("#cut-save").textContent = "Schnitt speichern…";
+  }
+  if (id === videoId) await loadVideo(id);
+}
+
+$("#cut-in").addEventListener("click", setCutIn);
+$("#cut-out").addEventListener("click", setCutOut);
+$("#cut-remove").addEventListener("click", removeSelection);
+$("#cut-keep").addEventListener("click", keepSelection);
+$("#cut-reset").addEventListener("click", resetCut);
+$("#cut-save").addEventListener("click", () => saveCut().catch(showError));
+$("#cut-list").addEventListener("click", e => {
+  const btn = e.target.closest("button[data-i]");
+  if (!btn) return;
+  cutRanges.splice(Number(btn.dataset.i), 1);
+  renderCut();
+});
+$("#cut-bar").addEventListener("click", e => {
+  const rect = e.currentTarget.getBoundingClientRect();
+  if (cutLength()) seekTo((e.clientX - rect.left) / rect.width * cutLength());
+});
+video.addEventListener("timeupdate", updateCutPos);
+// Sicherheitskopie: Wahl wird in der Datenbank gespeichert
+$("#cut-backup").addEventListener("change", async e => {
+  try { await api("PUT", "/api/settings", { cut_backup: e.target.checked }); }
+  catch (err) { e.target.checked = !e.target.checked; showError(err); }
+});
+api("GET", "/api/settings").then(s => { $("#cut-backup").checked = !!s.cut_backup; }).catch(() => {});
+// Auf- oder zugeklappt bleibt im Browser gespeichert
+$("#cut").open = localStorage.getItem("vt-cut-open") === "1";
+$("#cut").addEventListener("toggle", () => localStorage.setItem("vt-cut-open", $("#cut").open ? "1" : "0"));
+
+// ---------------------------------------------------------------------------
 // Tastenkürzel
 // ---------------------------------------------------------------------------
 document.addEventListener("keydown", e => {
@@ -442,6 +609,9 @@ document.addEventListener("keydown", e => {
     case "PageDown": e.preventDefault(); step("next").catch(showError); break;
     case "?": e.preventDefault(); showShortcuts(); break;
     case "t": case "T": e.preventDefault(); $("#tag-input").focus(); break;
+    case "i": case "I": e.preventDefault(); setCutIn(); break;
+    case "o": case "O": e.preventDefault(); setCutOut(); break;
+    case "x": case "X": e.preventDefault(); removeSelection(); break;
     default:
       if (/^[0-9]$/.test(e.key) && duration) { e.preventDefault(); seekTo(duration * Number(e.key) / 10); }
   }
@@ -457,6 +627,8 @@ function showShortcuts() {
     ["M", "Stumm"],
     ["T", "Tag-Eingabe fokussieren"],
     ["Bild ↑ / Bild ↓", "vorheriges / nächstes Video"],
+    ["I / O", "Schneiden: Anfang / Ende des Bereichs setzen"],
+    ["X", "Schneiden: Bereich zum Entfernen vormerken"],
     ["Entf", "Video löschen (mit Rückfrage, Datei in den Papierkorb)"],
     ["Enter (im Tag-Feld)", "Tag übernehmen"],
     ["Rücktaste (leeres Tag-Feld)", "letzten Tag entfernen"],
@@ -538,6 +710,7 @@ async function loadVideo(id, push = false) {
   seek.value = 0;
   $("#t-cur").textContent = "0:00";
   $("#tag-input").value = "";
+  resetCut();
   if (!videoId) { showMessage("Kein Video angegeben."); return; }
   loadNeighbors(videoId).catch(() => {});
   try {
