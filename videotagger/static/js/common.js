@@ -142,6 +142,13 @@ function recentIds() {
   try { return JSON.parse(localStorage.getItem(RECENT_KEY) || "[]"); } catch { return []; }
 }
 
+// Sortiert Tags so, dass die Kennungen aus `firstIds` in deren Reihenfolge vorne stehen
+function usageOrder(tags, firstIds) {
+  const rank = id => { const i = firstIds.indexOf(id); return i < 0 ? firstIds.length : i; };
+  return [...tags].sort((a, b) => rank(a.id) - rank(b.id));
+}
+
+// Merkt sich Tags als zuletzt verwendet; der erste Tag der Liste steht danach ganz vorne
 function rememberRecent(tags) {
   const ids = [...tags.map(t => t.id), ...recentIds().filter(id => !tags.some(t => t.id === id))];
   localStorage.setItem(RECENT_KEY, JSON.stringify(ids.slice(0, 40)));

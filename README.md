@@ -125,7 +125,8 @@ lädt das nächste Video ohne Neuladen der Seite, es läuft dann direkt mit Ton.
 
 Tasten im Player: `Leertaste` Play/Pause, `←`/`→` 10 Sekunden spulen, `0`–`9` zu 0–90 % springen, `F` Vollbild, `M` Stumm,
 `T` Tag-Eingabe, `Strg`+`Enter` speichern und nächstes Video, `?` zeigt alle Tasten. Bis zu 24 zuletzt und häufig verwendete
-Tags lassen sich per Klick hinzufügen (alphabetisch sortiert, ebenso die zugewiesenen Tags). Die Videogröße lässt sich mit dem Griff zwischen Video und Seitenleiste ändern und wird gespeichert
+Tags lassen sich per Klick hinzufügen: vorne die zuletzt verwendeten (der zuletzt gespeicherte ganz links), danach die
+häufigsten. Die zugewiesenen Tags stehen alphabetisch. Die Videogröße lässt sich mit dem Griff zwischen Video und Seitenleiste ändern und wird gespeichert
 (Doppelklick auf den Griff stellt die Standardgröße wieder her).
 
 Mit **‹ Zurück / Vor ›** unter dem Video (oder `Bild↑`/`Bild↓`) blättert man durch alle Videos, getaggt oder nicht, in der Sortierung des Dashboards.
