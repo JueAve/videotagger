@@ -78,7 +78,11 @@ Ordner, Dateiendungen und alle anderen Einstellungen werden in der Anwendung gep
 ## Bedienung
 
 1. **Einstellungen → Videoordner**: Stammverzeichnisse eintragen (z. B. `/mnt/videos`, `D:\Videos`, `\\nas\serien`) und Scan starten.
-2. **Dashboard**: zeigt Gesamtzahl, getaggte und ungetaggte Videos. Ein Klick auf ein ungetaggtes Video öffnet den Player.
+2. **Dashboard**: zeigt Gesamtzahl, getaggte und ungetaggte Videos. Ein Klick auf ein Video öffnet den Player.
+   Der **Schnellfilter** über der Liste hat je zwei Haken für „Tag: mit / ohne“ und „Bewertung: mit / ohne“. Sind in einer Gruppe
+   beide Haken gesetzt, schränkt sie nicht ein; ist nur einer gesetzt, erscheinen nur diese Videos (z. B. nur „ohne Tag“ zeigt die
+   ungetaggten Videos, so ist es anfangs eingestellt). Die Liste zeigt dazu die Tags und die Bewertung jedes Videos. Die Haken werden
+   in der Datenbank gespeichert. „Taggen starten“ öffnet unabhängig vom Filter das erste ungetaggte Video.
 3. **Player**: Bewertung mit 1 bis 5 Sternen per Klick (wird sofort gespeichert, erneuter Klick auf denselben Stern entfernt sie). Tags eingeben (Autovervollständigung, neue Tags nach Rückfrage), dann „Speichern und nächstes“ (`Strg`+`Enter`).
    **Mehrere Videos auf einmal taggen**: Im Dashboard und in der Suche Videos per Checkbox auswählen (Umschalt+Klick wählt einen
    Bereich, die Kopf-Checkbox die ganze Seite). Unten erscheint eine Leiste: Tags eingeben (Enter), dann „Hinzufügen“ oder „Entfernen“.

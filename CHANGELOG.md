@@ -13,7 +13,13 @@ Jeder Pull Request setzt seine eigene Version (`<Datum>_<Nummer des PRs>`) und t
 ## 2026-12-21_41
 
 ### Behoben
-- Dashboard: Lange Dateinamen brechen in der Tabelle um, damit die Spalte „Importdatum“ nicht mehr aus der Karte ragt; das gilt auch für die Trefferliste der Suche.
+- Dashboard: Lange Dateinamen brechen in der Tabelle um, damit die Spalte „Importdatum“ nicht mehr aus der Karte ragt; das gilt auch für lange Tag-Namen und die Trefferliste der Suche.
+
+## 2026-12-21_40
+
+### Hinzugefügt
+- Dashboard: Schnellfilter mit Haken für „Tag: mit / ohne“ und „Bewertung: mit / ohne“; die Auswahl wird in der Datenbank gespeichert.
+- Dashboard: Die Videoliste zeigt zu jedem Video die Tags und die Bewertung.
 
 ## 2026-12-21_39
 

@@ -34,7 +34,7 @@
 
   <div class="panel">
     <div class="row" style="margin-bottom:12px">
-      <h2 class="grow" style="margin:0">Ungetaggte Videos</h2>
+      <h2 class="grow" style="margin:0" id="list-title">Videos</h2>
       <button id="start-tagging" class="primary" title="Öffnet das erste ungetaggte Video in der gewählten Sortierung">Taggen starten</button>
       <label class="small muted">Sortierung
         <select id="sort">
@@ -47,10 +47,23 @@
         </select>
       </label>
     </div>
+    <div class="row quick-filter small" id="quick-filter" title="Schnellfilter: beide Haken einer Gruppe zeigen alle Videos">
+      <span class="muted">Schnellfilter</span>
+      <span class="filter-group">Tag:
+        <label><input type="checkbox" data-filter="tag_with"> mit</label>
+        <label><input type="checkbox" data-filter="tag_without"> ohne</label>
+      </span>
+      <span class="filter-group">Bewertung:
+        <label><input type="checkbox" data-filter="rating_with"> mit</label>
+        <label><input type="checkbox" data-filter="rating_without"> ohne</label>
+      </span>
+    </div>
     <table>
       <thead><tr>
         <th class="sortable" data-sort="name">Dateiname</th>
         <th class="sortable" data-sort="path">Ordner</th>
+        <th>Tags</th>
+        <th>Bewertung</th>
         <th style="text-align:right">Laufzeit</th>
         <th class="sortable" data-sort="imported">Importdatum</th>
       </tr></thead>

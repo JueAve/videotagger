@@ -238,7 +238,7 @@ tbody tr.clickable:hover td:last-child, tbody tr.selected td:last-child { border
 td.num { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
 td.path { word-break: break-all; }
 /* Lange Dateinamen ohne Leerzeichen dürfen umbrechen, sonst drücken sie die Tabelle aus der Karte. */
-td.name { overflow-wrap: anywhere; }
+td.name, td.tags { overflow-wrap: anywhere; }
 td.date { white-space: nowrap; font-variant-numeric: tabular-nums; }
 .badge {
   display: inline-flex; align-items: center; gap: 6px; font-size: 12px; font-weight: 550; padding: 2px 10px 2px 8px;
@@ -363,6 +363,9 @@ dialog .buttons { display: flex; gap: 8px; justify-content: flex-end; flex-wrap:
 .query-preview .msg { display: block; font-family: system-ui, sans-serif; color: var(--danger); margin-top: 4px; }
 .query-preview .msg.warn { color: var(--muted); }
 .filters { margin-top: 4px; }
+.quick-filter { margin-bottom: 12px; gap: 18px; }
+.quick-filter .filter-group { display: inline-flex; gap: 10px; align-items: center; }
+.quick-filter label { cursor: pointer; }
 .tag-list { display: flex; flex-wrap: wrap; gap: 4px; }
 .tag-list .chip { padding: 2px 10px; font-size: 12px; cursor: pointer; }
 .sql-layout { display: grid; grid-template-columns: minmax(0, 1fr) 300px; gap: 20px; }

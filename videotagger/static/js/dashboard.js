@@ -2,6 +2,8 @@
 
 let page = 1;
 let totalPages = 1;
+// Schnellfilter, wird in der Datenbank gespeichert (Einstellung „dashboard_filter“)
+let filter = { tag_with: false, tag_without: true, rating_with: true, rating_without: true };
 
 async function loadStats() {
   const s = await api("GET", "/api/stats");
@@ -23,17 +25,22 @@ async function loadStats() {
 async function loadList() {
   const { sort, dir } = getSort();
   $("#sort").value = `${sort}:${dir}`;
-  const data = await api("GET", `/api/videos/untagged?sort=${sort}&dir=${dir}&page=${page}`);
+  const p = new URLSearchParams({ sort, dir, page });
+  for (const [k, v] of Object.entries(filter)) p.set(k, v);
+  const data = await api("GET", `/api/videos/dashboard?${p}`);
+  $("#list-title").textContent = listTitle();
   totalPages = Math.max(1, Math.ceil(data.total / data.page_size));
   if (page > totalPages) { page = totalPages; return loadList(); }
   const tbody = $("#list");
   if (!data.items.length) {
-    tbody.innerHTML = `<tr><td colspan="4" class="empty">${data.total === 0 ? "Keine ungetaggten Videos. 🎉" : ""}</td></tr>`;
+    tbody.innerHTML = `<tr><td colspan="6" class="empty">${data.total === 0 ? emptyText() : ""}</td></tr>`;
   } else {
     tbody.innerHTML = data.items.map(v => `
       <tr class="clickable" data-id="${v.id}">
         <td class="name">${esc(v.filename)} ${v.status === "error" ? '<span class="badge error">fehlerhaft</span>' : ""}</td>
         <td class="path muted small">${esc(relativeDir(v.path, v.folder))}</td>
+        <td class="tags small">${v.tags ? esc(v.tags) : '<span class="muted">–</span>'}</td>
+        <td class="rating-cell" title="${v.rating ? v.rating + " von 5" : "nicht bewertet"}">${v.rating ? "★".repeat(v.rating) : '<span class="muted">–</span>'}</td>
         <td class="num">${fmtDuration(v.duration_s)}</td>
         <td class="date">${fmtDate(v.imported_at)}</td>
       </tr>`).join("");
@@ -44,6 +51,37 @@ async function loadList() {
   $("#start-tagging").disabled = data.total === 0;
   $("#prev").disabled = page <= 1;
   $("#next").disabled = page >= totalPages;
+}
+
+function listTitle() {
+  const part = (w, wo, name) => w && !wo ? `mit ${name}` : !w && wo ? `ohne ${name}` : "";
+  const parts = [part(filter.tag_with, filter.tag_without, "Tag"),
+                 part(filter.rating_with, filter.rating_without, "Bewertung")].filter(Boolean);
+  return parts.length ? `Videos ${parts.join(", ")}` : "Alle Videos";
+}
+
+function emptyText() {
+  if ((!filter.tag_with && !filter.tag_without) || (!filter.rating_with && !filter.rating_without)) {
+    return "Im Schnellfilter ist bei „Tag“ oder „Bewertung“ kein Haken gesetzt.";
+  }
+  if (!filter.tag_with && filter.tag_without && filter.rating_with && filter.rating_without) {
+    return "Keine ungetaggten Videos. 🎉";
+  }
+  return "Keine Videos für diesen Filter.";
+}
+
+function showFilter() {
+  document.querySelectorAll("#quick-filter input[data-filter]").forEach(box => {
+    box.checked = !!filter[box.dataset.filter];
+  });
+}
+
+async function loadFilter() {
+  try {
+    const s = await api("GET", "/api/settings");
+    if (s.dashboard_filter) filter = { ...filter, ...s.dashboard_filter };
+  } catch (e) { showError(e); }
+  showFilter();
 }
 
 function relativeDir(path, folder) {
@@ -80,6 +118,16 @@ document.querySelectorAll("th.sortable").forEach(th => th.addEventListener("clic
   page = 1;
   loadList().catch(showError);
 }));
+$("#quick-filter").addEventListener("change", async e => {
+  const box = e.target.closest("input[data-filter]");
+  if (!box) return;
+  filter[box.dataset.filter] = box.checked;
+  page = 1;
+  loadList().catch(showError);
+  try {
+    await api("PUT", "/api/settings", { dashboard_filter: { [box.dataset.filter]: box.checked } });
+  } catch (err) { showError(err); }
+});
 $("#start-tagging").addEventListener("click", async () => {
   try {
     const { sort, dir } = getSort();
@@ -94,4 +142,4 @@ renderNav("index");
 Bulk.init({ table: "#list", onDone: refresh });
 checkSystem();
 Scan.init(refresh);
-refresh();
+loadFilter().then(refresh);

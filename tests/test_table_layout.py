@@ -6,7 +6,7 @@ STATIC = Path(__file__).resolve().parent.parent / "videotagger" / "static"
 
 
 def _rule(css: str, selector: str) -> str:
-    m = re.search(re.escape(selector) + r"\s*\{([^}]*)\}", css)
+    m = re.search(r"(?:^|[,}\n]\s*)" + re.escape(selector) + r"[^{]*\{([^}]*)\}", css)
     assert m, selector
     return m.group(1)
 
@@ -25,3 +25,10 @@ def test_video_tables_mark_filename_and_date_cells():
     assert '<td class="date">${fmtDate(v.imported_at)}</td>' in dashboard
     search = (STATIC / "js" / "search.js").read_text(encoding="utf-8")
     assert '<td class="name">${esc(v.filename)}' in search
+
+
+def test_long_tag_names_may_wrap_in_dashboard():
+    css = (STATIC / "css" / "app.css").read_text(encoding="utf-8")
+    assert "overflow-wrap: anywhere" in _rule(css, "td.tags")
+    dashboard = (STATIC / "js" / "dashboard.js").read_text(encoding="utf-8")
+    assert '<td class="tags small">' in dashboard
