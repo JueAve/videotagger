@@ -10,6 +10,11 @@ AppImage und Windows-ZIP und `pyproject.toml` lesen sie von dort.
 
 Jeder Pull Request setzt seine eigene Version (`<Datum>_<Nummer des PRs>`) und trägt hier einen Abschnitt dafür ein.
 
+## 2026-12-21_44
+
+### Geändert
+- Player: Der Bereich „Schneiden“ ist deutlich flacher; Knöpfe und vorgemerkte Bereiche stehen in einer Zeile, die Haken für Sicherheitskopie und Papierkorb zusammen mit „Schnitt speichern…“ in der zweiten, der Hinweis zum Keyframe-Schnitt erscheint beim Überfahren.
+
 ## 2026-12-21_43
 
 ### Geändert

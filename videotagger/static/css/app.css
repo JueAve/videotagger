@@ -464,7 +464,7 @@ tbody tr.selected { background: var(--accent-soft); }
 main:has(+ .bulk-bar:not(.hidden)), body:has(.bulk-bar:not(.hidden)) main { padding-bottom: 110px; }
 
 /* Schnitteditor im Player */
-.cut-panel { margin-top: 14px; padding: 14px 18px; }
+.cut-panel { margin-top: 10px; padding: 10px 16px; }
 .cut-panel summary { display: flex; align-items: center; gap: 10px; cursor: pointer; list-style: none; border-radius: 6px; }
 .cut-panel summary:focus:not(:focus-visible) { outline: none; }
 .cut-panel summary:focus-visible { outline-offset: 4px; }
@@ -473,17 +473,21 @@ main:has(+ .bulk-bar:not(.hidden)), body:has(.bulk-bar:not(.hidden)) main { padd
 .cut-panel[open] summary::before { transform: rotate(90deg); }
 .cut-panel summary h2 { margin: 0; font-size: 11.5px; text-transform: uppercase; letter-spacing: .07em; color: var(--muted); font-weight: 650; }
 .cut-bar {
-  position: relative; height: 22px; margin: 14px 0 10px; border-radius: 6px; cursor: pointer;
+  position: relative; height: 14px; margin: 8px 0; border-radius: 5px; cursor: pointer;
   background: var(--panel-3); box-shadow: inset 0 0 0 1px var(--line); overflow: hidden;
 }
 .cut-bar .cut-removed { position: absolute; top: 0; bottom: 0; background: color-mix(in srgb, var(--danger) 55%, transparent); }
 .cut-bar .cut-sel { position: absolute; top: 0; bottom: 0; background: var(--accent-soft); box-shadow: inset 0 0 0 2px var(--accent); border-radius: 4px; }
 .cut-bar .cut-pos { position: absolute; top: -2px; bottom: -2px; width: 2px; margin-left: -1px; background: var(--text); pointer-events: none; }
-.cut-buttons { flex-wrap: wrap; gap: 8px; }
-.cut-list { list-style: none; padding: 0; margin: 10px 0 0; display: flex; flex-wrap: wrap; gap: 6px; }
+.cut-row { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+.cut-row > button { padding: 4px 10px; font-size: 13px; }
+.cut-hint { cursor: help; }
+.cut-options { gap: 4px 16px; margin-top: 6px; }
+.cut-options label { display: inline-flex; align-items: center; gap: 5px; cursor: pointer; }
+.cut-options input { margin: 0; }
+.cut-list { list-style: none; padding: 0; margin: 0; display: contents; }
 .cut-list li {
   display: inline-flex; align-items: center; gap: 4px; padding: 2px 4px 2px 10px; border-radius: 999px; font-size: 13px;
   background: var(--danger-soft); color: var(--danger);
 }
 .cut-list li button { border: none; background: none; color: inherit; padding: 0 6px; min-width: 0; box-shadow: none; }
-.cut-backup { display: block; margin-top: 12px; }
