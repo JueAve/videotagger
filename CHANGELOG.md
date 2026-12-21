@@ -10,6 +10,12 @@ AppImage und Windows-ZIP und `pyproject.toml` lesen sie von dort.
 
 Jeder Pull Request setzt seine eigene Version (`<Datum>_<Nummer des PRs>`) und trägt hier einen Abschnitt dafür ein.
 
+## 2026-12-21_40
+
+### Hinzugefügt
+- Dashboard: Schnellfilter mit Haken für „Tag: mit / ohne“ und „Bewertung: mit / ohne“; die Auswahl wird in der Datenbank gespeichert.
+- Dashboard: Die Videoliste zeigt zu jedem Video die Tags und die Bewertung.
+
 ## 2026-12-21_39
 
 ### Geändert

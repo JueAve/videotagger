@@ -10,6 +10,7 @@ from .video import delivery_mode
 # Verfügbar = nicht fehlend und in einem aktiven Ordner
 AVAILABLE = "v.status != 'missing' AND f.enabled = 1"
 UNTAGGED = "NOT EXISTS (SELECT 1 FROM video_tags vt WHERE vt.video_id = v.id)"
+TAGGED = "EXISTS (SELECT 1 FROM video_tags vt WHERE vt.video_id = v.id)"
 
 SORTS = {
     "path": "v.path",
@@ -66,6 +67,46 @@ def untagged(conn: sqlite3.Connection, sort: str = "path", direction: str = "asc
         SELECT v.id, v.filename, v.path, f.path AS folder, v.duration_s, v.imported_at, v.status
         FROM videos v JOIN folders f ON f.id = v.folder_id
         WHERE {AVAILABLE} AND {UNTAGGED}
+        ORDER BY {col} {d}, v.id {d}
+        LIMIT ? OFFSET ?
+        """,
+        (page_size, (page - 1) * page_size),
+    ).fetchall()
+    return {"total": total, "page": page, "page_size": page_size, "items": [dict(r) for r in rows]}
+
+
+def filter_condition(tag_with: bool, tag_without: bool, rating_with: bool, rating_without: bool) -> str:
+    """SQL-Bedingung für den Schnellfilter im Dashboard. Je Gruppe gilt: beide Haken = keine
+    Einschränkung, ein Haken = nur diese Videos, kein Haken = keine Treffer."""
+    parts = []
+    for with_, without, yes, no in (
+        (tag_with, tag_without, TAGGED, UNTAGGED),
+        (rating_with, rating_without, "v.rating IS NOT NULL", "v.rating IS NULL"),
+    ):
+        if with_ and without:
+            continue
+        parts.append(yes if with_ else no if without else "0")
+    return " AND ".join(parts) or "1"
+
+
+def filtered(conn: sqlite3.Connection, tag_with: bool = False, tag_without: bool = True,
+             rating_with: bool = True, rating_without: bool = True, sort: str = "path",
+             direction: str = "asc", page: int = 1, page_size: int = 50) -> dict:
+    """Videoliste des Dashboards mit Schnellfilter nach Tag und Bewertung."""
+    col, d = _order(sort, direction)
+    page = max(page, 1)
+    cond = filter_condition(tag_with, tag_without, rating_with, rating_without)
+    total = conn.execute(
+        f"SELECT COUNT(*) FROM videos v JOIN folders f ON f.id = v.folder_id WHERE {AVAILABLE} AND {cond}"
+    ).fetchone()[0]
+    rows = conn.execute(
+        f"""
+        SELECT v.id, v.filename, v.path, f.path AS folder, v.duration_s, v.imported_at, v.status, v.rating,
+               (SELECT GROUP_CONCAT(name, ', ') FROM (
+                   SELECT t.name FROM video_tags vt JOIN tags t ON t.id = vt.tag_id
+                   WHERE vt.video_id = v.id ORDER BY t.name COLLATE NOCASE)) AS tags
+        FROM videos v JOIN folders f ON f.id = v.folder_id
+        WHERE {AVAILABLE} AND {cond}
         ORDER BY {col} {d}, v.id {d}
         LIMIT ? OFFSET ?
         """,

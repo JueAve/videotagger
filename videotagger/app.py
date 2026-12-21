@@ -111,12 +111,21 @@ class ReviewIn(BaseModel):
     missing_id: int
 
 
+class DashboardFilterIn(BaseModel):
+    tag_with: bool | None = None
+    tag_without: bool | None = None
+    rating_with: bool | None = None
+    rating_without: bool | None = None
+
+
 class SettingsIn(BaseModel):
     extensions: list[str] | None = None
     scan_on_start: bool | None = None
     cut_backup: bool | None = None
     cut_trash: bool | None = None
     theme: str | None = None
+    # Nur die übergebenen Haken werden geändert
+    dashboard_filter: DashboardFilterIn | None = None
 
 
 class CutIn(BaseModel):
@@ -245,6 +254,10 @@ def create_app(cfg: Config) -> FastAPI:
             if body.theme not in ("auto", "light", "dark"):
                 raise AppError(400, f"Unbekannte Darstellung: {body.theme}")
             db.set_setting(conn, "theme", body.theme)
+        if body.dashboard_filter is not None:
+            current = {**db.DEFAULT_SETTINGS["dashboard_filter"], **(db.get_setting(conn, "dashboard_filter") or {})}
+            current.update(body.dashboard_filter.model_dump(exclude_none=True))
+            db.set_setting(conn, "dashboard_filter", current)
         conn.commit()
         return get_settings(conn)
 
@@ -317,6 +330,14 @@ def create_app(cfg: Config) -> FastAPI:
         sort: str = "path", dir: str = "asc", page: int = Query(1, ge=1), conn=Conn
     ):
         return library.untagged(conn, sort, dir, page, db.get_setting(conn, "page_size"))
+
+    @app.get("/api/videos/dashboard")
+    def get_dashboard_videos(
+        tag_with: bool = False, tag_without: bool = True, rating_with: bool = True, rating_without: bool = True,
+        sort: str = "path", dir: str = "asc", page: int = Query(1, ge=1), conn=Conn
+    ):
+        return library.filtered(conn, tag_with, tag_without, rating_with, rating_without,
+                                sort, dir, page, db.get_setting(conn, "page_size"))
 
     @app.get("/api/videos/untagged/next")
     def get_next_untagged(after: int | None = None, sort: str = "path", dir: str = "asc", conn=Conn):
