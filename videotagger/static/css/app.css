@@ -235,8 +235,11 @@ tbody tr.clickable:hover td, tbody tr.selected td { border-bottom-color: transpa
 tbody tr.clickable td:first-child { font-weight: 500; }
 tbody tr.clickable:hover td:first-child, tbody tr.selected td:first-child { border-top-left-radius: var(--radius-sm); border-bottom-left-radius: var(--radius-sm); }
 tbody tr.clickable:hover td:last-child, tbody tr.selected td:last-child { border-top-right-radius: var(--radius-sm); border-bottom-right-radius: var(--radius-sm); }
-td.num { text-align: right; font-variant-numeric: tabular-nums; }
+td.num { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
 td.path { word-break: break-all; }
+/* Lange Dateinamen ohne Leerzeichen dürfen umbrechen, sonst drücken sie die Tabelle aus der Karte. */
+td.name { overflow-wrap: anywhere; }
+td.date { white-space: nowrap; font-variant-numeric: tabular-nums; }
 .badge {
   display: inline-flex; align-items: center; gap: 6px; font-size: 12px; font-weight: 550; padding: 2px 10px 2px 8px;
   border-radius: 999px; background: var(--panel-2); color: var(--muted); border: 1px solid var(--line);

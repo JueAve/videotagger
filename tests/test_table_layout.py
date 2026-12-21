@@ -1,0 +1,27 @@
+"""Tabellen: lange Dateinamen bleiben in der Karte, Datum und Zahlen brechen nicht um."""
+import re
+from pathlib import Path
+
+STATIC = Path(__file__).resolve().parent.parent / "videotagger" / "static"
+
+
+def _rule(css: str, selector: str) -> str:
+    m = re.search(re.escape(selector) + r"\s*\{([^}]*)\}", css)
+    assert m, selector
+    return m.group(1)
+
+
+def test_long_filenames_may_wrap():
+    # Ohne Umbruchstelle drückt ein langer Dateiname die Spalte „Importdatum“ aus der Karte.
+    css = (STATIC / "css" / "app.css").read_text(encoding="utf-8")
+    assert "overflow-wrap: anywhere" in _rule(css, "td.name")
+    assert "white-space: nowrap" in _rule(css, "td.date")
+    assert "white-space: nowrap" in _rule(css, "td.num")
+
+
+def test_video_tables_mark_filename_and_date_cells():
+    dashboard = (STATIC / "js" / "dashboard.js").read_text(encoding="utf-8")
+    assert '<td class="name">${esc(v.filename)}' in dashboard
+    assert '<td class="date">${fmtDate(v.imported_at)}</td>' in dashboard
+    search = (STATIC / "js" / "search.js").read_text(encoding="utf-8")
+    assert '<td class="name">${esc(v.filename)}' in search

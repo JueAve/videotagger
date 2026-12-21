@@ -32,10 +32,10 @@ async function loadList() {
   } else {
     tbody.innerHTML = data.items.map(v => `
       <tr class="clickable" data-id="${v.id}">
-        <td>${esc(v.filename)} ${v.status === "error" ? '<span class="badge error">fehlerhaft</span>' : ""}</td>
+        <td class="name">${esc(v.filename)} ${v.status === "error" ? '<span class="badge error">fehlerhaft</span>' : ""}</td>
         <td class="path muted small">${esc(relativeDir(v.path, v.folder))}</td>
         <td class="num">${fmtDuration(v.duration_s)}</td>
-        <td>${fmtDate(v.imported_at)}</td>
+        <td class="date">${fmtDate(v.imported_at)}</td>
       </tr>`).join("");
   }
   Bulk.decorate();
