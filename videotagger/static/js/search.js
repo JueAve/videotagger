@@ -181,7 +181,7 @@ async function runSearch() {
     $("#result-title").textContent = `${fmtNumber(r.total)} Treffer`;
     $("#results").innerHTML = r.items.length ? r.items.map(v => `
       <tr class="clickable" data-id="${v.id}">
-        <td>${esc(v.filename)}
+        <td class="name">${esc(v.filename)}
           ${v.status === "missing" ? '<span class="badge error">fehlend</span>' : ""}
           ${v.status === "error" ? '<span class="badge error">fehlerhaft</span>' : ""}</td>
         <td class="path muted small">${esc(dirOf(v.path))}</td>

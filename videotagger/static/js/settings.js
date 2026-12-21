@@ -28,7 +28,7 @@ async function loadMissing() {
     <tr data-id="${v.id}">
       <td class="path">${esc(v.path)}</td>
       <td class="num">${v.tag_count}</td>
-      <td>${fmtDate(v.last_seen_at)}</td>
+      <td class="date">${fmtDate(v.last_seen_at)}</td>
       <td><button class="link danger" data-act="remove">Endgültig entfernen</button></td>
     </tr>`).join("")
     : `<tr><td colspan="4" class="empty">Keine fehlenden Videos.</td></tr>`;
