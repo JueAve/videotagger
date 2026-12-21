@@ -112,10 +112,8 @@ class ReviewIn(BaseModel):
 
 
 class DashboardFilterIn(BaseModel):
-    tag_with: bool | None = None
-    tag_without: bool | None = None
-    rating_with: bool | None = None
-    rating_without: bool | None = None
+    tagged: bool | None = None
+    rated: bool | None = None
 
 
 class SettingsIn(BaseModel):
@@ -225,7 +223,15 @@ def create_app(cfg: Config) -> FastAPI:
     # ----- Einstellungen --------------------------------------------------------
     @app.get("/api/settings")
     def get_settings(conn=Conn):
-        return {k: db.get_setting(conn, k) for k in db.DEFAULT_SETTINGS}
+        result = {k: db.get_setting(conn, k) for k in db.DEFAULT_SETTINGS}
+        result["dashboard_filter"] = _dashboard_filter(conn)
+        return result
+
+    def _dashboard_filter(conn) -> dict:
+        """Gespeicherter Schnellfilter; Schlüssel einer früheren Fassung werden ignoriert."""
+        default = db.DEFAULT_SETTINGS["dashboard_filter"]
+        stored = db.get_setting(conn, "dashboard_filter") or {}
+        return {k: bool(stored.get(k, v)) for k, v in default.items()}
 
     @app.put("/api/settings")
     def put_settings(body: SettingsIn, conn=Conn):
@@ -255,7 +261,7 @@ def create_app(cfg: Config) -> FastAPI:
                 raise AppError(400, f"Unbekannte Darstellung: {body.theme}")
             db.set_setting(conn, "theme", body.theme)
         if body.dashboard_filter is not None:
-            current = {**db.DEFAULT_SETTINGS["dashboard_filter"], **(db.get_setting(conn, "dashboard_filter") or {})}
+            current = _dashboard_filter(conn)
             current.update(body.dashboard_filter.model_dump(exclude_none=True))
             db.set_setting(conn, "dashboard_filter", current)
         conn.commit()
@@ -333,11 +339,10 @@ def create_app(cfg: Config) -> FastAPI:
 
     @app.get("/api/videos/dashboard")
     def get_dashboard_videos(
-        tag_with: bool = False, tag_without: bool = True, rating_with: bool = True, rating_without: bool = True,
+        tagged: bool = False, rated: bool = False,
         sort: str = "path", dir: str = "asc", page: int = Query(1, ge=1), conn=Conn
     ):
-        return library.filtered(conn, tag_with, tag_without, rating_with, rating_without,
-                                sort, dir, page, db.get_setting(conn, "page_size"))
+        return library.filtered(conn, tagged, rated, sort, dir, page, db.get_setting(conn, "page_size"))
 
     @app.get("/api/videos/untagged/next")
     def get_next_untagged(after: int | None = None, sort: str = "path", dir: str = "asc", conn=Conn):

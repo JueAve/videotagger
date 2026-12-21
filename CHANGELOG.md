@@ -10,6 +10,11 @@ AppImage und Windows-ZIP und `pyproject.toml` lesen sie von dort.
 
 Jeder Pull Request setzt seine eigene Version (`<Datum>_<Nummer des PRs>`) und trägt hier einen Abschnitt dafür ein.
 
+## 2026-12-21_42
+
+### Geändert
+- Dashboard: Der Schnellfilter hat nur noch zwei Haken, „mit Tag“ und „mit Bewertung“; nicht angehakt zeigt er die Videos ohne Tag bzw. ohne Bewertung.
+
 ## 2026-12-21_41
 
 ### Behoben

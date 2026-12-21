@@ -22,8 +22,8 @@ DEFAULT_SETTINGS: dict[str, Any] = {
     "cut_trash": True,
     # Hell/Dunkel: "auto" folgt der Systemeinstellung
     "theme": "auto",
-    # Schnellfilter im Dashboard: je Gruppe „mit“ und „ohne“ (beide = alle Videos)
-    "dashboard_filter": {"tag_with": False, "tag_without": True, "rating_with": True, "rating_without": True},
+    # Schnellfilter im Dashboard: Haken an = mit Tag bzw. Bewertung, aus = ohne
+    "dashboard_filter": {"tagged": False, "rated": False},
 }
 
 MIGRATIONS: list[str] = [

@@ -47,16 +47,10 @@
         </select>
       </label>
     </div>
-    <div class="row quick-filter small" id="quick-filter" title="Schnellfilter: beide Haken einer Gruppe zeigen alle Videos">
+    <div class="row quick-filter small" id="quick-filter">
       <span class="muted">Schnellfilter</span>
-      <span class="filter-group">Tag:
-        <label><input type="checkbox" data-filter="tag_with"> mit</label>
-        <label><input type="checkbox" data-filter="tag_without"> ohne</label>
-      </span>
-      <span class="filter-group">Bewertung:
-        <label><input type="checkbox" data-filter="rating_with"> mit</label>
-        <label><input type="checkbox" data-filter="rating_without"> ohne</label>
-      </span>
+      <label title="Angehakt: nur Videos mit Tag, sonst nur Videos ohne Tag"><input type="checkbox" data-filter="tagged"> mit Tag</label>
+      <label title="Angehakt: nur Videos mit Bewertung, sonst nur Videos ohne Bewertung"><input type="checkbox" data-filter="rated"> mit Bewertung</label>
     </div>
     <table>
       <thead><tr>
