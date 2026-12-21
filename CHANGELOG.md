@@ -10,6 +10,11 @@ AppImage und Windows-ZIP und `pyproject.toml` lesen sie von dort.
 
 Jeder Pull Request setzt seine eigene Version (`<Datum>_<Nummer des PRs>`) und trägt hier einen Abschnitt dafür ein.
 
+## 2026-12-21_38
+
+### Hinzugefügt
+- Suche: Jede Trefferzeile hat einen Knopf „Löschen“, der ein einzelnes Video nach Rückfrage aus der Datenbank entfernt und die Datei in den Papierkorb verschiebt.
+
 ## 2026-12-20_37
 
 ### Hinzugefügt

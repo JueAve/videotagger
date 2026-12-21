@@ -188,8 +188,10 @@ async function runSearch() {
         <td class="num">${fmtDuration(v.duration_s)}</td>
         <td class="rating-cell" title="${v.rating ? v.rating + " von 5" : "nicht bewertet"}">${v.rating ? "★".repeat(v.rating) : '<span class="muted">–</span>'}</td>
         <td><div class="tag-list">${v.tags.map(t => `<span class="chip" data-tag="${esc(t)}">${esc(t)}</span>`).join("")}</div></td>
+        <td class="num"><button type="button" class="link danger" data-delete="${v.id}" data-name="${esc(v.filename)}"
+          title="${v.status === "missing" ? "Aus der Datenbank entfernen" : "Aus der Datenbank entfernen, Datei in den Papierkorb"}">Löschen</button></td>
       </tr>`).join("")
-      : `<tr><td colspan="5" class="empty">Keine Treffer.</td></tr>`;
+      : `<tr><td colspan="6" class="empty">Keine Treffer.</td></tr>`;
     Bulk.decorate();
     $("#page-info").textContent = r.total ? `Seite ${page} von ${pages}` : "";
     $("#prev").disabled = page <= 1;
@@ -199,10 +201,20 @@ async function runSearch() {
     if (e.status === 400 && e.data.position) {
       renderPreview(state.q, { error: { message: e.message, ...e.data.position }, unknown_tags: [] });
       $("#result-title").textContent = "Ergebnisse";
-      $("#results").innerHTML = `<tr><td colspan="5" class="empty">Bitte den Suchausdruck korrigieren.</td></tr>`;
+      $("#results").innerHTML = `<tr><td colspan="6" class="empty">Bitte den Suchausdruck korrigieren.</td></tr>`;
       Bulk.decorate();
     } else showError(e);
   }
+}
+
+async function deleteVideo(id, name) {
+  if (!(await confirmBox("Video löschen?",
+    `„${name}“ wird aus der Datenbank entfernt (mit allen Tags und der Bewertung) und die Datei wird in den Papierkorb verschoben.`,
+    "In den Papierkorb", true))) return;
+  const r = await api("DELETE", `/api/videos/${id}`, { tab: "suche" });
+  toast(r.trashed ? `„${name}“ liegt jetzt im Papierkorb.` : `„${name}“ wurde aus der Datenbank entfernt (Datei war nicht vorhanden).`);
+  allTags = await api("GET", "/api/tags"); // Anzahl je Tag für die Autovervollständigung
+  await runSearch();
 }
 
 function updateExportLinks(state) {
@@ -341,6 +353,8 @@ $("#prev").addEventListener("click", () => { page--; runSearch(); });
 $("#next").addEventListener("click", () => { page++; runSearch(); });
 $("#results").addEventListener("click", e => {
   if (e.target.closest(".sel")) return; // Checkbox der Mehrfachauswahl
+  const del = e.target.closest("button[data-delete]");
+  if (del) { deleteVideo(Number(del.dataset.delete), del.dataset.name).catch(showError); return; }
   const chip = e.target.closest(".chip[data-tag]");
   if (chip) {
     // Klick auf einen Tag ergänzt den Ausdruck um „UND Tag“

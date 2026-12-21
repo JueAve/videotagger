@@ -109,3 +109,23 @@ def test_fallback_to_home_trash_when_volume_trash_fails(tmp_path, monkeypatch):
     assert files == ["film ä 2.mkv", "film ä.mkv"]
     info = (tmp_path / "data" / "Trash" / "info" / "film ä.mkv.trashinfo").read_text()
     assert "Path=" + str(src_dir).replace(" ", "%20") in info and "%C3%A4" in info
+
+
+@needs_ffmpeg
+def test_delete_from_search_removes_hit(client, library_dir, fake_trash):
+    """Löschen aus der Trefferliste der Suche: Video verschwindet aus Suche und Datenbank."""
+    client.post("/api/folders", json={"path": str(library_dir)})
+    run_scan(client)
+    tag = client.post("/api/tags", json={"name": "Krimi"}).json()
+    hits = client.get("/api/videos/untagged").json()["items"]
+    client.post("/api/videos/tags", json={"video_ids": [v["id"] for v in hits], "add": [tag["id"]], "remove": []})
+    before = client.get("/api/search", params={"q": "Krimi"}).json()
+    vid = before["items"][0]["id"]
+
+    r = client.request("DELETE", f"/api/videos/{vid}", json={"tab": "suche"})
+    assert r.status_code == 200, r.text
+    assert r.json()["trashed"] is True
+    after = client.get("/api/search", params={"q": "Krimi"}).json()
+    assert after["total"] == before["total"] - 1
+    assert vid not in [v["id"] for v in after["items"]]
+    assert next(t for t in client.get("/api/tags").json() if t["id"] == tag["id"])["videos"] == before["total"] - 1
