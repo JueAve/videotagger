@@ -360,6 +360,9 @@ dialog .buttons { display: flex; gap: 8px; justify-content: flex-end; flex-wrap:
 .query-preview .msg { display: block; font-family: system-ui, sans-serif; color: var(--danger); margin-top: 4px; }
 .query-preview .msg.warn { color: var(--muted); }
 .filters { margin-top: 4px; }
+.quick-filter { margin-bottom: 12px; gap: 18px; }
+.quick-filter .filter-group { display: inline-flex; gap: 10px; align-items: center; }
+.quick-filter label { cursor: pointer; }
 .tag-list { display: flex; flex-wrap: wrap; gap: 4px; }
 .tag-list .chip { padding: 2px 10px; font-size: 12px; cursor: pointer; }
 .sql-layout { display: grid; grid-template-columns: minmax(0, 1fr) 300px; gap: 20px; }
