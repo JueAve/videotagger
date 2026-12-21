@@ -5,13 +5,13 @@ let totalPages = 1;
 // Schnellfilter, wird in der Datenbank gespeichert (Einstellung „dashboard_filter“).
 // Haken an = mit Tag bzw. Bewertung, Haken aus = ohne.
 let filter = { tagged: false, rated: false };
+// Speichern des Filters läuft noch: „Taggen starten“ wartet darauf, weil der Server ihn liest
+let filterSaved = Promise.resolve();
 
 async function loadStats() {
   const s = await api("GET", "/api/stats");
   $("#st-total").textContent = fmtNumber(s.total);
   $("#st-untagged").textContent = fmtNumber(s.untagged);
-  // „Taggen starten“ hängt nicht am Schnellfilter, sondern an den ungetaggten Videos
-  $("#start-tagging").disabled = s.untagged === 0;
   $("#st-tagged").textContent = fmtNumber(s.tagged);
   const pct = s.total ? Math.round(s.tagged / s.total * 100) : 0;
   $("#st-percent").textContent = s.total ? `${pct} %` : "";
@@ -51,6 +51,8 @@ async function loadList() {
   Bulk.decorate();
   $("#page-info").textContent = data.total
     ? `Seite ${page} von ${totalPages} · ${fmtNumber(data.total)} Videos` : "";
+  // „Taggen starten“ öffnet das erste Video aus dem Schnellfilter
+  $("#start-tagging").disabled = data.total === 0;
   $("#prev").disabled = page <= 1;
   $("#next").disabled = page >= totalPages;
 }
@@ -117,14 +119,15 @@ $("#quick-filter").addEventListener("change", async e => {
   filter[box.dataset.filter] = box.checked;
   page = 1;
   loadList().catch(showError);
-  try {
-    await api("PUT", "/api/settings", { dashboard_filter: { [box.dataset.filter]: box.checked } });
-  } catch (err) { showError(err); }
+  filterSaved = api("PUT", "/api/settings", { dashboard_filter: { [box.dataset.filter]: box.checked } })
+    .catch(showError);
+  await filterSaved;
 });
 $("#start-tagging").addEventListener("click", async () => {
   try {
+    await filterSaved;
     const { sort, dir } = getSort();
-    const r = await api("GET", `/api/videos/untagged/next?sort=${sort}&dir=${dir}`);
+    const r = await api("GET", `/api/videos/dashboard/next?sort=${sort}&dir=${dir}`);
     if (r.id) location.href = `/player.html?id=${r.id}`;
   } catch (e) { showError(e); }
 });
