@@ -44,30 +44,25 @@
       </div>
       <details class="panel cut-panel" id="cut">
         <summary><h2>Schneiden</h2><span class="muted small" id="cut-summary"></span></summary>
-        <div id="cut-bar" class="cut-bar" title="Rot: wird entfernt">
+        <div id="cut-bar" class="cut-bar" title="Rot: wird entfernt. Klick springt an die Stelle.">
           <div id="cut-sel" class="cut-sel hidden"></div>
           <div id="cut-pos" class="cut-pos"></div>
         </div>
-        <div class="row cut-buttons">
+        <div class="cut-row">
           <button id="cut-in" title="Anfang des Bereichs an der aktuellen Position (I)">[ Anfang <span id="cut-in-t" class="muted"></span></button>
           <button id="cut-out" title="Ende des Bereichs an der aktuellen Position (O)">Ende ] <span id="cut-out-t" class="muted"></span></button>
-          <button id="cut-remove" title="Bereich zwischen Anfang und Ende herausschneiden (X)">✂ Bereich entfernen</button>
-          <button id="cut-keep" title="Alles außerhalb von Anfang bis Ende herausschneiden">Nur Bereich behalten</button>
+          <button id="cut-remove" title="Bereich zwischen Anfang und Ende herausschneiden (X)">✂ Entfernen</button>
+          <button id="cut-keep" title="Alles außerhalb von Anfang bis Ende herausschneiden">Nur das behalten</button>
+          <ul id="cut-list" class="cut-list"></ul>
         </div>
-        <ul id="cut-list" class="cut-list"></ul>
-        <label class="small cut-backup">
-          <input id="cut-backup" type="checkbox"> Original als Sicherheitskopie (<code>.bak</code>) neben dem Video behalten
-        </label>
-        <label class="small cut-backup" style="margin-top:4px">
-          <input id="cut-trash" type="checkbox"> Sonst Original in den Papierkorb verschieben (ohne Haken wird es endgültig gelöscht)
-        </label>
-        <div class="row" style="margin-top:10px">
-          <p class="muted small grow" style="margin:0">
-            Ohne Neukodierung: Jeder Abschnitt beginnt am Keyframe vor dem gewählten Anfang, also unter Umständen etwas früher.
-            Tags und Bewertung bleiben erhalten.
-          </p>
+        <div class="cut-row cut-options small">
+          <label title="Original als „Name.bak“ neben dem geschnittenen Video behalten"><input id="cut-backup" type="checkbox"> Sicherheitskopie (.bak)</label>
+          <label title="Ohne Sicherheitskopie: Original in den Papierkorb verschieben. Ohne Haken wird es endgültig gelöscht."><input id="cut-trash" type="checkbox"> Sonst Original in den Papierkorb</label>
+          <span class="muted cut-hint" title="Ohne Neukodierung: Jeder Abschnitt beginnt am Keyframe vor dem gewählten Anfang, also unter Umständen etwas früher. Tags und Bewertung bleiben erhalten.">ⓘ Schnitt am Keyframe</span>
+          <span class="grow"></span>
           <button id="cut-reset" class="link">Zurücksetzen</button>
-          <button id="cut-save" class="primary" disabled>Schnitt speichern…</button>
+          <button id="cut-save" class="primary" disabled
+                  title="Ohne Neukodierung: Jeder Abschnitt beginnt am Keyframe vor dem gewählten Anfang, also unter Umständen etwas früher. Tags und Bewertung bleiben erhalten.">Schnitt speichern…</button>
         </div>
       </details>
     </section>

@@ -209,3 +209,19 @@ def test_cut_trash_request_overrides_setting(client, cut_library, fake_trash):
     r = client.post(f"/api/videos/{vid}/cut", json={"remove": [[0, 2]], "trash": True})
     assert r.status_code == 200, r.text
     assert r.json()["trashed"] is True and [p.name for p in fake_trash] == ["lang.mp4"]
+
+
+def test_cut_panel_is_compact():
+    """Schneiden-Bereich: Knöpfe in einer Zeile, Haken und Speichern in der zweiten (platzsparend)."""
+    from pathlib import Path
+
+    html = (Path(__file__).resolve().parent.parent / "videotagger" / "static" / "player.html").read_text(encoding="utf-8")
+    panel = html[html.index('id="cut"'):html.index("</details>")]
+    rows = panel.split('class="cut-row')[1:]
+    assert len(rows) == 2
+    for el in ('id="cut-in"', 'id="cut-out"', 'id="cut-remove"', 'id="cut-keep"', 'id="cut-list"'):
+        assert el in rows[0], el
+    for el in ('id="cut-backup"', 'id="cut-trash"', 'id="cut-reset"', 'id="cut-save"'):
+        assert el in rows[1], el
+    # Kein eigener Absatz mehr für den Hinweis
+    assert "<p" not in panel

@@ -146,14 +146,14 @@ Kann unter Linux auf dem Laufwerk der Datei kein Papierkorb angelegt werden (z. 
 landet sie im Papierkorb im Home-Verzeichnis; bei großen Dateien dauert das Kopieren dorthin etwas.
 
 **Schneiden** (Bereich „Schneiden“ unter dem Video, ähnlich Avidemux): An die gewünschte Stelle spulen und mit `I` bzw.
-„[ Anfang“ den Anfang, mit `O` bzw. „Ende ]“ das Ende eines Bereichs setzen. „Bereich entfernen“ (`X`) merkt ihn zum
-Herausschneiden vor (rot im Balken), „Nur Bereich behalten“ merkt alles davor und danach vor. Fehlt der Anfang, gilt der Videoanfang,
+„[ Anfang“ den Anfang, mit `O` bzw. „Ende ]“ das Ende eines Bereichs setzen. „✂ Entfernen“ (`X`) merkt ihn zum
+Herausschneiden vor (rot im Balken), „Nur das behalten“ merkt alles davor und danach vor. Fehlt der Anfang, gilt der Videoanfang,
 fehlt das Ende, das Videoende. Mehrere Bereiche sind möglich, × nimmt einen wieder heraus. „Schnitt speichern…“ schneidet nach
 einer Rückfrage mit FFmpeg ohne Neukodierung und ersetzt die Datei; Tags und Bewertung bleiben erhalten. Weil nicht neu kodiert wird,
 beginnt jeder behaltene Abschnitt am Keyframe vor dem gewählten Anfang, also unter Umständen ein bis zwei Sekunden früher.
-Das Original kommt in den Papierkorb. Mit dem Haken „Original als Sicherheitskopie behalten“ bleibt es stattdessen als
+Das Original kommt in den Papierkorb. Mit dem Haken „Sicherheitskopie (.bak)“ bleibt es stattdessen als
 `<Name>.bak` (z. B. `Urlaub.mp4.bak`) neben dem Video liegen; der Scanner ignoriert diese Dateien. Wer den Haken
-„Original in den Papierkorb verschieben“ abschaltet (und keine Sicherheitskopie wählt), dem überschreibt die geschnittene Datei
+„Sonst Original in den Papierkorb“ abschaltet (und keine Sicherheitskopie wählt), dem überschreibt die geschnittene Datei
 das Original in einem Schritt; es ist dann endgültig gelöscht, die Rückfrage weist darauf hin. Anfangs ist die Sicherheitskopie
 aus und der Papierkorb an. Beide Haken werden in der Datenbank gespeichert und lassen sich auch unter Einstellungen → Schneiden ändern.
 
