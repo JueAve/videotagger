@@ -2,13 +2,16 @@
 
 let page = 1;
 let totalPages = 1;
-// Schnellfilter, wird in der Datenbank gespeichert (Einstellung „dashboard_filter“)
-let filter = { tag_with: false, tag_without: true, rating_with: true, rating_without: true };
+// Schnellfilter, wird in der Datenbank gespeichert (Einstellung „dashboard_filter“).
+// Haken an = mit Tag bzw. Bewertung, Haken aus = ohne.
+let filter = { tagged: false, rated: false };
 
 async function loadStats() {
   const s = await api("GET", "/api/stats");
   $("#st-total").textContent = fmtNumber(s.total);
   $("#st-untagged").textContent = fmtNumber(s.untagged);
+  // „Taggen starten“ hängt nicht am Schnellfilter, sondern an den ungetaggten Videos
+  $("#start-tagging").disabled = s.untagged === 0;
   $("#st-tagged").textContent = fmtNumber(s.tagged);
   const pct = s.total ? Math.round(s.tagged / s.total * 100) : 0;
   $("#st-percent").textContent = s.total ? `${pct} %` : "";
@@ -48,25 +51,15 @@ async function loadList() {
   Bulk.decorate();
   $("#page-info").textContent = data.total
     ? `Seite ${page} von ${totalPages} · ${fmtNumber(data.total)} Videos` : "";
-  $("#start-tagging").disabled = data.total === 0;
   $("#prev").disabled = page <= 1;
   $("#next").disabled = page >= totalPages;
 }
 
 function listTitle() {
-  const part = (w, wo, name) => w && !wo ? `mit ${name}` : !w && wo ? `ohne ${name}` : "";
-  const parts = [part(filter.tag_with, filter.tag_without, "Tag"),
-                 part(filter.rating_with, filter.rating_without, "Bewertung")].filter(Boolean);
-  return parts.length ? `Videos ${parts.join(", ")}` : "Alle Videos";
+  return `Videos ${filter.tagged ? "mit" : "ohne"} Tag, ${filter.rated ? "mit" : "ohne"} Bewertung`;
 }
 
 function emptyText() {
-  if ((!filter.tag_with && !filter.tag_without) || (!filter.rating_with && !filter.rating_without)) {
-    return "Im Schnellfilter ist bei „Tag“ oder „Bewertung“ kein Haken gesetzt.";
-  }
-  if (!filter.tag_with && filter.tag_without && filter.rating_with && filter.rating_without) {
-    return "Keine ungetaggten Videos. 🎉";
-  }
   return "Keine Videos für diesen Filter.";
 }
 

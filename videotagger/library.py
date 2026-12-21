@@ -75,27 +75,21 @@ def untagged(conn: sqlite3.Connection, sort: str = "path", direction: str = "asc
     return {"total": total, "page": page, "page_size": page_size, "items": [dict(r) for r in rows]}
 
 
-def filter_condition(tag_with: bool, tag_without: bool, rating_with: bool, rating_without: bool) -> str:
-    """SQL-Bedingung für den Schnellfilter im Dashboard. Je Gruppe gilt: beide Haken = keine
-    Einschränkung, ein Haken = nur diese Videos, kein Haken = keine Treffer."""
-    parts = []
-    for with_, without, yes, no in (
-        (tag_with, tag_without, TAGGED, UNTAGGED),
-        (rating_with, rating_without, "v.rating IS NOT NULL", "v.rating IS NULL"),
-    ):
-        if with_ and without:
-            continue
-        parts.append(yes if with_ else no if without else "0")
-    return " AND ".join(parts) or "1"
+def filter_condition(tagged: bool, rated: bool) -> str:
+    """SQL-Bedingung für den Schnellfilter im Dashboard: Haken an = mit Tag bzw. Bewertung,
+    Haken aus = ohne."""
+    return " AND ".join((
+        TAGGED if tagged else UNTAGGED,
+        "v.rating IS NOT NULL" if rated else "v.rating IS NULL",
+    ))
 
 
-def filtered(conn: sqlite3.Connection, tag_with: bool = False, tag_without: bool = True,
-             rating_with: bool = True, rating_without: bool = True, sort: str = "path",
+def filtered(conn: sqlite3.Connection, tagged: bool = False, rated: bool = False, sort: str = "path",
              direction: str = "asc", page: int = 1, page_size: int = 50) -> dict:
     """Videoliste des Dashboards mit Schnellfilter nach Tag und Bewertung."""
     col, d = _order(sort, direction)
     page = max(page, 1)
-    cond = filter_condition(tag_with, tag_without, rating_with, rating_without)
+    cond = filter_condition(tagged, rated)
     total = conn.execute(
         f"SELECT COUNT(*) FROM videos v JOIN folders f ON f.id = v.folder_id WHERE {AVAILABLE} AND {cond}"
     ).fetchone()[0]
