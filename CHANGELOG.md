@@ -10,7 +10,7 @@ AppImage und Windows-ZIP und `pyproject.toml` lesen sie von dort.
 
 Jeder Pull Request setzt seine eigene Version (`<Datum>_<Nummer des PRs>`) und trägt hier einen Abschnitt dafür ein.
 
-## 2026-12-21_40
+## 2026-12-21_41
 
 ### Behoben
 - Dashboard: Lange Dateinamen brechen in der Tabelle um, damit die Spalte „Importdatum“ nicht mehr aus der Karte ragt; das gilt auch für die Trefferliste der Suche.
