@@ -102,6 +102,8 @@ class StreamStop(BaseModel):
 
 class VideoDelete(BaseModel):
     tab: str = "default"
+    # True: nur den Datenbankeintrag entfernen, die Datei bleibt unverändert liegen
+    keep_file: bool = False
 
 
 class ReviewIn(BaseModel):
@@ -344,7 +346,7 @@ def create_app(cfg: Config) -> FastAPI:
     def delete_video(video_id: int, body: VideoDelete, conn=Conn):
         # Laufende Wiedergabe dieses Tabs beenden, damit die Datei nicht mehr geöffnet ist
         streams.stop_tab(body.tab[:64])
-        return library.delete_video(conn, video_id)
+        return library.delete_video(conn, video_id, keep_file=body.keep_file)
 
     cut_lock = threading.Lock()
 

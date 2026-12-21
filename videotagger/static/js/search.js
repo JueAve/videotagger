@@ -189,7 +189,7 @@ async function runSearch() {
         <td class="rating-cell" title="${v.rating ? v.rating + " von 5" : "nicht bewertet"}">${v.rating ? "★".repeat(v.rating) : '<span class="muted">–</span>'}</td>
         <td><div class="tag-list">${v.tags.map(t => `<span class="chip" data-tag="${esc(t)}">${esc(t)}</span>`).join("")}</div></td>
         <td class="num"><button type="button" class="link danger" data-delete="${v.id}" data-name="${esc(v.filename)}"
-          title="${v.status === "missing" ? "Aus der Datenbank entfernen" : "Aus der Datenbank entfernen, Datei in den Papierkorb"}">Löschen</button></td>
+          title="Eintrag aus der Datenbank entfernen, die Datei bleibt erhalten">Löschen</button></td>
       </tr>`).join("")
       : `<tr><td colspan="6" class="empty">Keine Treffer.</td></tr>`;
     Bulk.decorate();
@@ -208,11 +208,12 @@ async function runSearch() {
 }
 
 async function deleteVideo(id, name) {
-  if (!(await confirmBox("Video löschen?",
-    `„${name}“ wird aus der Datenbank entfernt (mit allen Tags und der Bewertung) und die Datei wird in den Papierkorb verschoben.`,
-    "In den Papierkorb", true))) return;
-  const r = await api("DELETE", `/api/videos/${id}`, { tab: "suche" });
-  toast(r.trashed ? `„${name}“ liegt jetzt im Papierkorb.` : `„${name}“ wurde aus der Datenbank entfernt (Datei war nicht vorhanden).`);
+  if (!(await confirmBox("Eintrag löschen?",
+    `„${name}“ wird aus der Datenbank entfernt (mit allen Tags und der Bewertung). Die Datei bleibt unverändert liegen; ` +
+    "ein späterer Scan nimmt sie wieder als neues, ungetaggtes Video auf.",
+    "Aus der Datenbank löschen", true))) return;
+  await api("DELETE", `/api/videos/${id}`, { tab: "suche", keep_file: true });
+  toast(`„${name}“ wurde aus der Datenbank entfernt. Die Datei ist unverändert.`);
   allTags = await api("GET", "/api/tags"); // Anzahl je Tag für die Autovervollständigung
   await runSearch();
 }
