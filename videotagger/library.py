@@ -163,10 +163,11 @@ def set_rating(conn: sqlite3.Connection, video_id: int, rating: int | None) -> d
     return {"id": video_id, "rating": rating}
 
 
-def delete_video(conn: sqlite3.Connection, video_id: int, trash=None) -> dict:
+def delete_video(conn: sqlite3.Connection, video_id: int, trash=None, keep_file: bool = False) -> dict:
     """Entfernt das Video aus der Datenbank (Tags fallen per CASCADE weg) und
     verschiebt die Datei in den Papierkorb. Schlägt der Papierkorb fehl, bleibt
-    alles unverändert."""
+    alles unverändert. Mit keep_file wird nur der Eintrag entfernt, die Datei
+    bleibt liegen (ein späterer Scan nimmt sie wieder als neues Video auf)."""
     import os
 
     from .paths import long_path
@@ -177,7 +178,7 @@ def delete_video(conn: sqlite3.Connection, video_id: int, trash=None) -> dict:
     if row is None:
         raise AppError(404, "Video nicht gefunden.")
     trashed = False
-    if os.path.isfile(long_path(row["path"])):
+    if not keep_file and os.path.isfile(long_path(row["path"])):
         trash(row["path"])
         trashed = True
     conn.execute("DELETE FROM videos WHERE id = ?", (video_id,))
