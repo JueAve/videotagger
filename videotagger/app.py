@@ -344,6 +344,12 @@ def create_app(cfg: Config) -> FastAPI:
     ):
         return library.filtered(conn, tagged, rated, sort, dir, page, db.get_setting(conn, "page_size"))
 
+    @app.get("/api/videos/dashboard/next")
+    def get_next_filtered(after: int | None = None, sort: str = "path", dir: str = "asc", conn=Conn):
+        """Nächstes Video im gespeicherten Schnellfilter des Dashboards."""
+        f = _dashboard_filter(conn)
+        return {"id": library.next_filtered(conn, after, f["tagged"], f["rated"], sort, dir)}
+
     @app.get("/api/videos/untagged/next")
     def get_next_untagged(after: int | None = None, sort: str = "path", dir: str = "asc", conn=Conn):
         return {"id": library.next_untagged(conn, after, sort, dir)}

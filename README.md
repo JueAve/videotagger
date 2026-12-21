@@ -82,8 +82,10 @@ Ordner, Dateiendungen und alle anderen Einstellungen werden in der Anwendung gep
    Der **Schnellfilter** über der Liste hat zwei Haken: „mit Tag“ angehakt zeigt nur Videos mit Tag, nicht angehakt nur Videos ohne
    Tag; „mit Bewertung“ entsprechend nur bewertete bzw. nur unbewertete Videos. Beide Haken wirken zusammen, anfangs sind beide aus
    (ungetaggte, unbewertete Videos). Die Liste zeigt dazu die Tags und die Bewertung jedes Videos. Die Haken werden in der Datenbank
-   gespeichert. „Taggen starten“ öffnet unabhängig vom Filter das erste ungetaggte Video.
+   gespeichert. „Taggen starten“ öffnet das erste Video aus dem Filter.
 3. **Player**: Bewertung mit 1 bis 5 Sternen per Klick (wird sofort gespeichert, erneuter Klick auf denselben Stern entfernt sie). Tags eingeben (Autovervollständigung, neue Tags nach Rückfrage), dann „Speichern und nächstes“ (`Strg`+`Enter`).
+   „Speichern und nächstes“, „Überspringen“ und das Löschen öffnen danach das nächste Video aus dem Schnellfilter des Dashboards
+   (z. B. bei „mit Tag“ und ohne „mit Bewertung“ das nächste getaggte, noch unbewertete Video) in der Sortierung des Dashboards.
    **Mehrere Videos auf einmal taggen**: Im Dashboard und in der Suche Videos per Checkbox auswählen (Umschalt+Klick wählt einen
    Bereich, die Kopf-Checkbox die ganze Seite). Unten erscheint eine Leiste: Tags eingeben (Enter), dann „Hinzufügen“ oder „Entfernen“.
    Neue Tags werden nach Rückfrage angelegt. `Esc` hebt die Auswahl auf.
@@ -138,7 +140,7 @@ häufigsten. Die zugewiesenen Tags stehen alphabetisch. Die Videogröße lässt 
 Mit **‹ Zurück / Vor ›** unter dem Video (oder `Bild↑`/`Bild↓`) blättert man durch alle Videos, getaggt oder nicht, in der Sortierung des Dashboards.
 
 **Video löschen** (Knopf im Player oder `Entf`): Nach einer Rückfrage wird das Video mit seinen Tags und der Bewertung aus der
-Datenbank entfernt und die Datei in den Papierkorb verschoben; danach öffnet sich das nächste ungetaggte Video. Endgültig gelöscht
+Datenbank entfernt und die Datei in den Papierkorb verschoben; danach öffnet sich das nächste Video aus dem Schnellfilter. Endgültig gelöscht
 wird nie: Gibt es keinen Papierkorb (z. B. Netzlaufwerk unter Windows), bleibt die Datei unverändert und es erscheint ein Hinweis.
 Kann unter Linux auf dem Laufwerk der Datei kein Papierkorb angelegt werden (z. B. Cryptomator oder andere FUSE-Laufwerke),
 landet sie im Papierkorb im Home-Verzeichnis; bei großen Dateien dauert das Kopieren dorthin etwas.

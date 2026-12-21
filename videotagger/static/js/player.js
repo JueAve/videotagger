@@ -306,15 +306,16 @@ async function save() {
 }
 
 async function nextId() {
+  // Nächstes Video aus dem Schnellfilter des Dashboards (in der Datenbank gespeichert)
   const { sort, dir } = getSort();
-  return (await api("GET", `/api/videos/untagged/next?after=${videoId}&sort=${sort}&dir=${dir}`)).id;
+  return (await api("GET", `/api/videos/dashboard/next?after=${videoId}&sort=${sort}&dir=${dir}`)).id;
 }
 
 async function goNext(known) {
   const r = { id: known === undefined ? await nextId() : known };
   // Nächstes Video ohne Neuladen der Seite öffnen: so darf der Browser es direkt mit Ton abspielen
   if (r.id) await loadVideo(r.id, true);
-  else { toast("Alle Videos sind getaggt."); setTimeout(() => { location.href = "/"; }, 1200); }
+  else { toast("Keine weiteren Videos im Schnellfilter des Dashboards."); setTimeout(() => { location.href = "/"; }, 1200); }
 }
 
 $("#btn-save").addEventListener("click", () => save().then(() => toast("Gespeichert")).catch(showError));
@@ -646,7 +647,7 @@ function showShortcuts() {
     ["Entf", "Video löschen (mit Rückfrage, Datei in den Papierkorb)"],
     ["Enter (im Tag-Feld)", "Tag übernehmen"],
     ["Rücktaste (leeres Tag-Feld)", "letzten Tag entfernen"],
-    ["Strg + Enter", "Speichern und nächstes ungetaggtes Video"],
+    ["Strg + Enter", "Speichern und nächstes Video aus dem Schnellfilter"],
   ];
   const dlg = document.createElement("dialog");
   dlg.innerHTML = `<h3>Tastenkürzel</h3><table class="shortcuts">${rows.map(([k, v]) =>

@@ -10,6 +10,12 @@ AppImage und Windows-ZIP und `pyproject.toml` lesen sie von dort.
 
 Jeder Pull Request setzt seine eigene Version (`<Datum>_<Nummer des PRs>`) und trägt hier einen Abschnitt dafür ein.
 
+## 2026-12-21_43
+
+### Geändert
+- Player: „Speichern und nächstes“, „Überspringen“ und das Löschen öffnen das nächste Video aus dem Schnellfilter des Dashboards statt immer das nächste ungetaggte.
+- Dashboard: „Taggen starten“ öffnet das erste Video aus dem Schnellfilter.
+
 ## 2026-12-21_42
 
 ### Geändert

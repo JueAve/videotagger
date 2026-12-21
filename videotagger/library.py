@@ -113,13 +113,25 @@ def next_untagged(conn: sqlite3.Connection, after_id: int | None, sort: str = "p
                   direction: str = "asc") -> int | None:
     """Nächstes ungetaggtes Video in der gewählten Sortierung nach after_id.
     Gibt es danach keines mehr, wird von vorn begonnen."""
-    found = _neighbor(conn, after_id, sort, direction, UNTAGGED, forward=True)
+    return _next_matching(conn, after_id, sort, direction, UNTAGGED)
+
+
+def next_filtered(conn: sqlite3.Connection, after_id: int | None, tagged: bool, rated: bool,
+                  sort: str = "path", direction: str = "asc") -> int | None:
+    """Nächstes Video im Schnellfilter des Dashboards nach after_id (für „Speichern und nächstes“).
+    Gibt es danach keines mehr, wird von vorn begonnen."""
+    return _next_matching(conn, after_id, sort, direction, filter_condition(tagged, rated))
+
+
+def _next_matching(conn: sqlite3.Connection, after_id: int | None, sort: str, direction: str,
+                   condition: str) -> int | None:
+    found = _neighbor(conn, after_id, sort, direction, condition, forward=True)
     if found is not None:
         return found
     col, d = _order(sort, direction)
     row = conn.execute(
         f"SELECT v.id FROM videos v JOIN folders f ON f.id = v.folder_id "
-        f"WHERE {AVAILABLE} AND {UNTAGGED} AND v.id != ? ORDER BY {col} {d}, v.id {d} LIMIT 1",
+        f"WHERE {AVAILABLE} AND {condition} AND v.id != ? ORDER BY {col} {d}, v.id {d} LIMIT 1",
         (after_id or -1,),
     ).fetchone()
     return row["id"] if row else None
