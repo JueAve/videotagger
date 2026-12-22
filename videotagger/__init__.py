@@ -1,7 +1,7 @@
 """VideoTagger – lokale Videoverwaltung mit Tags."""
 # Version nach dem Schema <JJJJ-MM-TT>_<PR>: Datum der Veröffentlichung und Nummer des Pull Requests,
 # der sie veröffentlicht. Die Build-Skripte lesen genau diese Zeile.
-__version__ = "2026-12-21_44"
+__version__ = "2026-12-22_45"
 
 
 def _paketversion(version: str) -> str:

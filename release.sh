@@ -4,6 +4,7 @@
 #   ./release.sh windows    -> dist/VideoTagger-<version>-windows-x64.zip
 #   ./release.sh alle       -> beides
 # Die eigentliche Arbeit machen packaging/appimage/build.sh und packaging/windows/build.sh.
+# Läuft auch in WSL (Windows). Ist conda.anaconda.org gesperrt, wird der Spiegel repo.prefix.dev benutzt.
 set -euo pipefail
 cd "$(dirname "$0")"
 
