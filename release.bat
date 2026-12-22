@@ -1,7 +1,7 @@
 @echo off
 rem Windows-ZIP bauen: dist\VideoTagger-<version>-windows-x64.zip (Python, Pakete und FFmpeg, alles drin).
 rem Das Build-Skript packaging/windows/build.sh laeuft in WSL (Windows-Subsystem fuer Linux).
-rem Einmalig in WSL noetig: sudo apt install python3 python3-venv python3-pip curl unzip bzip2
+rem Einmalig in WSL noetig: sudo apt install python3 python3-venv python3-pip curl unzip
 setlocal
 cd /d "%~dp0"
 where wsl >nul 2>nul || (echo WSL ist nicht installiert. Einmalig in PowerShell als Admin: wsl --install & goto fehler)

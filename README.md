@@ -53,7 +53,9 @@ anderer Stand (z. B. ein älteres AppImage oder ein Start vor `git pull`), wird 
 bzw. `~/.config/videotagger`, die AppImage-Datei kann also jederzeit ersetzt werden. Startet es nicht (z. B. ohne FUSE
 in Containern), hilft `./VideoTagger-*-x86_64.AppImage --appimage-extract-and-run`.
 
-Selbst bauen: `./release.sh` (Ergebnis in `dist/`, `./release.sh alle` baut zusätzlich das Windows-ZIP). Bei einem Git-Tag `v*` baut GitHub Actions das AppImage
+Selbst bauen: `./release.sh` (auch in WSL; Ergebnis in `dist/`, `./release.sh alle` baut zusätzlich das Windows-ZIP). Python und
+FFmpeg kommen von conda-forge; ist conda.anaconda.org gesperrt (Firmennetz), nimmt das Skript den Spiegel repo.prefix.dev. Einen
+eigenen Spiegel gibt man mit `CONDA_KANAL=https://… ./release.sh` vor. Bei einem Git-Tag `v*` baut GitHub Actions das AppImage
 und hängt es an das Release.
 
 ## Dateien

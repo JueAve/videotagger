@@ -10,6 +10,11 @@ AppImage und Windows-ZIP und `pyproject.toml` lesen sie von dort.
 
 Jeder Pull Request setzt seine eigene Version (`<Datum>_<Nummer des PRs>`) und trägt hier einen Abschnitt dafür ein.
 
+## 2026-12-22_45
+
+### Behoben
+- Pakete bauen: `release.sh` und `release.bat` laufen auch in WSL und in Netzen, die conda.anaconda.org sperren; sie weichen auf den Spiegel repo.prefix.dev aus, brauchen kein `bzip2` mehr und nennen fehlende Programme und gesperrte Adressen beim Namen.
+
 ## 2026-12-21_44
 
 ### Geändert

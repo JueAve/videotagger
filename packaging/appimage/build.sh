@@ -1,34 +1,32 @@
 #!/usr/bin/env bash
 # Baut VideoTagger-x86_64.AppImage: Python 3.12, alle Pakete und FFmpeg (conda-forge) in einer Datei.
 #   packaging/appimage/build.sh            -> dist/VideoTagger-<version>-x86_64.AppImage
-# Benötigt: curl, tar, bzip2. appimagetool wird bei Bedarf heruntergeladen
+# Benötigt: curl. appimagetool wird bei Bedarf heruntergeladen
 # (oder über die Umgebungsvariable APPIMAGETOOL vorgegeben).
 set -euo pipefail
 
 ROOT="$(cd "$(dirname "$0")/../.." && pwd)"
 HERE="$ROOT/packaging/appimage"
-WORK="${WORK:-$ROOT/build/appimage}"
+. "$ROOT/packaging/gemeinsam.sh"
+WORK="${WORK:-$(arbeitsordner "$ROOT" appimage)}"
 DIST="$ROOT/dist"
 APPDIR="$WORK/VideoTagger.AppDir"
 PY_VERSION="3.12"
-MICROMAMBA_URL="https://conda.anaconda.org/conda-forge/linux-64/micromamba-2.9.0-0.tar.bz2"
 APPIMAGETOOL_URL="https://github.com/AppImage/appimagetool/releases/download/continuous/appimagetool-x86_64.AppImage"
 
 VERSION="$(sed -n 's/^__version__ = "\(.*\)"/\1/p' "$ROOT/videotagger/__init__.py")"
 echo "VideoTagger $VERSION"
+brauche curl
 
 rm -rf "$APPDIR"
 mkdir -p "$WORK" "$DIST"
 
 # 1. micromamba holen
-if [ ! -x "$WORK/micromamba/bin/micromamba" ]; then
-  mkdir -p "$WORK/micromamba"
-  curl -fsSL "$MICROMAMBA_URL" | tar -xj -C "$WORK/micromamba" bin/micromamba
-fi
-export MAMBA_ROOT_PREFIX="$WORK/mamba-root"
+hole_micromamba
+waehle_conda_kanal linux-64
 
 # 2. Python und FFmpeg (GPL-Build mit x264) aus conda-forge; laufen ab glibc 2.17
-"$WORK/micromamba/bin/micromamba" create -y -q -p "$APPDIR/usr" -c conda-forge --override-channels \
+"$MICROMAMBA" create -y -q -p "$APPDIR/usr" -c "$CONDA_KANAL" --override-channels \
   "python=$PY_VERSION" "ffmpeg=*=gpl*"
 
 # 3. VideoTagger mit Abhängigkeiten installieren
@@ -61,7 +59,7 @@ ln -sf videotagger.png "$APPDIR/.DirIcon"
 # 6. AppImage packen
 TOOL="${APPIMAGETOOL:-$WORK/appimagetool}"
 if [ ! -x "$TOOL" ]; then
-  curl -fsSL -o "$TOOL" "$APPIMAGETOOL_URL"
+  lade "$APPIMAGETOOL_URL" "$TOOL"
   chmod +x "$TOOL"
 fi
 OUT="$DIST/VideoTagger-$VERSION-x86_64.AppImage"
