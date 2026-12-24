@@ -25,7 +25,32 @@
     <form id="add-folder" class="row" style="margin-top:16px">
       <input id="folder-path" type="text" class="grow" placeholder="/mnt/videos oder D:\Videos oder \\nas\serien" required>
       <button class="primary">Ordner hinzufügen</button>
+      <button type="button" id="csv-open" aria-expanded="false" aria-controls="csv-import"
+              title="Ordner samt Tags und Bewertungen aus einer exportierten CSV-Datei aufnehmen">CSV importieren…</button>
     </form>
+    <div id="csv-import" class="subpanel hidden">
+      <h3>CSV importieren</h3>
+      <p class="muted small" style="margin-top:0">
+        Nimmt die Videos einer exportierten CSV-Datei wie mit „Ordner hinzufügen“ auf, zusammen mit <code>tags</code> und
+        <code>bewertung</code> aus der Datei. Die CSV darf bearbeitet sein und von einem anderen Rechner stammen, z. B. von Linux
+        nach Windows. Videos, die schon in der Datenbank sind, werden nicht doppelt angelegt. Videodateien bleiben unverändert.
+      </p>
+      <div class="row">
+        <button type="button" id="csv-choose">CSV-Datei wählen…</button>
+        <input id="csv-file" type="file" accept=".csv,text/csv" class="hidden">
+        <span id="csv-name" class="muted small path grow">Keine Datei gewählt</span>
+      </div>
+      <div class="small" style="margin-top:12px">
+        Bei Videos, die schon in der Datenbank sind:
+        <label style="display:block; margin-top:6px">
+          <input type="radio" name="csv-mode" value="replace" checked> Tags und Bewertung wie in der CSV ersetzen, auch entfernen
+        </label>
+        <label style="display:block; margin-top:6px">
+          <input type="radio" name="csv-mode" value="add"> Nur ergänzen: nichts entfernen, vorhandene Bewertungen behalten
+        </label>
+      </div>
+      <div id="csv-preview" style="margin-top:16px" class="hidden" aria-live="polite"></div>
+    </div>
     <div class="row" style="margin-top:16px">
       <span id="scan-info" class="muted small grow"></span>
       <button id="scan-cancel" class="hidden">Abbrechen</button>
@@ -64,32 +89,6 @@
       <button id="missing-prev">Zurück</button>
       <button id="missing-next">Weiter</button>
     </div>
-  </div>
-
-  <div class="panel" id="csv-import">
-    <h2>CSV importieren</h2>
-    <p class="muted small" style="margin-top:0">
-      Liest eine exportierte und bearbeitete CSV-Datei wieder ein. Übernommen werden die Spalten <code>tags</code> (mit Komma
-      getrennt) und <code>bewertung</code>. Videos, die nicht in der CSV stehen, und die Videodateien selbst bleiben unverändert.
-      Vor dem Import zeigt eine Vorschau alle Änderungen.
-    </p>
-    <div class="row">
-      <button id="csv-choose">CSV-Datei wählen…</button>
-      <input id="csv-file" type="file" accept=".csv,text/csv" class="hidden">
-      <span id="csv-name" class="muted small path grow">Keine Datei gewählt</span>
-    </div>
-    <div style="margin-top:12px">
-      <label class="small" style="display:block">
-        <input type="radio" name="csv-mode" value="replace" checked> Wie in der CSV: Tags und Bewertung ersetzen, auch entfernen
-      </label>
-      <label class="small" style="display:block; margin-top:6px">
-        <input type="radio" name="csv-mode" value="add"> Nur ergänzen: nichts entfernen, vorhandene Bewertungen behalten
-      </label>
-      <label class="small" style="display:block; margin-top:10px">
-        <input id="csv-create" type="checkbox" checked> Videos und Ordner aufnehmen, die noch nicht in der Datenbank sind (z. B. bei einer neuen Datenbank)
-      </label>
-    </div>
-    <div id="csv-preview" style="margin-top:16px" class="hidden" aria-live="polite"></div>
   </div>
 
   <div class="panel">

@@ -129,22 +129,22 @@ Fehlende Videos werden nie exportiert. In der SQL-Konsole können Ergebnisse mit
 
 ### CSV importieren
 
-Unter **Einstellungen → CSV importieren** (auch über „CSV importieren…“ auf der Suchseite) lässt sich eine exportierte CSV-Datei
-nach dem Bearbeiten in Calc oder Excel wieder einlesen. Nach dem Wählen der Datei zeigt eine Vorschau alle Änderungen, neue Tags und
-Zeilen, die übersprungen werden; erst „Importieren“ schreibt in die Datenbank.
+Unter **Einstellungen → Videoordner → CSV importieren…** (auch über „CSV importieren…“ auf der Suchseite) werden die Videos einer
+exportierten CSV-Datei wie mit „Ordner hinzufügen“ aufgenommen, zusammen mit Tags und Bewertung. Die CSV darf vorher in Calc oder
+Excel bearbeitet worden sein. Eine Vorschau zeigt alle Änderungen, erst „Importieren“ schreibt in die Datenbank. Danach startet ein
+Scan, der die technischen Details ergänzt und wie bei jedem neuen Ordner auch die übrigen Videos darin aufnimmt.
+
+**Von einem anderen Rechner, z. B. von Linux nach Windows:** Nach dem Wählen der CSV listet VideoTagger die Ordner aus der Datei auf.
+Dahinter den Ordner eintragen, in dem dieselben Videos auf diesem Rechner liegen, z. B. `D:\Videos` für `/mnt/videos`. Unterordner und
+Dateinamen müssen gleich sein. „Gefunden“ zeigt, wie viele Dateien dort vorhanden sind; fehlende Dateien werden übersprungen.
 
 - Übernommen werden nur die Spalten `tags` (mit Komma getrennt, Tags mit Komma in Anführungszeichen: `"Berlin, 2024", urlaub`) und
-  `bewertung` (1 bis 5 oder leer). Fehlt eine der beiden Spalten, bleiben diese Angaben unverändert. Die übrigen Spalten dienen nur
-  der Zuordnung; die Spalten `pfad`, `dateiname` und `groesse_mb` deshalb nicht ändern.
-- **Wie in der CSV** ersetzt Tags und Bewertung der enthaltenen Videos, eine leere Zelle entfernt sie also. **Nur ergänzen** fügt Tags
-  hinzu und setzt Bewertungen nur dort, wo noch keine ist.
-- Videos, die nicht in der CSV stehen, bleiben unverändert. Videodateien werden nie umbenannt, verschoben oder gelöscht.
-- **Neue Datenbank**: In `config.json` unter `database` einen neuen Pfad eintragen, VideoTagger neu starten und die CSV importieren. Die
-  Videoordner aus der CSV werden eingetragen, die Videos aufgenommen, danach startet ein Scan, der die technischen Details ergänzt.
-- **Sammlung liegt woanders** (anderer Rechner, anderes Laufwerk): zuerst den neuen Ordner eintragen und scannen, dann importieren. Die
-  Videos werden über Dateiname und Größe erkannt.
-- Beim Speichern in Excel das Format „CSV UTF-8“ wählen, sonst gehen Sonderzeichen verloren. Wer sich absichern will, exportiert vorher
-  alle Videos als CSV; ihr Import stellt Tags und Bewertungen dieser Videos wieder her.
+  `bewertung` (1 bis 5 oder leer). Die Spalten `pfad`, `ordner`, `dateiname` und `groesse_mb` dienen der Zuordnung, deshalb nicht ändern.
+- Videos, die schon in der Datenbank sind, werden nicht doppelt angelegt. Ihre Tags und Bewertung werden wie in der CSV ersetzt (eine
+  leere Zelle entfernt sie, eine fehlende Spalte ändert nichts) oder mit **Nur ergänzen** erweitert. Liegen sie in einem anderen Ordner,
+  werden sie über Dateiname und Größe erkannt.
+- Videos, die nicht in der CSV stehen, behalten Tags und Bewertung. Videodateien werden nie umbenannt, verschoben oder gelöscht.
+- Beim Speichern in Excel das Format „CSV UTF-8“ wählen, sonst gehen Sonderzeichen verloren.
 
 In den Einstellungen lässt sich ein automatischer Scan beim Programmstart einschalten.
 

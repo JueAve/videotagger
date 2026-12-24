@@ -2,6 +2,8 @@
 
 Übernommen werden nur Tags und Bewertung, alle anderen Spalten dienen der Zuordnung. Zeilen werden
 über den Pfad zugeordnet, sonst über Dateiname und Größe (Sammlung liegt inzwischen woanders).
+Stammt die CSV von einem anderen Rechner, gibt ``folder_map`` zu jedem Ordner der CSV den Ordner auf
+diesem Rechner an; die Pfade werden darauf umgeschrieben, auch zwischen Linux und Windows.
 Videos, die noch nicht in der Datenbank stehen, deren Datei aber vorhanden ist, werden als „fehlend“
 angelegt; der nächste Scan findet sie über den Pfad und ergänzt alle Eigenschaften.
 
@@ -23,7 +25,7 @@ from datetime import datetime, timezone
 from . import database as db
 from .errors import AppError
 from .folders import check_new_path
-from .paths import folder_reachable, is_within, long_path, normkey
+from .paths import canonical_folder, folder_reachable, is_within, long_path, normkey
 from .playlist import CSV_COLUMNS
 from .tagging import clean_name, video_tags_for
 
@@ -47,6 +49,9 @@ class _Row:
     imported: str
     tags: str | None  # None: Spalte fehlt in der CSV
     rating: str | None
+    # Pfad und Ordner wie in der CSV; path und folder werden ggf. auf diesen Rechner umgeschrieben
+    csv_path: str = ""
+    csv_folder: str = ""
 
 
 @dataclass
@@ -154,15 +159,18 @@ def parse(data: bytes) -> tuple[list[_Row], bool]:
                 return cells[i] if i is not None and i < len(cells) else ""
 
             path = cell("pfad").strip()
+            folder = cell("ordner").strip()
             rows.append(_Row(
                 line=line,
                 path=path,
                 filename=_basename(path) if path else _unescape(cell("dateiname").strip()),
-                folder=cell("ordner").strip(),
+                folder=folder,
                 size_mb=_size(cell("groesse_mb")),
                 imported=cell("importdatum").strip(),
                 tags=_unescape(cell("tags").strip()) if "tags" in index else None,
                 rating=cell("bewertung").strip() if "bewertung" in index else None,
+                csv_path=path,
+                csv_folder=folder,
             ))
     except csv.Error as exc:
         raise AppError(400, f"Die CSV-Datei ist nach Zeile {line} beschädigt, vermutlich fehlt ein "
@@ -241,6 +249,55 @@ def _name_key(name: str) -> str:
     return unicodedata.normalize("NFC", name).casefold()
 
 
+def _relative_parts(path: str, folder: str) -> list[str] | None:
+    """Pfadteile unterhalb von folder; beide in der Schreibweise des Rechners, der exportiert hat."""
+    if folder.startswith("/"):  # Linux: „\\“ ist ein normales Zeichen in Dateinamen
+        parts, root = path.split("/"), folder.rstrip("/").split("/")
+        same = parts[:len(root)] == root
+    else:
+        parts, root = re.split(r"[\\/]", path), re.split(r"[\\/]", folder.rstrip("\\/"))
+        same = [p.casefold() for p in parts[:len(root)]] == [p.casefold() for p in root]
+    rest = parts[len(root):]
+    return rest if same and rest and ".." not in rest else None
+
+
+def _map_folders(rows: list[_Row], folder_map: dict[str, str]) -> list[dict]:
+    """Schreibt die Pfade auf die Ordner dieses Rechners um und beschreibt jeden Ordner der CSV."""
+    result: dict[str, dict] = {}
+    for row in rows:
+        if not row.csv_folder:
+            continue
+        info = result.get(row.csv_folder)
+        if info is None:
+            info = result[row.csv_folder] = _folder_info(row.csv_folder, folder_map.get(row.csv_folder, "").strip())
+        info["videos"] += 1
+        if not info["mapped"]:
+            continue
+        rest = _relative_parts(row.path, row.csv_folder) if row.path else [row.filename]
+        if rest:
+            row.folder = info["target"]
+            row.path = os.path.join(info["target"], *rest)
+    return list(result.values())
+
+
+def _folder_info(csv_folder: str, wanted: str) -> dict:
+    info = {"csv": csv_folder, "target": wanted, "mapped": False, "videos": 0, "found": 0, "error": None}
+    if not wanted:
+        if os.path.isabs(csv_folder) and folder_reachable(csv_folder):
+            info["target"] = csv_folder
+        else:
+            info["error"] = "Diesen Ordner gibt es hier nicht. Bitte angeben, wo die Videos auf diesem Rechner liegen."
+        return info
+    path = os.path.expanduser(wanted)
+    if not os.path.isabs(path):
+        info["error"] = "Bitte einen absoluten Pfad angeben."
+    elif "\0" in path or not folder_reachable(path):
+        info["error"] = "Der Ordner existiert nicht oder ist nicht erreichbar."
+    else:
+        info["target"], info["mapped"] = canonical_folder(path), True
+    return info
+
+
 def _common_tail(a: str, b: str) -> int:
     """Anzahl gleicher Pfadteile von hinten, unabhängig vom Betriebssystem."""
     count = 0
@@ -252,9 +309,8 @@ def _common_tail(a: str, b: str) -> int:
 
 
 class _Matcher:
-    def __init__(self, conn: sqlite3.Connection, rows: list[_Row], create: bool):
+    def __init__(self, conn: sqlite3.Connection, rows: list[_Row]):
         self.conn = conn
-        self.create = create
         self.by_path: dict[str, sqlite3.Row] = {}
         self.by_name: dict[str, list[sqlite3.Row]] = {}
         csv_paths = {normkey(r.path) for r in rows if r.path}
@@ -274,7 +330,7 @@ class _Matcher:
         if row.path and (v := self.by_path.get(normkey(row.path))):
             return self._existing(row, v), False
         problem = None
-        if self.create and row.path:
+        if row.path:
             try:
                 target = self._new(row)
                 if target is not None:
@@ -284,6 +340,8 @@ class _Matcher:
         v = self._by_name(row)
         if v is not None:
             return self._existing(row, v), True
+        if problem is None and row.path != row.csv_path:
+            problem = _RowError(f"Datei nicht vorhanden: {row.path}")
         raise problem or _RowError(NOT_FOUND)
 
     @staticmethod
@@ -359,6 +417,7 @@ class _Plan:
     problems: list[dict]
     new_tags: list[str]
     new_folders: list[str]
+    folders: list[dict]
     by_name: int
     rows: int
     unicode_ok: bool
@@ -377,15 +436,17 @@ def _resolve_tags(names: list[str], known: dict[str, str], pending: dict[str, st
     return list(result.values())
 
 
-def _build_plan(conn: sqlite3.Connection, data: bytes, mode: str, create: bool) -> _Plan:
+def _build_plan(conn: sqlite3.Connection, data: bytes, mode: str, folder_map: dict[str, str]) -> _Plan:
     if mode not in MODES:
         raise AppError(400, f"Unbekannte Importart: {mode}")
     rows, unicode_ok = parse(data)
-    matcher = _Matcher(conn, rows, create)
+    folders = _map_folders(rows, folder_map)
+    by_folder = {f["csv"]: f for f in folders}
+    matcher = _Matcher(conn, rows)
     problems: list[dict] = []
 
     def problem(row: _Row, message: str) -> None:
-        problems.append({"line": row.line, "name": row.path or row.filename, "message": message})
+        problems.append({"line": row.line, "name": row.csv_path or row.filename, "message": message})
 
     matched: list[tuple[_Target, bool]] = []
     first_line: dict[str, int] = {}
@@ -395,6 +456,8 @@ def _build_plan(conn: sqlite3.Connection, data: bytes, mode: str, create: bool) 
         except _RowError as exc:
             problem(row, str(exc))
             continue
+        if row.csv_folder:
+            by_folder[row.csv_folder]["found"] += 1
         key = normkey(target.path)
         if key in first_line:
             problem(row, f"Video kommt mehrfach vor, es gilt Zeile {first_line[key]}")
@@ -431,7 +494,7 @@ def _build_plan(conn: sqlite3.Connection, data: bytes, mode: str, create: bool) 
         by_name += via_name
     problems.sort(key=lambda p: p["line"])
     return _Plan(targets, problems, sorted(new_tags.values(), key=str.casefold), matcher.new_roots,
-                 by_name, len(rows), unicode_ok)
+                 folders, by_name, len(rows), unicode_ok)
 
 
 def _summary(plan: _Plan) -> dict:
@@ -465,6 +528,7 @@ def _summary(plan: _Plan) -> dict:
         **totals,
         "new_tags": plan.new_tags,
         "new_folders": plan.new_folders,
+        "folders": plan.folders,
         "changes": changes,
         "problems": plan.problems[:MAX_LISTED],
         "problem_count": len(plan.problems),
@@ -473,16 +537,18 @@ def _summary(plan: _Plan) -> dict:
     }
 
 
-def preview(conn: sqlite3.Connection, data: bytes, mode: str = "replace", create: bool = True) -> dict:
+def preview(conn: sqlite3.Connection, data: bytes, mode: str = "replace",
+            folder_map: dict[str, str] | None = None) -> dict:
     """Was der Import ändern würde, ohne etwas zu schreiben."""
-    return _summary(_build_plan(conn, data, mode, create))
+    return _summary(_build_plan(conn, data, mode, folder_map or {}))
 
 
-def apply(conn: sqlite3.Connection, data: bytes, mode: str = "replace", create: bool = True) -> dict:
+def apply(conn: sqlite3.Connection, data: bytes, mode: str = "replace",
+          folder_map: dict[str, str] | None = None) -> dict:
     """Führt den Import in einer einzigen Transaktion aus: ganz oder gar nicht."""
     try:
         conn.execute("BEGIN IMMEDIATE")
-        plan = _build_plan(conn, data, mode, create)
+        plan = _build_plan(conn, data, mode, folder_map or {})
         _write(conn, plan)
         conn.commit()
     except BaseException:
