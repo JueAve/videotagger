@@ -3,29 +3,32 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>VideoTagger – Tags</title>
+  <title data-i18n="tags.page_title">VideoTagger</title>
   <link rel="icon" href="/favicon.svg" type="image/svg+xml">
   <link rel="stylesheet" href="/css/app.css">
+  <script src="/api/i18n.js"></script>
+  <script src="/vendor/i18next.min.js"></script>
+  <script src="/js/i18n.js"></script>
   <script src="/js/theme.js"></script>
 </head>
 <body>
 <main>
-  <h1>Tag-Übersicht</h1>
+  <h1 data-i18n="tags.heading"></h1>
   <div class="panel">
     <form id="new-tag" class="row" style="margin-bottom:16px">
-      <input id="new-name" type="text" placeholder="Neuer Tag" maxlength="64" required>
-      <input id="new-desc" type="text" placeholder="Beschreibung (optional)" class="grow">
-      <button class="primary">Tag anlegen</button>
+      <input id="new-name" type="text" maxlength="64" required data-i18n-attr="placeholder:tags.new_placeholder">
+      <input id="new-desc" type="text" class="grow" data-i18n-attr="placeholder:tags.description_placeholder">
+      <button class="primary" data-i18n="tags.create"></button>
     </form>
     <div class="row" style="margin-bottom:8px">
-      <input id="filter" type="search" placeholder="Tags filtern…" class="grow">
+      <input id="filter" type="search" class="grow" data-i18n-attr="placeholder:tags.filter_placeholder">
       <span id="count" class="muted small"></span>
     </div>
     <table>
       <thead><tr>
-        <th class="sortable" data-sort="name">Name</th>
-        <th>Beschreibung</th>
-        <th class="sortable" data-sort="videos" style="text-align:right">Videos</th>
+        <th class="sortable" data-sort="name" data-i18n="tags.name"></th>
+        <th data-i18n="tags.description"></th>
+        <th class="sortable" data-sort="videos" style="text-align:right" data-i18n="common.videos_heading"></th>
         <th style="width:1%"></th>
       </tr></thead>
       <tbody id="list"></tbody>

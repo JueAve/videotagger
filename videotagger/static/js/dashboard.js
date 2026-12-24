@@ -19,8 +19,7 @@ async function loadStats() {
   const notice = $("#missing-notice");
   notice.classList.toggle("hidden", !s.missing);
   if (s.missing) {
-    notice.innerHTML = `${fmtNumber(s.missing)} Video${s.missing === 1 ? "" : "s"} wurde${s.missing === 1 ? "" : "n"}
-      beim letzten Scan nicht gefunden. <a href="/settings.html#missing">Liste der fehlenden Videos</a>`;
+    notice.innerHTML = tHtml("dashboard.missing_html", { count: s.missing });
   }
   $("#no-folders").classList.toggle("hidden", s.folders > 0);
 }
@@ -36,21 +35,21 @@ async function loadList() {
   if (page > totalPages) { page = totalPages; return loadList(); }
   const tbody = $("#list");
   if (!data.items.length) {
-    tbody.innerHTML = `<tr><td colspan="6" class="empty">${data.total === 0 ? emptyText() : ""}</td></tr>`;
+    tbody.innerHTML = `<tr><td colspan="6" class="empty">${data.total === 0 ? te("dashboard.empty") : ""}</td></tr>`;
   } else {
     tbody.innerHTML = data.items.map(v => `
       <tr class="clickable" data-id="${v.id}">
-        <td class="name">${esc(v.filename)} ${v.status === "error" ? '<span class="badge error">fehlerhaft</span>' : ""}</td>
+        <td class="name">${esc(v.filename)} ${v.status === "error" ? `<span class="badge error">${te("common.badge_error")}</span>` : ""}</td>
         <td class="path muted small">${esc(relativeDir(v.path, v.folder))}</td>
         <td class="tags small">${v.tags ? esc(v.tags) : '<span class="muted">–</span>'}</td>
-        <td class="rating-cell" title="${v.rating ? v.rating + " von 5" : "nicht bewertet"}">${v.rating ? "★".repeat(v.rating) : '<span class="muted">–</span>'}</td>
+        <td class="rating-cell" title="${v.rating ? te("common.rating_of_5", { rating: v.rating }) : te("common.not_rated")}">${v.rating ? "★".repeat(v.rating) : '<span class="muted">–</span>'}</td>
         <td class="num">${fmtDuration(v.duration_s)}</td>
         <td class="date">${fmtDate(v.imported_at)}</td>
       </tr>`).join("");
   }
   Bulk.decorate();
   $("#page-info").textContent = data.total
-    ? `Seite ${page} von ${totalPages} · ${fmtNumber(data.total)} Videos` : "";
+    ? t("common.page_videos", { page, pages: totalPages, videos: t("common.videos", { count: data.total }) }) : "";
   // „Taggen starten“ öffnet das erste Video aus dem Schnellfilter
   $("#start-tagging").disabled = data.total === 0;
   $("#prev").disabled = page <= 1;
@@ -58,11 +57,7 @@ async function loadList() {
 }
 
 function listTitle() {
-  return `Videos ${filter.tagged ? "mit" : "ohne"} Tag, ${filter.rated ? "mit" : "ohne"} Bewertung`;
-}
-
-function emptyText() {
-  return "Keine Videos für diesen Filter.";
+  return t(`dashboard.list_${filter.tagged ? "tagged" : "untagged"}_${filter.rated ? "rated" : "unrated"}`);
 }
 
 function showFilter() {

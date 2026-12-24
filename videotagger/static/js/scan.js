@@ -7,16 +7,16 @@ const Scan = {
 
   describe(s) {
     const parts = [
-      `${fmtNumber(s.found)} gefunden`,
-      `${fmtNumber(s.new)} neu`,
-      `${fmtNumber(s.changed)} geändert`,
-      `${fmtNumber(s.moved)} wiedererkannt`,
-      `${fmtNumber(s.missing)} fehlend`,
+      t("scan.found", { count: s.found }),
+      t("scan.new", { count: s.new }),
+      t("scan.changed", { count: s.changed }),
+      t("scan.moved", { count: s.moved }),
+      t("scan.missing", { count: s.missing }),
     ];
-    if (s.errors) parts.push(`${fmtNumber(s.errors)} fehlerhaft`);
+    if (s.errors) parts.push(t("scan.errors", { count: s.errors }));
     let text = parts.join(" · ");
     if (s.skipped_folders && s.skipped_folders.length) {
-      text += ` · Nicht erreichbar und übersprungen: ${s.skipped_folders.join(", ")}`;
+      text += ` · ${t("scan.skipped_folders", { folders: s.skipped_folders.join(", ") })}`;
     }
     return text;
   },
@@ -28,14 +28,14 @@ const Scan = {
     $("#scan-cancel").classList.toggle("hidden", !running);
     bar.classList.toggle("hidden", !running);
     if (running) {
-      info.textContent = `${s.phase}… ${this.describe(s)}` + (s.current ? `\n${s.current}` : "");
+      info.textContent = t("scan.running", { phase: t(`scan.phase_${s.phase}`), summary: this.describe(s) }) + (s.current ? `\n${s.current}` : "");
       info.style.whiteSpace = "pre-line";
     } else if (s.state === "done") {
-      info.textContent = `Scan abgeschlossen: ${this.describe(s)}`;
+      info.textContent = t("scan.done", { summary: this.describe(s) });
     } else if (s.state === "cancelled") {
-      info.textContent = `Scan abgebrochen. Bereits erfasste Änderungen bleiben teilweise erhalten. ${this.describe(s)}`;
+      info.textContent = t("scan.cancelled", { summary: this.describe(s) });
     } else if (s.state === "failed") {
-      info.textContent = `Scan fehlgeschlagen: ${s.message}`;
+      info.textContent = t("scan.failed", { message: s.message });
     }
   },
 

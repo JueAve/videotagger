@@ -100,6 +100,13 @@ Ordner, Dateiendungen und alle anderen Einstellungen werden in der Anwendung gep
 Oben rechts in der Menüleiste schaltet das Mond-/Sonnensymbol zwischen hellem und dunklem Modus um. Die Wahl wird in der
 Datenbank gespeichert und gilt damit in jedem Browser; solange nichts gewählt ist, folgt VideoTagger der Systemeinstellung.
 
+**Sprache**: Unter **Einstellungen → Sprache** stehen alle installierten Sprachen zur Wahl, mitgeliefert sind Deutsch, Englisch,
+Französisch und Spanisch. „Automatisch“ (Standard) folgt der Sprache des Browsers; gibt es dafür keine Übersetzung, gilt Deutsch. Die
+Wahl wird in der Datenbank gespeichert und gilt für Oberfläche und Fehlermeldungen. In jeder Sprache gleich bleiben die Spaltennamen im
+CSV-Export (`pfad`, `bewertung` …), damit sich die Dateien überall wieder importieren lassen, und die Log-Datei (Deutsch). Suchausdrücke
+funktionieren unabhängig von der Sprache mit `UND`/`ODER`/`NICHT` und `AND`/`OR`/`NOT`; die englische, französische und spanische
+Oberfläche zeigt die englischen Operatoren.
+
 ### Suchsyntax
 
 | Ausdruck | Ergebnis |
@@ -112,7 +119,7 @@ Datenbank gespeichert und gilt damit in jedem Browser; solange nichts gewählt i
 | `bewertung:3-5`, `bewertung:>=4`, `bewertung:keine` | Bereich, Mindestbewertung, nicht bewertet |
 | `"Road Trip" ODER urlaub` | Tag-Namen mit Leerzeichen in Anführungszeichen, Groß-/Kleinschreibung egal |
 
-Rangfolge: NICHT vor UND vor ODER. `AND`, `OR`, `NOT` werden ebenfalls akzeptiert.
+Rangfolge: NICHT vor UND vor ODER. `AND`, `OR`, `NOT` werden ebenfalls akzeptiert, ebenso `rating:` für `bewertung:` und `none` für `keine`.
 
 ### Export
 
@@ -200,6 +207,23 @@ python -m pytest
 ```
 
 Die Tests erzeugen kleine Testvideos mit FFmpeg (MP4 H.264/AAC, MKV H.264/AAC, MKV HEVC/AC3).
+
+### Übersetzungen
+
+Alle Texte liegen in `videotagger/locales/<sprache>.json`, eine Datei je Sprache, im Format von
+[i18next](https://www.i18next.com/misc/json-format). i18next selbst liegt in `videotagger/static/vendor/` bei, es wird nichts nachgeladen.
+
+**Neue Sprache ergänzen** (ohne Codeänderung):
+
+1. `en.json` oder `de.json` als `<sprache>.json` kopieren. Der Dateiname ist das Sprachkürzel, z. B. `it.json` oder `pt-BR.json`.
+2. Unter `_meta` den Eigennamen (`name`, erscheint in der Auswahl) und die Schreibweise für Datum und Zahlen (`locale`, z. B. `it-IT`) eintragen.
+3. Die Texte rechts vom Doppelpunkt übersetzen. Schlüssel und Platzhalter wie `{{name}}` bleiben unverändert, HTML-Auszeichnung gibt es
+   nur in Schlüsseln mit `_html`. Die Endungen `_one`, `_many` und `_other` sind Mehrzahlformen; welche eine Sprache braucht, zeigt
+   [diese Übersicht](https://www.unicode.org/cldr/charts/latest/supplemental/language_plural_rules.html).
+4. `python -m videotagger.i18n` ausführen: listet fehlende und unbekannte Schlüssel und falsche Platzhalter auf.
+5. VideoTagger neu starten. Die Sprache steht jetzt unter Einstellungen → Sprache.
+
+Eine Datei darf unvollständig sein: Fehlt ein Text oder ist er leer, gilt erst die Grundsprache (`pt` für `pt-BR`), dann Deutsch.
 
 ## Stand
 

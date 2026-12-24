@@ -3,100 +3,98 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>VideoTagger – Player</title>
+  <title data-i18n="player.page_title">VideoTagger</title>
   <link rel="icon" href="/favicon.svg" type="image/svg+xml">
   <link rel="stylesheet" href="/css/app.css">
+  <script src="/api/i18n.js"></script>
+  <script src="/vendor/i18next.min.js"></script>
+  <script src="/js/i18n.js"></script>
   <script src="/js/theme.js"></script>
 </head>
 <body>
 <main class="player-main">
   <div class="row player-head">
     <div class="grow">
-      <h1 id="title">Video</h1>
+      <h1 id="title" data-i18n="common.video"></h1>
       <div class="folder" id="title-folder"></div>
     </div>
-    <a href="/" class="back-link">← Dashboard</a>
+    <a href="/" class="back-link" data-i18n="player.back_to_dashboard"></a>
   </div>
   <div class="player-layout">
     <section>
       <div class="video-wrap" id="wrap">
         <video id="video" preload="auto" playsinline></video>
         <div id="video-msg" class="video-message hidden"></div>
-        <button id="unmute" class="unmute hidden" title="Der Browser erlaubt Ton erst nach einer Bedienung der Seite">🔇 Ton einschalten</button>
+        <button id="unmute" class="unmute hidden" data-i18n-attr="title:player.unmute_title" data-i18n="player.unmute"></button>
         <div class="controls">
-          <button id="btn-play" title="Play/Pause (Leertaste)">▶</button>
-          <button id="btn-back" title="10 Sekunden zurück (←)">⏪</button>
-          <button id="btn-fwd" title="10 Sekunden vor (→)">⏩</button>
-          <input id="seek" class="seek" type="range" min="0" max="0" step="0.1" value="0" aria-label="Position">
+          <button id="btn-play" data-i18n-attr="title:player.play_title">▶</button>
+          <button id="btn-back" data-i18n-attr="title:player.back_title">⏪</button>
+          <button id="btn-fwd" data-i18n-attr="title:player.forward_title">⏩</button>
+          <input id="seek" class="seek" type="range" min="0" max="0" step="0.1" value="0" data-i18n-attr="aria-label:player.position">
           <span class="time"><span id="t-cur">0:00</span> / <span id="t-total">–</span></span>
-          <button id="btn-mute" title="Stumm (M)">🔊</button>
-          <input id="volume" class="volume" type="range" min="0" max="1" step="0.05" value="1" aria-label="Lautstärke">
-          <button id="btn-full" title="Vollbild (F)">⛶</button>
+          <button id="btn-mute" data-i18n-attr="title:player.mute_title">🔊</button>
+          <input id="volume" class="volume" type="range" min="0" max="1" step="0.05" value="1" data-i18n-attr="aria-label:player.volume">
+          <button id="btn-full" data-i18n-attr="title:player.fullscreen_title">⛶</button>
         </div>
       </div>
       <div class="video-nav row">
-        <button id="btn-prev" class="navlink" title="Vorheriges Video in der Sortierung des Dashboards (Bild ↑)" disabled>‹ Zurück</button>
-        <p class="muted small grow" style="margin:0; text-align:center">
-          Tasten: <span class="kbd">Leertaste</span> Play/Pause · <span class="kbd">←</span>/<span class="kbd">→</span> 10 s spulen ·
-          <span class="kbd">F</span> Vollbild · <span class="kbd">M</span> Stumm · <span class="kbd">Strg</span>+<span class="kbd">Enter</span> Speichern und nächstes · <span class="kbd">?</span> alle Tasten
-        </p>
-        <button id="btn-next" class="navlink" title="Nächstes Video in der Sortierung des Dashboards (Bild ↓)" disabled>Vor ›</button>
+        <button id="btn-prev" class="navlink" disabled data-i18n-attr="title:player.prev_title" data-i18n="player.prev"></button>
+        <p class="muted small grow" style="margin:0; text-align:center" data-i18n-html="player.keys_hint_html"></p>
+        <button id="btn-next" class="navlink" disabled data-i18n-attr="title:player.next_title" data-i18n="player.next"></button>
       </div>
       <details class="panel cut-panel" id="cut">
-        <summary><h2>Schneiden</h2><span class="muted small" id="cut-summary"></span></summary>
-        <div id="cut-bar" class="cut-bar" title="Rot: wird entfernt. Klick springt an die Stelle.">
+        <summary><h2 data-i18n="cut.heading"></h2><span class="muted small" id="cut-summary"></span></summary>
+        <div id="cut-bar" class="cut-bar" data-i18n-attr="title:cut.bar_title">
           <div id="cut-sel" class="cut-sel hidden"></div>
           <div id="cut-pos" class="cut-pos"></div>
         </div>
         <div class="cut-row">
-          <button id="cut-in" title="Anfang des Bereichs an der aktuellen Position (I)">[ Anfang <span id="cut-in-t" class="muted"></span></button>
-          <button id="cut-out" title="Ende des Bereichs an der aktuellen Position (O)">Ende ] <span id="cut-out-t" class="muted"></span></button>
-          <button id="cut-remove" title="Bereich zwischen Anfang und Ende herausschneiden (X)">✂ Entfernen</button>
-          <button id="cut-keep" title="Alles außerhalb von Anfang bis Ende herausschneiden">Nur das behalten</button>
+          <button id="cut-in" data-i18n-attr="title:cut.in_title"><span data-i18n="cut.in"></span> <span id="cut-in-t" class="muted"></span></button>
+          <button id="cut-out" data-i18n-attr="title:cut.out_title"><span data-i18n="cut.out"></span> <span id="cut-out-t" class="muted"></span></button>
+          <button id="cut-remove" data-i18n-attr="title:cut.remove_title" data-i18n="cut.remove"></button>
+          <button id="cut-keep" data-i18n-attr="title:cut.keep_title" data-i18n="cut.keep"></button>
           <ul id="cut-list" class="cut-list"></ul>
         </div>
         <div class="cut-row cut-options small">
-          <label title="Original als „Name.bak“ neben dem geschnittenen Video behalten"><input id="cut-backup" type="checkbox"> Sicherheitskopie (.bak)</label>
-          <label title="Ohne Sicherheitskopie: Original in den Papierkorb verschieben. Ohne Haken wird es endgültig gelöscht."><input id="cut-trash" type="checkbox"> Sonst Original in den Papierkorb</label>
-          <span class="muted cut-hint" title="Ohne Neukodierung: Jeder Abschnitt beginnt am Keyframe vor dem gewählten Anfang, also unter Umständen etwas früher. Tags und Bewertung bleiben erhalten.">ⓘ Schnitt am Keyframe</span>
+          <label data-i18n-attr="title:cut.backup_title"><input id="cut-backup" type="checkbox"> <span data-i18n="cut.backup"></span></label>
+          <label data-i18n-attr="title:cut.trash_title"><input id="cut-trash" type="checkbox"> <span data-i18n="cut.trash"></span></label>
+          <span class="muted cut-hint" data-i18n-attr="title:cut.keyframe_title" data-i18n="cut.keyframe"></span>
           <span class="grow"></span>
-          <button id="cut-reset" class="link">Zurücksetzen</button>
-          <button id="cut-save" class="primary" disabled
-                  title="Ohne Neukodierung: Jeder Abschnitt beginnt am Keyframe vor dem gewählten Anfang, also unter Umständen etwas früher. Tags und Bewertung bleiben erhalten.">Schnitt speichern…</button>
+          <button id="cut-reset" class="link" data-i18n="cut.reset"></button>
+          <button id="cut-save" class="primary" disabled data-i18n-attr="title:cut.keyframe_title" data-i18n="cut.save"></button>
         </div>
       </details>
     </section>
-    <div id="splitter" class="splitter" role="separator" aria-orientation="vertical"
-         title="Ziehen ändert die Videogröße, Doppelklick stellt die Standardgröße wieder her"></div>
+    <div id="splitter" class="splitter" role="separator" aria-orientation="vertical" data-i18n-attr="title:player.splitter_title"></div>
     <aside>
       <div class="panel">
-        <h2>Tags</h2>
+        <h2 data-i18n="common.tags"></h2>
         <div id="chips" class="chips"></div>
         <div class="autocomplete">
-          <input id="tag-input" type="text" placeholder="Tag eingeben oder auswählen…" autocomplete="off" maxlength="64">
+          <input id="tag-input" type="text" autocomplete="off" maxlength="64" data-i18n-attr="placeholder:player.tag_placeholder">
           <div id="suggestions" class="suggestions hidden"></div>
         </div>
         <div id="recent" class="recent hidden">
-          <div class="small muted">Zuletzt und häufig verwendet (Klick fügt hinzu)</div>
+          <div class="small muted" data-i18n="player.recent"></div>
           <div id="recent-chips" class="chips" style="margin:4px 0 0"></div>
         </div>
         <div class="row" style="margin-top:12px">
-          <h2 class="grow" style="margin:0">Bewertung</h2>
-          <div id="stars" class="stars" role="radiogroup" aria-label="Bewertung"></div>
+          <h2 class="grow" style="margin:0" data-i18n="common.rating"></h2>
+          <div id="stars" class="stars" role="radiogroup" data-i18n-attr="aria-label:common.rating"></div>
         </div>
         <div id="dirty" class="small muted" style="margin-top:8px">&nbsp;</div>
         <div class="row" style="margin-top:12px">
-          <button id="btn-save">Speichern</button>
-          <button id="btn-save-next" class="primary grow" title="Strg+Enter">Speichern und nächstes</button>
+          <button id="btn-save" data-i18n="common.save"></button>
+          <button id="btn-save-next" class="primary grow" data-i18n-attr="title:player.save_next_title" data-i18n="player.save_next"></button>
         </div>
         <div class="row" style="margin-top:8px">
-          <button id="btn-skip" class="link">Überspringen →</button>
+          <button id="btn-skip" class="link" data-i18n="player.skip"></button>
           <span class="grow"></span>
-          <button id="btn-delete" class="danger" title="Video aus der Datenbank entfernen und Datei in den Papierkorb verschieben (Entf)">🗑 Video löschen</button>
+          <button id="btn-delete" class="danger" data-i18n-attr="title:player.delete_video_title" data-i18n="player.delete_video"></button>
         </div>
       </div>
       <div class="panel">
-        <h2>Details</h2>
+        <h2 data-i18n="player.details"></h2>
         <dl class="meta" id="meta"></dl>
       </div>
     </aside>

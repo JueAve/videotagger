@@ -31,7 +31,7 @@ BATCH = 200
 @dataclass
 class ScanProgress:
     state: str = "idle"  # idle, running, done, cancelled, failed
-    phase: str = ""
+    phase: str = ""  # search, compare, new, done; die Oberfläche übersetzt scan.phase_…
     current: str = ""
     found: int = 0
     processed: int = 0
@@ -43,7 +43,7 @@ class ScanProgress:
     skipped_folders: list[str] = field(default_factory=list)
     started_at: str | None = None
     finished_at: str | None = None
-    message: str = ""
+    message: str = ""  # nur bei „failed“: Text der Ausnahme
 
     def to_dict(self) -> dict:
         return asdict(self)
@@ -119,7 +119,7 @@ class Scanner:
             if self.running:
                 return False
             self._cancel.clear()
-            self.progress = ScanProgress(state="running", phase="Suche Dateien", started_at=db.now_iso())
+            self.progress = ScanProgress(state="running", phase="search", started_at=db.now_iso())
             self._thread = threading.Thread(target=self._run, name="scan", daemon=True)
             self._thread.start()
             return True
@@ -143,7 +143,6 @@ class Scanner:
         except ScanCancelled:
             conn.rollback()
             self.progress.state = "cancelled"
-            self.progress.message = "Scan abgebrochen"
         except Exception as exc:  # noqa: BLE001
             log.exception("Scan fehlgeschlagen")
             conn.rollback()
@@ -210,7 +209,7 @@ class Scanner:
             known[normkey(row["path"])] = dict(row)
 
         # 2. Bekannte Pfade abgleichen
-        p.phase = "Abgleich"
+        p.phase = "compare"
         seen_ids: set[int] = set()
         new_files: list[_Found] = []
         for i, f in enumerate(found, 1):
@@ -250,7 +249,7 @@ class Scanner:
         conn.commit()
 
         # 4. Neue Pfade: Fingerabdruck mit fehlenden Videos vergleichen
-        p.phase = "Neue Dateien"
+        p.phase = "new"
         for i, f in enumerate(new_files, 1):
             self._check_cancel()
             p.current = f.path
@@ -292,7 +291,7 @@ class Scanner:
             if i % 20 == 0:
                 conn.commit()
         conn.commit()
-        p.phase = "Fertig"
+        p.phase = "done"
         log.info(
             "Scan beendet: %d gefunden, %d neu, %d geändert, %d verschoben, %d fehlend, %d Fehler",
             p.found, p.new, p.changed, p.moved, p.missing, p.errors,

@@ -17,6 +17,7 @@ import sqlite3
 from dataclasses import dataclass, field
 from typing import Union
 
+from . import i18n
 from .errors import AppError
 from .tagging import video_tags_for
 
@@ -91,10 +92,10 @@ def tokenize(text: str) -> list[Token]:
         elif c == '"':
             end = text.find('"', i + 1)
             if end == -1:
-                raise SearchSyntaxError("Anführungszeichen wird nicht geschlossen.", i, n)
+                raise SearchSyntaxError(i18n.t("query_errors.quote_open"), i, n)
             name = text[i + 1:end].strip()
             if not name:
-                raise SearchSyntaxError("Leerer Tag-Name in Anführungszeichen.", i, end + 1)
+                raise SearchSyntaxError(i18n.t("query_errors.quote_empty"), i, end + 1)
             tokens.append(Token("TAG", name, i, end + 1))
             i = end + 1
         else:
@@ -141,8 +142,6 @@ class BinNode:
 
 Node = Union[TagNode, RatingNode, NotNode, BinNode]
 
-_OP_LABEL = {"AND": "UND", "OR": "ODER", "NOT": "NICHT"}
-
 
 class Parser:
     def __init__(self, text: str):
@@ -166,11 +165,10 @@ class Parser:
         if self.tok.kind != "END":
             t = self.tok
             if t.kind == "RPAREN":
-                raise SearchSyntaxError("Schließende Klammer ohne öffnende Klammer.", t.start, t.end)
+                raise SearchSyntaxError(i18n.t("query_errors.paren_unopened"), t.start, t.end)
             prev = self.tokens[self.pos - 1]
             raise SearchSyntaxError(
-                f"Zwischen „{prev.value}“ und „{t.value}“ fehlt ein Operator (UND, ODER). "
-                "Tag-Namen mit Leerzeichen bitte in Anführungszeichen setzen.",
+                i18n.t("query_errors.operator_missing", left=prev.value, right=t.value),
                 prev.start, t.end,
             )
         return node
@@ -204,10 +202,10 @@ class Parser:
             self.advance()
             self._enter()
             if self.tok.kind == "RPAREN":
-                raise SearchSyntaxError("Leere Klammern.", t.start, self.tok.end)
+                raise SearchSyntaxError(i18n.t("query_errors.paren_empty"), t.start, self.tok.end)
             node = self.parse_or()
             if self.tok.kind != "RPAREN":
-                raise SearchSyntaxError("Klammer wird nicht geschlossen.", t.start, self.tok.start)
+                raise SearchSyntaxError(i18n.t("query_errors.paren_unclosed"), t.start, self.tok.start)
             self.advance()
             self.depth -= 1
             return node
@@ -220,23 +218,22 @@ class Parser:
                 rng = parse_rating(RATING_RE.match(t.value).group(1))
             except ValueError:
                 raise SearchSyntaxError(
-                    "Ungültige Bewertung. Möglich sind z. B. bewertung:3, bewertung:3-5, "
-                    "bewertung:>=4 oder bewertung:keine.", t.start, t.end) from None
+                    i18n.t("query_errors.rating"), t.start, t.end) from None
             return RatingNode(*(rng or (None, None)))
         if t.kind == "END":
             prev = self.tokens[self.pos - 1] if self.pos else t
-            raise SearchSyntaxError("Der Ausdruck endet unvollständig, es fehlt ein Tag.", prev.start, t.end)
+            raise SearchSyntaxError(i18n.t("query_errors.incomplete"), prev.start, t.end)
         if t.kind == "RPAREN":
-            raise SearchSyntaxError("Hier fehlt ein Tag vor der schließenden Klammer.", t.start, t.end)
+            raise SearchSyntaxError(i18n.t("query_errors.tag_before_paren"), t.start, t.end)
         raise SearchSyntaxError(
-            f"An dieser Stelle wird ein Tag erwartet, nicht der Operator {_OP_LABEL[t.kind]}.", t.start, t.end
+            i18n.t("query_errors.tag_expected", operator=i18n.t(f"search.operator_{t.kind.lower()}")), t.start, t.end
         )
 
     def _enter(self) -> None:
         self.depth += 1
         if self.depth > MAX_DEPTH:
             t = self.tok
-            raise SearchSyntaxError("Der Ausdruck ist zu tief verschachtelt.", t.start, t.end)
+            raise SearchSyntaxError(i18n.t("query_errors.too_deep"), t.start, t.end)
 
 
 def parse(text: str) -> Node | None:
@@ -342,7 +339,7 @@ def build_where(conn: sqlite3.Connection, p: SearchParams) -> tuple[str, list, l
     elif p.status == "untagged":
         clauses.append("NOT EXISTS (SELECT 1 FROM video_tags vt WHERE vt.video_id = v.id)")
     elif p.status != "all":
-        raise AppError(400, f"Unbekannter Tag-Status: {p.status}")
+        raise AppError(400, "errors.tag_status_unknown", {"status": p.status})
     if p.min_rating is not None:
         if p.min_rating == 0:
             clauses.append("v.rating IS NULL")
@@ -350,12 +347,12 @@ def build_where(conn: sqlite3.Connection, p: SearchParams) -> tuple[str, list, l
             clauses.append("v.rating >= ?")
             params.append(p.min_rating)
         else:
-            raise AppError(400, "Die Mindestbewertung muss zwischen 1 und 5 liegen.")
+            raise AppError(400, "errors.rating_min_range")
     if p.rating.strip():
         try:
             rng = parse_rating(p.rating)
         except ValueError:
-            raise AppError(400, f"Ungültige Bewertung: {p.rating}") from None
+            raise AppError(400, "errors.rating_invalid", {"rating": p.rating}) from None
         clauses.append(to_sql(RatingNode(*(rng or (None, None))), params))
     if p.folder is not None:
         clauses.append("v.folder_id = ?")
@@ -366,9 +363,9 @@ def build_where(conn: sqlite3.Connection, p: SearchParams) -> tuple[str, list, l
 def order_by(p: SearchParams) -> str:
     col = SORTS.get(p.sort)
     if col is None:
-        raise AppError(400, f"Unbekannte Sortierung: {p.sort}")
+        raise AppError(400, "errors.sort_unknown", {"sort": p.sort})
     if p.dir not in ("asc", "desc"):
-        raise AppError(400, f"Unbekannte Sortierrichtung: {p.dir}")
+        raise AppError(400, "errors.sort_dir_unknown", {"dir": p.dir})
     d = p.dir.upper()
     return f"{col} {d}, v.id {d}"
 

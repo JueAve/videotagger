@@ -19,7 +19,7 @@ import time
 from pathlib import Path
 from typing import Callable
 
-from . import database as db
+from . import database as db, i18n
 from .errors import AppError
 
 MAX_ROWS = 1000
@@ -34,7 +34,6 @@ _ALLOW = {sqlite3.SQLITE_SELECT, sqlite3.SQLITE_READ, sqlite3.SQLITE_FUNCTION, s
 # nachschlagen, z. B. SELECT * FROM pragma_table_info('videos').
 _INFO_PRAGMAS = {"table_info", "table_xinfo", "index_list", "index_info", "index_xinfo", "foreign_key_list"}
 
-READ_ONLY_MESSAGE = "Die SQL-Konsole erlaubt nur SELECT-Abfragen."
 _ALLOWED_START = {"SELECT", "WITH"}
 # Schlüsselwörter, die nur in ändernden Anweisungen vorkommen. REPLACE fehlt
 # absichtlich, weil replace() auch eine Textfunktion ist; REPLACE INTO scheitert
@@ -71,12 +70,12 @@ def _words(query: str) -> list[str]:
                     break
                 j += 1
             if j >= n:
-                raise AppError(400, "SQL-Fehler: Eine Zeichenkette oder ein Bezeichner ist nicht abgeschlossen.")
+                raise AppError(400, "sql_errors.error", {"detail": i18n.t("sql_errors.string_open")})
             i = j + 1
         elif c == "[":
             j = query.find("]", i + 1)
             if j < 0:
-                raise AppError(400, "SQL-Fehler: Ein Bezeichner in [ ] ist nicht abgeschlossen.")
+                raise AppError(400, "sql_errors.error", {"detail": i18n.t("sql_errors.identifier_open")})
             i = j + 1
         elif query.startswith("--", i):
             j = query.find("\n", i)
@@ -102,29 +101,29 @@ def check_query(query: str) -> str:
     """Prüft die Abfrage vor der Ausführung und gibt sie bereinigt zurück."""
     query = (query or "").strip()
     if not query:
-        raise AppError(400, "Bitte eine Abfrage eingeben.")
+        raise AppError(400, "sql_errors.empty")
     words = _words(query)
     while words and words[-1] == ";":  # abschließende Semikolons sind harmlos
         words.pop()
     if not words:
-        raise AppError(400, "Bitte eine Abfrage eingeben.")
+        raise AppError(400, "sql_errors.empty")
     if ";" in words:
-        raise AppError(400, "SQL-Fehler: Bitte nur eine Abfrage auf einmal ausführen.")
+        raise AppError(400, "sql_errors.error", {"detail": i18n.t("sql_errors.one_query")})
     bad = next((w for w in words if w in _FORBIDDEN), None)
     if bad:
-        raise AppError(400, f"SQL-Fehler: {bad} ist nicht erlaubt. {READ_ONLY_MESSAGE}")
+        raise AppError(400, "sql_errors.error", {"detail": i18n.t("sql_errors.forbidden", keyword=bad)})
     if words[0] not in _ALLOWED_START:
-        raise AppError(400, f"SQL-Fehler: {READ_ONLY_MESSAGE}")
+        raise AppError(400, "sql_errors.error", {"detail": i18n.t("sql_errors.read_only")})
     return query
 
 
 def _sql_error(exc: Exception) -> AppError:
     msg = str(exc)
     if "not authorized" in msg or "authorization denied" in msg or "readonly" in msg:
-        msg = READ_ONLY_MESSAGE
+        msg = i18n.t("sql_errors.read_only")
     elif "one statement" in msg:
-        msg = "Bitte nur eine Abfrage auf einmal ausführen."
-    return AppError(400, f"SQL-Fehler: {msg}")
+        msg = i18n.t("sql_errors.one_query")
+    return AppError(400, "sql_errors.error", {"detail": msg})
 
 
 def _open(db_path: Path) -> tuple[sqlite3.Connection, Callable[[], bool]]:
@@ -148,7 +147,7 @@ def _open(db_path: Path) -> tuple[sqlite3.Connection, Callable[[], bool]]:
 
 def _cell(value):
     if isinstance(value, bytes):
-        return f"<{len(value)} Bytes>"
+        return i18n.t("sql_errors.bytes", size=len(value))
     if isinstance(value, str) and len(value) > MAX_CELL:
         return value[:MAX_CELL] + "…"
     return value
@@ -164,7 +163,7 @@ def run_query(db_path: Path, query: str) -> dict:
             rows = cur.fetchmany(MAX_ROWS + 1)
         except (sqlite3.Error, sqlite3.Warning) as exc:
             if timed_out():
-                raise AppError(408, f"Abfrage nach {int(TIMEOUT_S)} Sekunden abgebrochen.") from exc
+                raise AppError(408, "sql_errors.timeout", {"seconds": int(TIMEOUT_S)}) from exc
             raise _sql_error(exc) from exc
         columns = [d[0] for d in cur.description] if cur.description else []
         truncated = len(rows) > MAX_ROWS
@@ -205,12 +204,12 @@ def video_ids(db_path: Path, query: str) -> list[int]:
             cur = conn.execute(query)
             columns = [d[0].lower() for d in cur.description] if cur.description else []
             if "id" not in columns:
-                raise AppError(400, "Für den Export braucht das Ergebnis eine Spalte „id“ aus der Tabelle videos.")
+                raise AppError(400, "sql_errors.id_column")
             idx = columns.index("id")
             return [r[idx] for r in cur.fetchmany(EXPORT_MAX_ROWS) if isinstance(r[idx], int)]
         except (sqlite3.Error, sqlite3.Warning) as exc:
             if timed_out():
-                raise AppError(408, f"Abfrage nach {int(TIMEOUT_S)} Sekunden abgebrochen.") from exc
+                raise AppError(408, "sql_errors.timeout", {"seconds": int(TIMEOUT_S)}) from exc
             raise _sql_error(exc) from exc
     finally:
         conn.close()

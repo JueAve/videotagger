@@ -75,8 +75,8 @@ function renderPreview(q, check) {
   html += plain(q.slice(pos));
   if (check.error) html += `<span class="msg">${esc(check.error.message)}</span>`;
   else if (check.unknown_tags.length) {
-    const names = check.unknown_tags.map(u => `„${u.name}“`).join(", ");
-    html += `<span class="msg">Unbekannte${check.unknown_tags.length > 1 ? " Tags" : "r Tag"}: ${esc(names)}</span>`;
+    const names = check.unknown_tags.map(u => t("common.quoted", { text: u.name })).join(", ");
+    html += `<span class="msg">${te("search.unknown_tags", { count: check.unknown_tags.length, tags: names })}</span>`;
   } else {
     html = "";
   }
@@ -118,14 +118,14 @@ function currentWord() {
 
 function suggestions() {
   const { word, quoted } = currentWord();
-  const key = word.trim().toLocaleLowerCase("de");
+  const key = word.trim().toLocaleLowerCase(LOCALE);
   if (!key || (!quoted && OPERATORS.has(word.toUpperCase()))) return [];
   return allTags
-    .filter(t => t.name.toLocaleLowerCase("de").includes(key))
+    .filter(t => t.name.toLocaleLowerCase(LOCALE).includes(key))
     .sort((a, b) => {
-      const as = a.name.toLocaleLowerCase("de").startsWith(key) ? 0 : 1;
-      const bs = b.name.toLocaleLowerCase("de").startsWith(key) ? 0 : 1;
-      return as - bs || b.videos - a.videos || a.name.localeCompare(b.name, "de");
+      const as = a.name.toLocaleLowerCase(LOCALE).startsWith(key) ? 0 : 1;
+      const bs = b.name.toLocaleLowerCase(LOCALE).startsWith(key) ? 0 : 1;
+      return as - bs || b.videos - a.videos || a.name.localeCompare(b.name, LOCALE);
     })
     .slice(0, 10);
 }
@@ -178,42 +178,40 @@ async function runSearch() {
     const r = await api("GET", `/api/search?${p}`);
     const pages = Math.max(1, Math.ceil(r.total / r.page_size));
     if (page > pages) { page = pages; return runSearch(); }
-    $("#result-title").textContent = `${fmtNumber(r.total)} Treffer`;
+    $("#result-title").textContent = t("search.hits", { count: r.total });
     $("#results").innerHTML = r.items.length ? r.items.map(v => `
       <tr class="clickable" data-id="${v.id}">
         <td class="name">${esc(v.filename)}
-          ${v.status === "missing" ? '<span class="badge error">fehlend</span>' : ""}
-          ${v.status === "error" ? '<span class="badge error">fehlerhaft</span>' : ""}</td>
+          ${v.status === "missing" ? `<span class="badge error">${te("common.badge_missing")}</span>` : ""}
+          ${v.status === "error" ? `<span class="badge error">${te("common.badge_error")}</span>` : ""}</td>
         <td class="path muted small">${esc(dirOf(v.path))}</td>
         <td class="num">${fmtDuration(v.duration_s)}</td>
-        <td class="rating-cell" title="${v.rating ? v.rating + " von 5" : "nicht bewertet"}">${v.rating ? "★".repeat(v.rating) : '<span class="muted">–</span>'}</td>
-        <td><div class="tag-list">${v.tags.map(t => `<span class="chip" data-tag="${esc(t)}">${esc(t)}</span>`).join("")}</div></td>
+        <td class="rating-cell" title="${v.rating ? te("common.rating_of_5", { rating: v.rating }) : te("common.not_rated")}">${v.rating ? "★".repeat(v.rating) : '<span class="muted">–</span>'}</td>
+        <td><div class="tag-list">${v.tags.map(name => `<span class="chip" data-tag="${esc(name)}">${esc(name)}</span>`).join("")}</div></td>
         <td class="num"><button type="button" class="link danger" data-delete="${v.id}" data-name="${esc(v.filename)}"
-          title="Eintrag aus der Datenbank entfernen, die Datei bleibt erhalten">Löschen</button></td>
+          title="${te("search.delete_title")}">${te("common.delete")}</button></td>
       </tr>`).join("")
-      : `<tr><td colspan="6" class="empty">Keine Treffer.</td></tr>`;
+      : `<tr><td colspan="6" class="empty">${te("search.no_hits")}</td></tr>`;
     Bulk.decorate();
-    $("#page-info").textContent = r.total ? `Seite ${page} von ${pages}` : "";
+    $("#page-info").textContent = r.total ? t("common.page", { page, pages }) : "";
     $("#prev").disabled = page <= 1;
     $("#next").disabled = page >= pages;
     renderPreview(state.q, { error: null, unknown_tags: r.unknown_tags });
   } catch (e) {
     if (e.status === 400 && e.data.position) {
       renderPreview(state.q, { error: { message: e.message, ...e.data.position }, unknown_tags: [] });
-      $("#result-title").textContent = "Ergebnisse";
-      $("#results").innerHTML = `<tr><td colspan="6" class="empty">Bitte den Suchausdruck korrigieren.</td></tr>`;
+      $("#result-title").textContent = t("search.results");
+      $("#results").innerHTML = `<tr><td colspan="6" class="empty">${te("search.fix_query")}</td></tr>`;
       Bulk.decorate();
     } else showError(e);
   }
 }
 
 async function deleteVideo(id, name) {
-  if (!(await confirmBox("Eintrag löschen?",
-    `„${name}“ wird aus der Datenbank entfernt (mit allen Tags und der Bewertung). Die Datei bleibt unverändert liegen; ` +
-    "ein späterer Scan nimmt sie wieder als neues, ungetaggtes Video auf.",
-    "Aus der Datenbank löschen", true))) return;
+  if (!(await confirmBox(t("search.delete_confirm_title"),
+    t("search.delete_confirm_text", { name }), t("search.delete_confirm_ok"), true))) return;
   await api("DELETE", `/api/videos/${id}`, { tab: "suche", keep_file: true });
-  toast(`„${name}“ wurde aus der Datenbank entfernt. Die Datei ist unverändert.`);
+  toast(t("search.deleted", { name }));
   allTags = await api("GET", "/api/tags"); // Anzahl je Tag für die Autovervollständigung
   await runSearch();
 }
@@ -234,7 +232,7 @@ async function downloadPost(url, body) {
     body: JSON.stringify(body),
   });
   if (!res.ok) {
-    let msg = `Fehler ${res.status}`;
+    let msg = t("common.error_status", { status: res.status });
     try { msg = (await res.json()).error || msg; } catch { /* ignorieren */ }
     throw new Error(msg);
   }
@@ -260,37 +258,37 @@ function dirOf(path) {
 // SQL-Konsole
 // ---------------------------------------------------------------------------
 const EXAMPLES = [
-  ["Längste Videos", "SELECT filename, round(duration_s / 60, 1) AS minuten, path\nFROM videos\nWHERE status = 'ok'\nORDER BY duration_s DESC\nLIMIT 20"],
-  ["Tags nach Häufigkeit", "SELECT t.name, COUNT(*) AS videos\nFROM tags t JOIN video_tags vt ON vt.tag_id = t.id\nGROUP BY t.id\nORDER BY videos DESC"],
-  ["Videos nach Codec", "SELECT video_codec, audio_codec, COUNT(*) AS anzahl\nFROM videos\nGROUP BY video_codec, audio_codec\nORDER BY anzahl DESC"],
-  ["Größe je Ordner (GB)", "SELECT f.path, COUNT(v.id) AS videos, round(SUM(v.size_bytes) / 1e9, 1) AS gb\nFROM folders f LEFT JOIN videos v ON v.folder_id = f.id\nGROUP BY f.id"],
-  ["Videos mit nur einem Tag", "SELECT v.id, v.filename, t.name AS tag\nFROM videos v\nJOIN video_tags vt ON vt.video_id = v.id\nJOIN tags t ON t.id = vt.tag_id\nGROUP BY v.id\nHAVING COUNT(*) = 1"],
-  ["Beste Bewertungen", "SELECT id, filename, rating\nFROM videos\nWHERE rating IS NOT NULL\nORDER BY rating DESC, filename"],
-  ["Videos mit Tag-Beschreibung 'ABC'", "SELECT DISTINCT v.id, v.filename, t.name AS tag, t.description\nFROM videos v\nJOIN video_tags vt ON vt.video_id = v.id\nJOIN tags t ON t.id = vt.tag_id\nWHERE t.description LIKE '%ABC%'\nORDER BY v.filename"],
-  ["Alle Tags mit Beschreibung", "SELECT id, name, description\nFROM tags\nORDER BY name"],
-  ["HD-Videos ohne Tags", "SELECT id, filename, width, height\nFROM videos v\nWHERE height >= 720\n  AND NOT EXISTS (SELECT 1 FROM video_tags vt WHERE vt.video_id = v.id)"],
+  [t("sql.example_longest"), "SELECT filename, round(duration_s / 60, 1) AS duration_min, path\nFROM videos\nWHERE status = 'ok'\nORDER BY duration_s DESC\nLIMIT 20"],
+  [t("sql.example_tags"), "SELECT t.name, COUNT(*) AS videos\nFROM tags t JOIN video_tags vt ON vt.tag_id = t.id\nGROUP BY t.id\nORDER BY videos DESC"],
+  [t("sql.example_codecs"), "SELECT video_codec, audio_codec, COUNT(*) AS videos\nFROM videos\nGROUP BY video_codec, audio_codec\nORDER BY videos DESC"],
+  [t("sql.example_folder_size"), "SELECT f.path, COUNT(v.id) AS videos, round(SUM(v.size_bytes) / 1e9, 1) AS gb\nFROM folders f LEFT JOIN videos v ON v.folder_id = f.id\nGROUP BY f.id"],
+  [t("sql.example_single_tag"), "SELECT v.id, v.filename, t.name AS tag\nFROM videos v\nJOIN video_tags vt ON vt.video_id = v.id\nJOIN tags t ON t.id = vt.tag_id\nGROUP BY v.id\nHAVING COUNT(*) = 1"],
+  [t("sql.example_best"), "SELECT id, filename, rating\nFROM videos\nWHERE rating IS NOT NULL\nORDER BY rating DESC, filename"],
+  [t("sql.example_description"), "SELECT DISTINCT v.id, v.filename, t.name AS tag, t.description\nFROM videos v\nJOIN video_tags vt ON vt.video_id = v.id\nJOIN tags t ON t.id = vt.tag_id\nWHERE t.description LIKE '%ABC%'\nORDER BY v.filename"],
+  [t("sql.example_all_tags"), "SELECT id, name, description\nFROM tags\nORDER BY name"],
+  [t("sql.example_hd"), "SELECT id, filename, width, height\nFROM videos v\nWHERE height >= 720\n  AND NOT EXISTS (SELECT 1 FROM video_tags vt WHERE vt.video_id = v.id)"],
 ];
 
 async function runSql() {
   const query = $("#sql").value;
   if (!query.trim()) return;
   $("#run-sql").disabled = true;
-  $("#sql-info").textContent = "Abfrage läuft…";
+  $("#sql-info").textContent = t("sql.running");
   try {
     const r = await api("POST", "/api/sql", { query });
     const table = $("#sql-result");
     $("#sql-export").classList.toggle("hidden", !r.columns.some(c => c.toLowerCase() === "id"));
     if (!r.columns.length) {
       table.innerHTML = "";
-      $("#sql-info").textContent = `Abfrage ausgeführt (${r.elapsed_ms} ms), keine Spalten.`;
+      $("#sql-info").textContent = t("sql.no_columns", { ms: r.elapsed_ms });
       return;
     }
     table.innerHTML = `<thead><tr>${r.columns.map(c => `<th>${esc(c)}</th>`).join("")}</tr></thead><tbody>` +
       r.rows.map(row => `<tr>${row.map(v => v === null
         ? '<td class="null">NULL</td>'
         : `<td title="${esc(v)}">${esc(v)}</td>`).join("")}</tr>`).join("") + "</tbody>";
-    $("#sql-info").textContent = `${fmtNumber(r.row_count)} Zeile${r.row_count === 1 ? "" : "n"} in ${r.elapsed_ms} ms` +
-      (r.truncated ? " · Ausgabe auf 1.000 Zeilen begrenzt" : "");
+    $("#sql-info").textContent = t("sql.result", { count: r.row_count, ms: r.elapsed_ms }) +
+      (r.truncated ? ` · ${t("sql.truncated")}` : "");
   } catch (e) {
     $("#sql-result").innerHTML = "";
     $("#sql-export").classList.add("hidden");
@@ -302,10 +300,10 @@ async function runSql() {
 
 async function loadSchema() {
   const tables = await api("GET", "/api/sql/schema");
-  $("#schema").innerHTML = tables.map(t => `
-    <details ${["videos", "tags", "video_tags"].includes(t.name) ? "open" : ""}>
-      <summary><code style="display:inline;padding:0" data-insert="${esc(t.name)}">${esc(t.name)}</code></summary>
-      ${t.columns.map(c => `<code data-insert="${esc(c.name)}">${esc(c.name)} <span class="muted">${esc(c.type)}${c.pk ? " · PK" : ""}</span></code>`).join("")}
+  $("#schema").innerHTML = tables.map(table => `
+    <details ${["videos", "tags", "video_tags"].includes(table.name) ? "open" : ""}>
+      <summary><code style="display:inline;padding:0" data-insert="${esc(table.name)}">${esc(table.name)}</code></summary>
+      ${table.columns.map(c => `<code data-insert="${esc(c.name)}">${esc(c.name)} <span class="muted">${esc(c.type)}${c.pk ? " · PK" : ""}</span></code>`).join("")}
     </details>`).join("");
 }
 
@@ -358,10 +356,10 @@ $("#results").addEventListener("click", e => {
   if (del) { deleteVideo(Number(del.dataset.delete), del.dataset.name).catch(showError); return; }
   const chip = e.target.closest(".chip[data-tag]");
   if (chip) {
-    // Klick auf einen Tag ergänzt den Ausdruck um „UND Tag“
+    // Klick auf einen Tag ergänzt den Ausdruck um „UND Tag“, der Operator in der gewählten Sprache
     const cur = $("#q").value.trim();
     const name = quoteName(chip.dataset.tag);
-    $("#q").value = cur ? `${cur.includes(" ODER ") || cur.includes(" OR ") ? `(${cur})` : cur} UND ${name}` : name;
+    $("#q").value = cur ? `${/\s(ODER|OR)\s/i.test(cur) ? `(${cur})` : cur} ${t("search.operator_and")} ${name}` : name;
     page = 1;
     runSearch();
     return;
@@ -376,7 +374,7 @@ $("#sql-export").addEventListener("click", async e => {
   if (!btn) return;
   try {
     const n = await downloadPost("/api/export/sql", { query: $("#sql").value, format: btn.dataset.format });
-    toast(`${fmtNumber(n)} Videos exportiert`);
+    toast(t("sql.exported", { count: n }));
   } catch (err) { showError(err); }
 });
 $("#sql").addEventListener("keydown", e => {
@@ -401,7 +399,7 @@ async function init() {
   try {
     const [tags, folders] = await Promise.all([api("GET", "/api/tags"), api("GET", "/api/folders")]);
     allTags = tags;
-    $("#folder").innerHTML += folders.map(f => `<option value="${f.id}">${esc(f.path)}${f.enabled ? "" : " (deaktiviert)"}</option>`).join("");
+    $("#folder").innerHTML += folders.map(f => `<option value="${f.id}">${f.enabled ? esc(f.path) : te("search.folder_disabled", { path: f.path })}</option>`).join("");
     $("#folder").value = folderParam;
   } catch (e) { showError(e); }
   if (location.hash === "#sql") showTab("sql");

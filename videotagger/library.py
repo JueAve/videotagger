@@ -47,9 +47,9 @@ def stats(conn: sqlite3.Connection) -> dict:
 def _order(sort: str, direction: str) -> tuple[str, str]:
     col = SORTS.get(sort)
     if col is None:
-        raise AppError(400, f"Unbekannte Sortierung: {sort}")
+        raise AppError(400, "errors.sort_unknown", {"sort": sort})
     if direction not in ("asc", "desc"):
-        raise AppError(400, f"Unbekannte Sortierrichtung: {direction}")
+        raise AppError(400, "errors.sort_dir_unknown", {"dir": direction})
     if sort in ("path", "name"):
         col += " COLLATE NOCASE"
     return col, direction.upper()
@@ -191,7 +191,7 @@ def video_detail(conn: sqlite3.Connection, video_id: int) -> dict:
         (video_id,),
     ).fetchone()
     if row is None:
-        raise AppError(404, "Video nicht gefunden.")
+        raise AppError(404, "errors.video_not_found")
     d = dict(row)
     d["delivery"] = delivery_mode(d["container"], d["video_codec"], d["audio_codec"])
     d["available"] = file_available(d["path"])
@@ -202,10 +202,10 @@ def video_detail(conn: sqlite3.Connection, video_id: int) -> dict:
 def set_rating(conn: sqlite3.Connection, video_id: int, rating: int | None) -> dict:
     """Bewertung 1 bis 5 setzen, None löscht sie."""
     if rating is not None and not 1 <= rating <= 5:
-        raise AppError(400, "Die Bewertung muss zwischen 1 und 5 Sternen liegen.")
+        raise AppError(400, "errors.rating_range")
     cur = conn.execute("UPDATE videos SET rating = ? WHERE id = ?", (rating, video_id))
     if cur.rowcount == 0:
-        raise AppError(404, "Video nicht gefunden.")
+        raise AppError(404, "errors.video_not_found")
     conn.commit()
     return {"id": video_id, "rating": rating}
 
@@ -223,7 +223,7 @@ def delete_video(conn: sqlite3.Connection, video_id: int, trash=None, keep_file:
         from .trash import move_to_trash as trash
     row = conn.execute("SELECT path, filename FROM videos WHERE id = ?", (video_id,)).fetchone()
     if row is None:
-        raise AppError(404, "Video nicht gefunden.")
+        raise AppError(404, "errors.video_not_found")
     trashed = False
     if not keep_file and os.path.isfile(long_path(row["path"])):
         trash(row["path"])

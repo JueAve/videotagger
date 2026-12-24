@@ -11,8 +11,10 @@ unter Linux und Windows. Läuft nur auf `127.0.0.1:8421`. Bedienung und Funktion
   Ergebnis erst in eine Zwischendatei und legt das Original danach in den Papierkorb oder als `<Name>.bak` daneben.
   Nur wenn der Nutzer beides abschaltet (Einstellungen `cut_backup` aus, `cut_trash` aus), überschreibt das Ergebnis das
   Original per `os.replace` und es ist endgültig weg. Standard bleibt der Papierkorb.
-- **Alles, was Nutzer sehen, ist Deutsch**: UI-Texte, Fehlermeldungen (`AppError`), Log-Meldungen, README.
-  Typografische Anführungszeichen „…“, Gedankenstrich –, `Strg` statt `Ctrl`. Auch Docstrings und Kommentare auf Deutsch.
+- **Keine Texte im Code**: Alles, was Nutzer in der Oberfläche sehen (auch Fehlermeldungen), steht als Schlüssel in
+  `videotagger/locales/*.json`. Deutsch (`de.json`) ist die Quellsprache; neue oder geänderte Texte im selben PR auch in `en`, `fr`
+  und `es` ergänzen (siehe „Übersetzungen“). Im Deutschen typografische Anführungszeichen „…“, Gedankenstrich –, `Strg` statt `Ctrl`.
+- Log-Meldungen, README, Docstrings und Kommentare sind Deutsch.
 - Commit-Nachrichten und PR-Titel auf Deutsch, kurz, aus Nutzersicht
   (z. B. „Player: Tag-Knöpfe alphabetisch sortieren“). Branch-Namen kurz und deutsch (`mehrfach-taggen`).
 - Neue Funktionen im `README.md` (Abschnitt „Bedienung“) beschreiben und in `CHANGELOG.md` eintragen (siehe unten).
@@ -42,6 +44,7 @@ Kein Build-Schritt fürs Frontend, kein Linter konfiguriert. Python ≥ 3.11.
 | `sqlconsole.py`, `playlist.py` | SQL-Konsole (nur SELECT), Export M3U/CSV |
 | `csvimport.py` | Import bearbeiteter CSV-Exporte (Vorschau, Zuordnung, Tags und Bewertung) |
 | `folders.py`, `paths.py`, `trash.py` | Stammverzeichnisse, plattformabhängige Pfade, Papierkorb |
+| `i18n.py`, `locales/*.json` | Übersetzungen: Sprachdateien, Sprache der Anfrage, Rückfall auf Deutsch, Prüfung |
 | `cutting.py` | Schnitteditor: Bereiche ohne Neukodierung entfernen, Datei ersetzen |
 | `videotagger/static/` | Je Seite eine HTML-Datei + `js/<seite>.js`; gemeinsame Helfer in `js/common.js`, Stil in `css/app.css` |
 
@@ -55,7 +58,14 @@ Kommentare wie „(Spezifikation 7.3)“ verweisen auf `Projektspezifikation.pdf
   fremdes Programm den Port, bricht der Start mit Hinweis ab. Dieses Verhalten nicht entfernen; Tests in `tests/test_shutdown.py`.
 - **Kein Cache für das Frontend**: statische Dateien (HTML, CSS, JS) gehen mit `Cache-Control: no-cache` raus, damit nach
   einem Update nie alter Stand im Browser hängt. Kein langes Caching und kein Service Worker einführen.
-- **Fehler**: fachliche Fehler als `raise AppError(status, "deutsche Meldung")`; das Frontend zeigt `error` direkt an.
+- **Fehler**: fachliche Fehler als `raise AppError(status, "errors.schluessel", {"platzhalter": wert})`; die Antwort enthält die
+  übersetzte Meldung in `error` (zeigt das Frontend direkt an) und den Schlüssel in `code`.
+- **Übersetzungen**: Im Browser übersetzt i18next (`static/vendor/`, unverändert beigelegt). `t()` für reinen Text, `te()` für Text in
+  HTML-Vorlagen und Attributen, `tHtml()` nur für Schlüssel mit `_html`. In HTML-Seiten `data-i18n`, `data-i18n-html`, `data-i18n-attr`.
+  Mehrzahl über `count` und `_one`/`_other` (Französisch, Spanisch zusätzlich `_many`), Zahlen mit `{{count, number}}`, Sortierung und
+  Datum mit `LOCALE`. Auf dem Server `i18n.t()`, dort nur einfache Platzhalter. Variablen im Frontend nicht `t` nennen, wenn
+  darin übersetzt wird. Sprachdateien prüfen: `python -m videotagger.i18n`; Tests in `tests/test_i18n.py`.
+  Spaltennamen im CSV-Export und `UND`/`ODER`/`NICHT` der Suche sind Datenformat, nicht übersetzen.
 - **Datenbank**: Verbindung pro Anfrage über `conn=Conn`, Parameter immer mit `?`, nie per f-String.
   Schemaänderungen nur als **neuer Eintrag am Ende von `MIGRATIONS`** in `database.py`, bestehende nie ändern
   (Nutzer haben echte Datenbanken). Neue Einstellungen in `DEFAULT_SETTINGS`.

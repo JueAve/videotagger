@@ -14,6 +14,7 @@ from datetime import datetime
 from typing import Iterable
 from urllib.parse import quote
 
+from . import i18n
 from .search import FROM, RATING_RE, SearchParams, SearchSyntaxError, build_where, order_by, tokenize
 from .tagging import video_tags_for
 
@@ -136,19 +137,22 @@ def to_csv(rows: list[dict]) -> bytes:
 
 
 MAX_NAME_LEN = 120
-_RATING_OPS = [(">=", "groesser_gleich_"), ("<=", "kleiner_gleich_"), (">", "groesser_"), ("<", "kleiner_")]
+_RATING_OPS = [(">=", "gte"), ("<=", "lte"), (">", "gt"), ("<", "lt")]
 _UMLAUTE = str.maketrans({"ä": "ae", "ö": "oe", "ü": "ue", "Ä": "Ae", "Ö": "Oe", "Ü": "Ue", "ß": "ss"})
 
 
 def _rating_words(spec: str) -> str:
-    """bewertung:>3 → „Bewertung_groesser_3“, bewertung:3-5 → „Bewertung_3_bis_5“."""
+    """bewertung:>3 → „Bewertung_groesser_3“, bewertung:3-5 → „Bewertung_3_bis_5“ (je nach Sprache)."""
     spec = spec.strip().replace(" ", "")
-    for op, word in _RATING_OPS:
+    for op, name in _RATING_OPS:
         if spec.startswith(op):
-            return "Bewertung_" + word + spec[len(op):]
+            return i18n.t(f"export.rating_{name}", value=spec[len(op):])
     if spec.endswith("+"):
-        return "Bewertung_groesser_gleich_" + spec[:-1]
-    return "Bewertung_" + spec.replace("-", "_bis_")
+        return i18n.t("export.rating_gte", value=spec[:-1])
+    low, dash, high = spec.partition("-")
+    if dash:
+        return i18n.t("export.rating_range", low=low, high=high)
+    return i18n.t("export.rating", value=spec)
 
 
 def name_from_query(q: str) -> str:

@@ -30,22 +30,22 @@ def list_folders(conn: sqlite3.Connection) -> list[dict]:
 
 def check_new_path(conn: sqlite3.Connection, path: str, ignore_id: int | None = None) -> str:
     if not path or not path.strip():
-        raise AppError(400, "Bitte einen Ordnerpfad angeben.")
+        raise AppError(400, "errors.folder_path_required")
     expanded = os.path.expanduser(path.strip())
     if not os.path.isabs(expanded):
-        raise AppError(400, "Bitte einen absoluten Pfad angeben.")
+        raise AppError(400, "errors.folder_path_absolute")
     if not os.path.isdir(expanded):
-        raise AppError(400, f"Der Ordner existiert nicht oder ist nicht erreichbar: {path}")
+        raise AppError(400, "errors.folder_unreachable", {"path": path})
     canonical = canonical_folder(expanded)
     for row in conn.execute("SELECT id, path FROM folders"):
         if row["id"] == ignore_id:
             continue
         if normkey(row["path"]) == normkey(canonical):
-            raise AppError(409, f"Der Ordner ist bereits eingetragen: {row['path']}")
+            raise AppError(409, "errors.folder_exists", {"path": row['path']})
         if is_within(canonical, row["path"]):
-            raise AppError(409, f"Der Ordner liegt innerhalb des Stammverzeichnisses {row['path']}.")
+            raise AppError(409, "errors.folder_inside", {"path": row['path']})
         if is_within(row["path"], canonical):
-            raise AppError(409, f"Das Stammverzeichnis {row['path']} liegt innerhalb dieses Ordners.")
+            raise AppError(409, "errors.folder_contains", {"path": row['path']})
     return canonical
 
 
@@ -61,7 +61,7 @@ def add_folder(conn: sqlite3.Connection, path: str) -> dict:
 def _get_folder(conn: sqlite3.Connection, folder_id: int) -> sqlite3.Row:
     row = conn.execute("SELECT * FROM folders WHERE id = ?", (folder_id,)).fetchone()
     if row is None:
-        raise AppError(404, "Ordner nicht gefunden.")
+        raise AppError(404, "errors.folder_not_found")
     return row
 
 
@@ -92,7 +92,7 @@ def relocate_folder(conn: sqlite3.Connection, folder_id: int, new_path: str) -> 
         conn.commit()
     except sqlite3.IntegrityError as exc:
         conn.rollback()
-        raise AppError(409, f"Umzug nicht möglich, Pfadkonflikt: {exc}") from exc
+        raise AppError(409, "errors.folder_move_conflict", {"detail": exc}) from exc
     return {"id": folder_id, "path": new_root, "videos_updated": updated}
 
 
@@ -133,7 +133,7 @@ def remove_missing(conn: sqlite3.Connection, video_id: int | None = None) -> int
     else:
         cur = conn.execute("DELETE FROM videos WHERE id = ? AND status = 'missing'", (video_id,))
         if cur.rowcount == 0:
-            raise AppError(404, "Kein fehlendes Video mit dieser ID.")
+            raise AppError(404, "errors.missing_not_found")
     conn.commit()
     return cur.rowcount
 
@@ -165,7 +165,7 @@ def resolve_review(conn: sqlite3.Connection, video_id: int, missing_id: int) -> 
     new = conn.execute("SELECT * FROM videos WHERE id = ? AND status != 'missing'", (video_id,)).fetchone()
     old = conn.execute("SELECT * FROM videos WHERE id = ? AND status = 'missing'", (missing_id,)).fetchone()
     if new is None or old is None or new["fingerprint"] != old["fingerprint"]:
-        raise AppError(404, "Diese Zuordnung ist nicht mehr gültig.")
+        raise AppError(404, "errors.review_outdated")
     now = db.now_iso()
     conn.execute(
         "INSERT OR IGNORE INTO video_tags(video_id, tag_id, added_at) "
