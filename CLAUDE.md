@@ -20,7 +20,7 @@ unter Linux und Windows. Läuft nur auf `127.0.0.1:8421`. Bedienung und Funktion
 - Commit-Nachrichten und PR-Titel auf Deutsch, kurz, aus Nutzersicht
   (z. B. „Player: Tag-Knöpfe alphabetisch sortieren“). Branch-Namen kurz und deutsch (`mehrfach-taggen`).
 - Neue Funktionen in `README.de.md` (Abschnitt „Bedienung“) und `README.md` („Usage“) beschreiben und in `CHANGELOG.md` eintragen (siehe unten).
-- VideoTagger steht unter der MIT-Lizenz (`LICENSE`). Keine neuen Abhängigkeiten ohne Rückfrage, auch wegen ihrer Lizenz. Sie müssen auch in die Pakete (AppImage, Windows-ZIP) passen.
+- VideoTagger steht unter CC0 1.0 (`LICENSE`): gemeinfrei, kein Copyright-Vermerk. Einschränkungen nur durch Drittanbieter (FFmpeg usw.), deren Lizenztexte bleiben. Keine neuen Abhängigkeiten ohne Rückfrage, auch wegen ihrer Lizenz. Sie müssen auch in die Pakete (AppImage, Windows-ZIP) passen.
 
 ## Befehle
 

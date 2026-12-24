@@ -23,7 +23,7 @@ README.md (Englisch) und README.de.md (Deutsch) beschreiben die Bedienung.
 
 Lizenz
 ------
-VideoTagger steht unter der MIT-Lizenz (LICENSE.txt). FFmpeg ist ein eigenes
+VideoTagger ist gemeinfrei (CC0 1.0, LICENSE.txt). FFmpeg ist ein eigenes
 Programm unter der GPL. Lizenztexte und Herkunft aller mitgelieferten Teile:
 Ordner "Lizenzen".
 

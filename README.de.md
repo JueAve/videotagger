@@ -236,8 +236,9 @@ Phasen 1 bis 3 laut Spezifikation v1.1: Grundanwendung, Suchsystem, Export und K
 
 ## Lizenz
 
-VideoTagger steht unter der [MIT-Lizenz](LICENSE), Copyright (c) 2026 JueAve.
+VideoTagger ist für alle frei und mit [CC0 1.0](LICENSE) in die Gemeinfreiheit entlassen. Jeder darf es für jeden Zweck nutzen, ändern, weitergeben und verkaufen, ohne zu
+fragen und ohne den Autor zu nennen. Es gibt keine Gewährleistung. Wer einen Pull Request öffnet, stellt seinen Beitrag ebenfalls unter CC0 1.0.
 
-Beigelegt ist [i18next](https://www.i18next.com) (MIT, [Lizenztext](videotagger/static/vendor/i18next.LICENSE.txt)). AppImage und Windows-ZIP
+Einschränkungen kommen nur von Drittanbietern, deren Software ihre eigenen Lizenzen behält. Beigelegt ist [i18next](https://www.i18next.com) (MIT, [Lizenztext](videotagger/static/vendor/i18next.LICENSE.txt)). AppImage und Windows-ZIP
 enthalten außerdem Python, die Python-Pakete und FFmpeg. FFmpeg ist ein eigenes Programm unter der GPL, VideoTagger ruft es nur auf. Lizenztexte und
 Herkunft liegen im Windows-ZIP im Ordner `Lizenzen`, im AppImage unter `usr/share/licenses` (sichtbar nach `--appimage-extract`).

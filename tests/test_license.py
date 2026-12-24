@@ -9,12 +9,16 @@ def read(name):
     return (ROOT / name).read_text(encoding="utf-8")
 
 
-def test_mit_license_is_declared_everywhere():
-    owner = re.search(r"Copyright \(c\) .+", read("LICENSE")).group()
-    assert read("LICENSE").startswith("MIT License")
-    assert 'license = "MIT"' in read("pyproject.toml")
-    for name in ("README.md", "README.de.md", "videotagger/static/js/settings.js"):
-        assert owner in read(name), name
+def test_cc0_is_declared_everywhere():
+    assert "CC0 1.0 Universal" in read("LICENSE")
+    assert 'license = "CC0-1.0"' in read("pyproject.toml")
+    for name in ("README.md", "README.de.md", "packaging/windows/LIESMICH.txt", "videotagger/static/js/settings.js"):
+        assert "CC0 1.0" in read(name), name
+
+
+def test_no_copyright_notice_of_our_own():
+    for name in ("LICENSE", "README.md", "README.de.md", "videotagger/static/js/settings.js"):
+        assert "Copyright (c)" not in read(name), name
 
 
 def test_readme_links_point_to_existing_files_and_headings():

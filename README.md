@@ -259,8 +259,9 @@ using WSL. The results are in `dist/`. Python for the AppImage and FFmpeg come f
 
 ## License
 
-VideoTagger is released under the [MIT License](LICENSE), Copyright (c) 2026 JueAve.
+VideoTagger is free for everyone and dedicated to the public domain under [CC0 1.0](LICENSE). You may use, change, share and sell it for any purpose, without asking and without
+naming the author. There is no warranty. By opening a pull request, you agree to release your contribution under CC0 1.0 as well.
 
-It includes [i18next](https://www.i18next.com) (MIT, [license text](videotagger/static/vendor/i18next.LICENSE.txt)). The AppImage and the Windows ZIP also contain Python, the
+The only restrictions come from third-party software, which keeps its own licenses. VideoTagger includes [i18next](https://www.i18next.com) (MIT, [license text](videotagger/static/vendor/i18next.LICENSE.txt)). The AppImage and the Windows ZIP also contain Python, the
 Python packages and FFmpeg. FFmpeg is a separate program under the GPL that VideoTagger only starts. The license texts and origins are in the `Lizenzen` folder of the Windows ZIP
 and under `usr/share/licenses` in the AppImage (visible after `--appimage-extract`).
