@@ -10,6 +10,11 @@ AppImage und Windows-ZIP und `pyproject.toml` lesen sie von dort.
 
 Jeder Pull Request setzt seine eigene Version (`<Datum>_<Nummer des PRs>`) und trägt hier einen Abschnitt dafür ein.
 
+## 2026-12-24_47
+
+### Geändert
+- Einstellungen: „CSV importieren…“ steht jetzt neben „Ordner hinzufügen“ und nimmt die Videos der CSV wie einen hinzugefügten Ordner auf; für CSV-Dateien von einem anderen Rechner (z. B. von Linux nach Windows) lässt sich angeben, in welchem Ordner die Videos hier liegen.
+
 ## 2026-12-24_46
 
 ### Hinzugefügt

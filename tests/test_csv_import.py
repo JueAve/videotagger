@@ -178,10 +178,6 @@ def test_roundtrip_into_new_database(client, library_dir, tmp_path):
     data = edit(exported, {"film.mp4": {"tags": "Neu", "bewertung": "3", "importdatum": "01.02.2020"}})
     new_cfg = Config(port=8000, database=tmp_path / "neu" / "videos.db", log_file=None)
     with TestClient(create_app(new_cfg), base_url=BASE, headers=HEADERS) as fresh:
-        nothing = post(fresh, data, create=False).json()
-        assert nothing["created"] == 0 and nothing["problem_count"] == nothing["rows"]
-        assert fresh.get("/api/folders").json() == []
-
         r = post(fresh, data).json()
         assert r["new_folders"] == [str(library_dir)] and r["created"] == r["rows"] == 5
         run_scan(fresh)
@@ -193,6 +189,49 @@ def test_roundtrip_into_new_database(client, library_dir, tmp_path):
         assert film["imported_at"][:10] in ("2020-01-31", "2020-02-01")
         assert [t["name"] for t in found["serie.mkv"]["tags"]] == ["Berlin, 2024"]
         assert fresh.get("/api/missing").json()["total"] == 0
+
+
+@pytest.mark.parametrize("path, folder, expected", [
+    ("/mnt/v/a/b.mp4", "/mnt/v", ["a", "b.mp4"]),
+    ("/mnt/v/a\\b.mp4", "/mnt/v/", ["a\\b.mp4"]),
+    ("/b.mp4", "/", ["b.mp4"]),
+    (r"D:\Videos\a\b.mp4", "d:\\videos", ["a", "b.mp4"]),
+    (r"D:\b.mp4", "D:\\", ["b.mp4"]),
+    (r"\\nas\serien\b.mp4", r"\\nas\serien", ["b.mp4"]),
+    ("/mnt/v2/b.mp4", "/mnt/v", None),
+    ("/mnt/v/../b.mp4", "/mnt/v", None),
+])
+def test_relative_parts(path, folder, expected):
+    assert csvimport._relative_parts(path, folder) == expected
+
+
+@needs_ffmpeg
+@pytest.mark.parametrize("root, sep", [("/mnt/linux", "/"), ("D:\\Videos", "\\")])
+def test_import_from_other_computer(client, library_dir, root, sep):
+    """CSV mit fremden Pfaden: der Ordner auf diesem Rechner wird angegeben und wie ein neuer Ordner aufgenommen."""
+    lines = [f"{root}{sep}{name.replace('/', sep)};{root};{tags};{rating}" for name, tags, rating in
+             [("a/film.mp4", "Urlaub, Neu", 5), ("b/hevc.mkv", "", ""), ("b/weg.mp4", "x", 1)]]
+    data = make(*lines, header="pfad;ordner;tags;bewertung")
+
+    before = post(client, data, "/api/import/csv/preview").json()
+    assert before["created"] == 0 and before["problem_count"] == 3
+    assert before["folders"][0]["target"] == "" and "gibt es hier nicht" in before["folders"][0]["error"]
+    for wrong, message in (("relativ", "absoluten"), (str(library_dir / "gibtsnicht"), "nicht erreichbar")):
+        r = post(client, data, "/api/import/csv/preview", folders={root: wrong}).json()
+        assert message in r["folders"][0]["error"] and r["created"] == 0
+
+    r = post(client, data, folders={root: str(library_dir)}).json()
+    assert r["created"] == 2 and r["new_folders"] == [str(library_dir)] and r["new_tags"] == ["Neu", "Urlaub"]
+    assert (r["folders"][0]["found"], r["folders"][0]["videos"]) == (2, 3)
+    assert "Datei nicht vorhanden" in r["problems"][0]["message"]
+    run_scan(client)
+    found = videos(client)
+    assert set(found) == {"film.mp4", "serie.mkv", "hevc.mkv", "kaputt.mkv"}  # wie „Ordner hinzufügen“
+    assert [t["name"] for t in found["film.mp4"]["tags"]] == ["Neu", "Urlaub"] and found["film.mp4"]["rating"] == 5
+    assert found["film.mp4"]["path"] == str(library_dir / "a" / "film.mp4")
+    # erneuter Import legt nichts doppelt an
+    again = post(client, data, folders={root: str(library_dir)}).json()
+    assert (again["created"], again["changed"], again["unchanged"]) == (0, 0, 2)
 
 
 def test_api_errors(client, monkeypatch):

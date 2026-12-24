@@ -495,5 +495,8 @@ main:has(+ .bulk-bar:not(.hidden)), body:has(.bulk-bar:not(.hidden)) main { padd
 /* CSV-Import: Vorschau der Tag-Änderungen */
 #csv-import { scroll-margin-top: 84px; } /* Überschrift nicht hinter der Menüleiste */
 .csv-add, .csv-remove { display: inline-block; margin: 1px 6px 1px 0; }
+.subpanel { margin-top: 16px; padding: 16px 18px; border: 1px solid var(--line); border-radius: var(--radius-sm); }
+.subpanel h3 { margin: 0 0 8px; font-size: 15px; }
+.csv-error { color: var(--danger); margin-top: 4px; }
 .csv-add { color: var(--ok); }
 .csv-remove { color: var(--danger); text-decoration: line-through; }

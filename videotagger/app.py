@@ -154,8 +154,8 @@ class CsvImportIn(BaseModel):
     content: str
     # „replace“: Tags und Bewertung wie in der CSV, „add“: nur ergänzen
     mode: str = "replace"
-    # Videos aufnehmen, die noch nicht in der Datenbank stehen
-    create: bool = True
+    # Ordner der CSV → Ordner auf diesem Rechner (CSV von einem anderen Rechner)
+    folders: dict[str, str] = Field(default_factory=dict)
 
 
 def create_app(cfg: Config) -> FastAPI:
@@ -517,13 +517,13 @@ def create_app(cfg: Config) -> FastAPI:
     # ----- CSV-Import -----------------------------------------------------------
     @app.post("/api/import/csv/preview")
     def preview_csv_import(body: CsvImportIn, conn=Conn):
-        return csvimport.preview(conn, csvimport.decode_upload(body.content), body.mode, body.create)
+        return csvimport.preview(conn, csvimport.decode_upload(body.content), body.mode, body.folders)
 
     @app.post("/api/import/csv")
     def post_csv_import(body: CsvImportIn, conn=Conn):
         if scanner.running:
             raise AppError(409, "Während eines Scans kann keine CSV-Datei importiert werden.")
-        result = csvimport.apply(conn, csvimport.decode_upload(body.content), body.mode, body.create)
+        result = csvimport.apply(conn, csvimport.decode_upload(body.content), body.mode, body.folders)
         log.info("CSV-Import: %d geändert, %d neu, %d Zeilen übersprungen",
                  result["changed"], result["created"], result["problem_count"])
         return result

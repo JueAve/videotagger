@@ -1,15 +1,16 @@
-// CSV-Import in den Einstellungen: Datei wählen, Vorschau zeigen, übernehmen
+// CSV-Import unter Einstellungen → Videoordner: Datei wählen, Ordner zuordnen, Vorschau, übernehmen
 "use strict";
 
 const CsvImport = {
   content: null, // Dateiinhalt Base64-kodiert
+  folders: {},   // Ordner der CSV → Ordner auf diesem Rechner
   request: 0,    // nur die Antwort der letzten Anfrage anzeigen
 
   options() {
     return {
       content: this.content,
       mode: $("input[name=csv-mode]:checked").value,
-      create: $("#csv-create").checked,
+      folders: this.folders,
     };
   },
 
@@ -34,6 +35,7 @@ const CsvImport = {
   reset() {
     this.request++;
     this.content = null;
+    this.folders = {};
     $("#csv-name").textContent = "Keine Datei gewählt";
     $("#csv-preview").classList.add("hidden");
     $("#csv-preview").innerHTML = "";
@@ -71,7 +73,7 @@ const CsvImport = {
       p.ratings_set ? `${this.count(p.ratings_set, "Bewertung", "Bewertungen")} gesetzt` : "",
       p.ratings_removed ? `${this.count(p.ratings_removed, "Bewertung", "Bewertungen")} entfernt` : "",
     ].filter(Boolean).join(" · ");
-    let html = `<p style="margin:0"><strong>${facts}</strong></p>`;
+    let html = this.folderTable(p) + `<p style="margin:0"><strong>${facts}</strong></p>`;
     if (details) html += `<p class="muted small" style="margin:4px 0 0">${details}</p>`;
     if (!p.unicode) {
       html += `<div class="notice small" style="margin:12px 0 0">Die Datei ist nicht als UTF-8 gespeichert. Sonderzeichen können
@@ -95,6 +97,19 @@ const CsvImport = {
     return html;
   },
 
+  folderTable(p) {
+    if (!p.folders.length) return "";
+    return `<table style="margin-bottom:16px">
+      <thead><tr><th>Ordner in der CSV</th><th>Ordner auf diesem Rechner</th><th style="text-align:right">Gefunden</th></tr></thead><tbody>
+      ${p.folders.map(f => `<tr>
+        <td class="path small">${esc(f.csv)}</td>
+        <td><input type="text" style="width:100%" data-csv="${esc(f.csv)}" value="${esc(f.target)}"
+          placeholder="z. B. D:\\Videos oder /mnt/videos" aria-label="Ordner auf diesem Rechner für ${esc(f.csv)}">
+          ${f.error ? `<div class="small csv-error">${esc(f.error)}</div>` : ""}</td>
+        <td class="num" style="white-space:nowrap">${fmtNumber(f.found)} von ${fmtNumber(f.videos)}</td></tr>`).join("")}
+      </tbody></table>`;
+  },
+
   problems(p) {
     const more = p.problem_count - p.problems.length;
     return `<details style="margin-top:12px" open><summary class="small">Übersprungene Zeilen (${fmtNumber(p.problem_count)})</summary>
@@ -102,8 +117,8 @@ const CsvImport = {
       <thead><tr><th>Zeile</th><th>Video</th><th>Grund</th></tr></thead><tbody>
       ${p.problems.map(r => `<tr><td class="num">${r.line}</td><td class="path small">${esc(r.name)}</td><td class="small">${esc(r.message)}</td></tr>`).join("")}
       </tbody></table></div>${more > 0 ? `<p class="muted small">und ${fmtNumber(more)} weitere</p>` : ""}
-      ${p.not_found ? `<p class="muted small" style="margin:8px 0 0">Nicht gefundene Videos: Ordner oben eintragen, Scan starten und die
-      CSV danach erneut wählen. Dann werden sie auch über Dateiname und Größe erkannt.</p>` : ""}</details>`;
+      ${p.not_found ? `<p class="muted small" style="margin:8px 0 0">Nicht gefundene Videos: Oben bei „Ordner auf diesem Rechner“
+      angeben, wo die Dateien liegen.</p>` : ""}</details>`;
   },
 
   changes(p, work) {
@@ -139,13 +154,24 @@ const CsvImport = {
   },
 };
 
+function openCsvImport(open) {
+  $("#csv-import").classList.toggle("hidden", !open);
+  $("#csv-open").setAttribute("aria-expanded", String(open));
+}
+$("#csv-open").addEventListener("click", () => openCsvImport($("#csv-import").classList.contains("hidden")));
+if (location.hash === "#csv-import") openCsvImport(true); // Link von der Suchseite
+$("#csv-preview").addEventListener("change", e => {
+  if (!e.target.dataset.csv) return;
+  CsvImport.folders[e.target.dataset.csv] = e.target.value;
+  CsvImport.preview().catch(showError);
+});
 $("#csv-choose").addEventListener("click", () => $("#csv-file").click());
 $("#csv-file").addEventListener("change", e => {
   const file = e.target.files[0];
   e.target.value = ""; // dieselbe Datei nach dem Bearbeiten erneut wählbar
   if (file) CsvImport.choose(file).catch(showError);
 });
-for (const el of document.querySelectorAll("input[name=csv-mode], #csv-create")) {
+for (const el of document.querySelectorAll("input[name=csv-mode]")) {
   el.addEventListener("change", () => CsvImport.preview().catch(showError));
 }
 $("#csv-preview").addEventListener("click", e => {
