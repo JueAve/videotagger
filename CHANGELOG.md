@@ -10,6 +10,11 @@ AppImage und Windows-ZIP und `pyproject.toml` lesen sie von dort.
 
 Jeder Pull Request setzt seine eigene Version (`<Datum>_<Nummer des PRs>`) und trägt hier einen Abschnitt dafür ein.
 
+## 2026-12-24_51
+
+### Geändert
+- Anleitung: Beide READMEs nennen jetzt SQLite und alle andere Drittsoftware mit ihrer Lizenz.
+
 ## 2026-12-24_50
 
 ### Geändert

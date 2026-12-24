@@ -27,3 +27,13 @@ def test_readme_links_point_to_existing_files_and_headings():
         anchors = {re.sub(r"[^\w\- ]", "", h.lower()).replace(" ", "-") for h in re.findall(r"^#+ (.+)$", text, re.M)}
         for link in re.findall(r"\]\((?!https?:)([^)]+)\)", text):
             assert link[1:] in anchors if link.startswith("#") else (ROOT / link).exists(), f"{name}: {link}"
+
+
+def test_third_party_software_is_named_in_both_readmes():
+    names = re.findall(r"^([A-Za-z0-9_-]+)", read("requirements.txt"), re.M)
+    names += [p.name.split(".")[0] for p in (ROOT / "videotagger/static/vendor").glob("*.js")]
+    names += ["Python", "SQLite", "FFmpeg"]
+    for readme, heading in (("README.md", "### Third-party software"), ("README.de.md", "### Drittsoftware")):
+        section = read(readme).split(heading, 1)[1].lower()
+        for name in names:
+            assert f"[{name.lower()}]" in section, f"{readme}: {name}"

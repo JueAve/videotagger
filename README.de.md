@@ -239,6 +239,71 @@ Phasen 1 bis 3 laut Spezifikation v1.1: Grundanwendung, Suchsystem, Export und K
 VideoTagger ist für alle frei und mit [CC0 1.0](LICENSE) in die Gemeinfreiheit entlassen. Jeder darf es für jeden Zweck nutzen, ändern, weitergeben und verkaufen, ohne zu
 fragen und ohne den Autor zu nennen. Es gibt keine Gewährleistung. Wer einen Pull Request öffnet, stellt seinen Beitrag ebenfalls unter CC0 1.0.
 
-Einschränkungen kommen nur von Drittanbietern, deren Software ihre eigenen Lizenzen behält. Beigelegt ist [i18next](https://www.i18next.com) (MIT, [Lizenztext](videotagger/static/vendor/i18next.LICENSE.txt)). AppImage und Windows-ZIP
-enthalten außerdem Python, die Python-Pakete und FFmpeg. FFmpeg ist ein eigenes Programm unter der GPL, VideoTagger ruft es nur auf. Lizenztexte und
-Herkunft liegen im Windows-ZIP im Ordner `Lizenzen`, im AppImage unter `usr/share/licenses` (sichtbar nach `--appimage-extract`).
+### Drittsoftware
+
+Einschränkungen kommen nur von Drittanbietern, deren Software ihre eigenen Lizenzen behält. VideoTagger verwendet:
+
+| Software | Lizenz | Wofür |
+|---|---|---|
+| [Python](https://www.python.org) | PSF License 2.0 | Laufzeitumgebung |
+| [SQLite](https://www.sqlite.org) | Gemeinfrei | Datenbank |
+| [FFmpeg](https://ffmpeg.org) (GPL-Variante) | GPL 2.0 oder neuer | Videos einlesen, abspielen und schneiden |
+| [x264](https://www.videolan.org/developers/x264.html), [x265](https://www.x265.org) | GPL 2.0 oder neuer | Video-Encoder, die FFmpeg nutzt |
+| [FastAPI](https://fastapi.tiangolo.com) | MIT | Web-Framework |
+| [Uvicorn](https://uvicorn.dev) | BSD-3-Clause | Webserver |
+| [platformdirs](https://github.com/tox-dev/platformdirs) | MIT | Ordner für Einstellungen und Daten |
+| [Send2Trash](https://github.com/arsenetar/send2trash) | BSD-3-Clause | Dateien in den Papierkorb verschieben |
+| [i18next](https://www.i18next.com) | MIT ([Text](videotagger/static/vendor/i18next.LICENSE.txt)) | Übersetzungen im Browser |
+| [AppImage-Laufzeit](https://github.com/AppImage/type2-runtime) | MIT | Startet das AppImage |
+
+FFmpeg ist ein eigenes Programm, VideoTagger ruft es nur auf. Wer das AppImage oder das Windows-ZIP weitergibt, muss die Bedingungen der enthaltenen Software einhalten, vor allem die GPL für FFmpeg.
+
+**Weitere Python-Pakete**, die von den genannten benötigt werden oder zu Python gehören: Starlette, h11, click, idna (BSD-3-Clause); Pydantic, pydantic-core, AnyIO, annotated-doc, annotated-types, typing-inspection, pip, setuptools, wheel (MIT); typing-extensions (PSF 2.0); opentelemetry-api (Apache 2.0); packaging (Apache 2.0 oder BSD-2-Clause).
+
+**Nur für Entwicklung und Paketbau**, nicht in den Downloads enthalten: pytest, pefile, appimagetool (MIT); HTTPX, micromamba (BSD-3-Clause). Python für das AppImage, FFmpeg und deren Bibliotheken
+sind Pakete von [conda-forge](https://conda-forge.org).
+
+<details>
+<summary><b>Bibliotheken, die mit FFmpeg und Python im AppImage und im Windows-ZIP liegen</b></summary>
+
+Das Windows-ZIP enthält nur einen Teil davon. Die Liste kann sich mit jedem Paketbau leicht ändern; genaue Versionen und Herkunft stehen in `PACKAGES.txt` im jeweiligen Download.
+
+| Lizenz | Bibliotheken |
+|---|---|
+| 0BSD | XZ Utils (liblzma) |
+| AFL-2.1 OR GPL-2.0-or-later | D-Bus |
+| Apache-2.0 | Abseil, LERC, oneTBB, OpenCL Headers, OpenSSL, OpenVINO, Shaderc, SPIRV-Tools, Vulkan Loader |
+| Apache-2.0 OR BSD-3-Clause | Highway |
+| Apache-2.0 WITH LLVM-exception | Thread Composability Manager |
+| BSD-2-Clause | AOM, dav1d, mpdecimal, ocl-icd, OpenH264, SVT-AV1 |
+| BSD-3-Clause | DejaVu Sans Mono, FLAC, glslang, hwloc, libcap, libjxl, libuuid, libvpx, Ogg, Opus, PCRE2, Protocol Buffers, Snappy, Vorbis, WebP, Zstandard |
+| bzip2 license | bzip2 |
+| GPL-2.0-only OR FTL | FreeType |
+| GPL-2.0-or-later | x264, x265 |
+| GPL-2.0-or-later OR LGPL-3.0-or-later | GMP |
+| GPL-3.0-only | GNU Binutils (ld), Readline |
+| GPL-3.0-only WITH GCC-exception-3.1 | GCC runtime libraries |
+| HPND | LibTIFF |
+| IJG AND BSD-3-Clause AND Zlib | libjpeg-turbo |
+| ISC | libass, Mozilla CA certificates |
+| LGPL-2.0-only | LAME |
+| LGPL-2.0-or-later | Graphite2 |
+| LGPL-2.1-only | libiconv, libnsl, mpg123 |
+| LGPL-2.1-only OR MPL-1.1 | cairo |
+| LGPL-2.1-or-later | ALSA, FriBidi, GdkPixbuf, gettext (libintl), GLib, libplacebo, librsvg, libsndfile, libusb, libxcrypt, Pango, PulseAudio client, systemd (libsystemd, libudev) |
+| libpng license | libpng |
+| Microsoft-Lizenzbedingungen | Microsoft UCRT, Microsoft Visual C++ runtime |
+| MIT | Brotli, Expat, fontconfig, HarfBuzz, ICU, Intel GmmLib, Intel Media Driver, Intel VPL, libdeflate, libdovi, libdrm, libffi, libpciaccess, libunwind, liburing, libva, libxml2, Little CMS, oneAPI Level Zero, Pixman, pugixml, Wayland, X.Org client libraries, XCB, XKeyboardConfig |
+| MIT AND MIT-open-group AND HPND AND HPND-sell-variant AND ISC | libxkbcommon |
+| MIT-style (GLVND) | GLVND |
+| OFL-1.1 | Inconsolata, Source Code Pro |
+| Gemeinfrei | IANA tz database |
+| Tcl/Tk license | Tcl/Tk |
+| Ubuntu-font-1.0 | Ubuntu Font |
+| X11 AND BSD-3-Clause | ncurses |
+| Zlib | SDL, zlib |
+
+</details>
+
+Die Lizenztexte liegen im Windows-ZIP im Ordner `Lizenzen`, im AppImage unter `usr/share/licenses` (sichtbar nach `--appimage-extract`). Die der Python-Pakete stehen
+in den Ordnern `*.dist-info` unter `site-packages`.
