@@ -36,14 +36,23 @@ def find_by_name(conn: sqlite3.Connection, name: str) -> sqlite3.Row | None:
 
 
 def list_tags(conn: sqlite3.Connection) -> list[dict]:
+    """Alle Tags mit der Zahl ihrer vorhandenen Videos.
+
+    Gezählt werden alle Zuordnungen je Tag (nur im Index) abzüglich der fehlenden Videos. Jede
+    Zuordnung einzeln in videos nachzuschlagen, dauert bei 200.000 Videos etwa eine Sekunde.
+    CROSS JOIN legt in SQLite die Reihenfolge fest: erst die wenigen fehlenden Videos, dann ihre Tags.
+    """
     rows = conn.execute(
         """
         SELECT t.id, t.name, t.description, t.created_at,
-               COUNT(v.id) AS videos
+               (SELECT COUNT(*) FROM video_tags vt WHERE vt.tag_id = t.id) - COALESCE(m.videos, 0) AS videos
         FROM tags t
-        LEFT JOIN video_tags vt ON vt.tag_id = t.id
-        LEFT JOIN videos v ON v.id = vt.video_id AND v.status != 'missing'
-        GROUP BY t.id ORDER BY t.name COLLATE NOCASE
+        LEFT JOIN (
+            SELECT vt.tag_id, COUNT(*) AS videos
+            FROM videos v CROSS JOIN video_tags vt ON vt.video_id = v.id
+            WHERE v.status = 'missing' GROUP BY vt.tag_id
+        ) m ON m.tag_id = t.id
+        ORDER BY t.name COLLATE NOCASE
         """
     ).fetchall()
     return [dict(r) for r in rows]

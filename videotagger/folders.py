@@ -142,13 +142,15 @@ def remove_missing(conn: sqlite3.Connection, video_id: int | None = None) -> int
 # Zuordnung prüfen (3.4): vorhandene Videos, deren Fingerabdruck zu fehlenden passt
 # ---------------------------------------------------------------------------
 def list_review(conn: sqlite3.Connection) -> list[dict]:
+    # CROSS JOIN legt in SQLite die Reihenfolge fest: erst die wenigen fehlenden Videos, dann über den
+    # Index ihre Gegenstücke. Leere Fingerabdrücke (NULL) schließt der Vergleich mit = aus.
     rows = conn.execute(
         """
         SELECT n.id AS video_id, n.path AS video_path,
                m.id AS missing_id, m.path AS missing_path,
                (SELECT COUNT(*) FROM video_tags vt WHERE vt.video_id = m.id) AS missing_tags
-        FROM videos n JOIN videos m ON m.fingerprint = n.fingerprint AND m.id != n.id
-        WHERE n.status != 'missing' AND m.status = 'missing' AND n.fingerprint IS NOT NULL
+        FROM videos m CROSS JOIN videos n ON n.fingerprint = m.fingerprint AND n.id != m.id
+        WHERE m.status = 'missing' AND n.status != 'missing'
         ORDER BY n.path, m.path
         """
     ).fetchall()
