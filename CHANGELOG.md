@@ -10,6 +10,11 @@ AppImage und Windows-ZIP und `pyproject.toml` lesen sie von dort.
 
 Jeder Pull Request setzt seine eigene Version (`<Datum>_<Nummer des PRs>`) und trägt hier einen Abschnitt dafür ein.
 
+## 2026-12-24_52
+
+### Geändert
+- Anleitung: Beide READMEs erklären jetzt am Anfang, was VideoTagger nicht ist (kein Medienserver, kein Ersatz für Plex, Jellyfin oder Kodi).
+
 ## 2026-12-24_51
 
 ### Geändert
