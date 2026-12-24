@@ -60,6 +60,7 @@ install -m 644 "$HERE/VideoTagger.bat" "$OUT_DIR/VideoTagger.bat"
 install -m 644 "$HERE/LIESMICH.txt" "$OUT_DIR/LIESMICH.txt"
 sed -i 's/$/\r/' "$OUT_DIR/VideoTagger.bat" "$OUT_DIR/LIESMICH.txt"   # Windows-Zeilenenden
 cp "$ROOT/README.md" "$ROOT/README.de.md" "$OUT_DIR/"
+cp -r "$ROOT/docs" "$OUT_DIR/docs"
 cp "$ROOT/LICENSE" "$OUT_DIR/LICENSE.txt"
 cp "$ROOT/CHANGELOG.md" "$OUT_DIR/CHANGELOG.md"
 mkdir -p "$OUT_DIR/Lizenzen"
