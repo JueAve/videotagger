@@ -15,7 +15,7 @@ from fastapi.responses import FileResponse, JSONResponse, Response, StreamingRes
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field
 
-from . import __version__, cutting, database as db, folders, library, playlist, search as searching, sqlconsole, tagging
+from . import __version__, csvimport, cutting, database as db, folders, library, playlist, search as searching, sqlconsole, tagging
 from .config import Config
 from .errors import AppError
 from .paths import long_path
@@ -147,6 +147,15 @@ class SqlIn(BaseModel):
 class SqlExportIn(BaseModel):
     query: str
     format: str = "m3u"
+
+
+class CsvImportIn(BaseModel):
+    # Dateiinhalt Base64-kodiert, weil schreibende Anfragen nur als JSON erlaubt sind
+    content: str
+    # „replace“: Tags und Bewertung wie in der CSV, „add“: nur ergänzen
+    mode: str = "replace"
+    # Videos aufnehmen, die noch nicht in der Datenbank stehen
+    create: bool = True
 
 
 def create_app(cfg: Config) -> FastAPI:
@@ -504,6 +513,20 @@ def create_app(cfg: Config) -> FastAPI:
     def export_sql(body: SqlExportIn, conn=Conn):
         ids = sqlconsole.video_ids(cfg.database, body.query)
         return _download(playlist.rows_for_ids(conn, ids), body.format)
+
+    # ----- CSV-Import -----------------------------------------------------------
+    @app.post("/api/import/csv/preview")
+    def preview_csv_import(body: CsvImportIn, conn=Conn):
+        return csvimport.preview(conn, csvimport.decode_upload(body.content), body.mode, body.create)
+
+    @app.post("/api/import/csv")
+    def post_csv_import(body: CsvImportIn, conn=Conn):
+        if scanner.running:
+            raise AppError(409, "Während eines Scans kann keine CSV-Datei importiert werden.")
+        result = csvimport.apply(conn, csvimport.decode_upload(body.content), body.mode, body.create)
+        log.info("CSV-Import: %d geändert, %d neu, %d Zeilen übersprungen",
+                 result["changed"], result["created"], result["problem_count"])
+        return result
 
     # ----- SQL-Konsole ------------------------------------------------------------
     @app.get("/api/sql/schema")

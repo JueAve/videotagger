@@ -104,6 +104,11 @@ def _text(value: str) -> str:
     return value
 
 
+def _tag(name: str) -> str:
+    """Tags mit Komma in Anführungszeichen, damit sie beim Import ein Tag bleiben."""
+    return f'"{name}"' if "," in name else name
+
+
 def to_csv(rows: list[dict]) -> bytes:
     """UTF-8 mit BOM, Semikolon als Trennzeichen, Dezimalkomma."""
     buf = io.StringIO()
@@ -122,7 +127,7 @@ def to_csv(rows: list[dict]) -> bytes:
             r["container"] or "",
             r["video_codec"] or "",
             r["audio_codec"] or "",
-            _text(", ".join(r["tags"])),
+            _text(", ".join(_tag(t) for t in r["tags"])),
             _date(r["imported_at"]),
             _date(r["mtime"]),
             r["rating"] or "",

@@ -127,6 +127,25 @@ Der Dateiname ergibt sich aus der Suchanfrage, z. B. wird aus `bewertung:>3 AND 
 
 Fehlende Videos werden nie exportiert. In der SQL-Konsole können Ergebnisse mit einer Spalte `id` (aus `videos`) genauso exportiert werden.
 
+### CSV importieren
+
+Unter **Einstellungen → CSV importieren** (auch über „CSV importieren…“ auf der Suchseite) lässt sich eine exportierte CSV-Datei
+nach dem Bearbeiten in Calc oder Excel wieder einlesen. Nach dem Wählen der Datei zeigt eine Vorschau alle Änderungen, neue Tags und
+Zeilen, die übersprungen werden; erst „Importieren“ schreibt in die Datenbank.
+
+- Übernommen werden nur die Spalten `tags` (mit Komma getrennt, Tags mit Komma in Anführungszeichen: `"Berlin, 2024", urlaub`) und
+  `bewertung` (1 bis 5 oder leer). Fehlt eine der beiden Spalten, bleiben diese Angaben unverändert. Die übrigen Spalten dienen nur
+  der Zuordnung; die Spalten `pfad`, `dateiname` und `groesse_mb` deshalb nicht ändern.
+- **Wie in der CSV** ersetzt Tags und Bewertung der enthaltenen Videos, eine leere Zelle entfernt sie also. **Nur ergänzen** fügt Tags
+  hinzu und setzt Bewertungen nur dort, wo noch keine ist.
+- Videos, die nicht in der CSV stehen, bleiben unverändert. Videodateien werden nie umbenannt, verschoben oder gelöscht.
+- **Neue Datenbank**: In `config.json` unter `database` einen neuen Pfad eintragen, VideoTagger neu starten und die CSV importieren. Die
+  Videoordner aus der CSV werden eingetragen, die Videos aufgenommen, danach startet ein Scan, der die technischen Details ergänzt.
+- **Sammlung liegt woanders** (anderer Rechner, anderes Laufwerk): zuerst den neuen Ordner eintragen und scannen, dann importieren. Die
+  Videos werden über Dateiname und Größe erkannt.
+- Beim Speichern in Excel das Format „CSV UTF-8“ wählen, sonst gehen Sonderzeichen verloren. Wer sich absichern will, exportiert vorher
+  alle Videos als CSV; ihr Import stellt Tags und Bewertungen dieser Videos wieder her.
+
 In den Einstellungen lässt sich ein automatischer Scan beim Programmstart einschalten.
 
 Videos starten nach dem Laden automatisch. Blockiert der Browser den Ton beim direkten Öffnen, startet das Video
