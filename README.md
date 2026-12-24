@@ -8,6 +8,12 @@ SQLite database. The server only listens on your own computer, and nothing is up
 
 The interface is available in English, German, French and Spanish. [Adding another language](#adding-a-new-language) takes a single file and no code.
 
+## What VideoTagger is not
+
+VideoTagger is not a media server, a streaming platform or a replacement for Plex, Jellyfin or Kodi. It does not organize movies and TV shows by title, fetch metadata or download posters. It does not manage a media library for multiple users or devices.
+
+It is a personal tool for managing your own video files: finding, tagging, rating, searching and playing them — wherever they are stored. Your files remain yours, in their original folders, without being moved into a managed library.
+
 ## Download
 
 Get the latest version from the [releases page](https://github.com/JueAve/videotagger/releases/latest). Python and FFmpeg are included, there is nothing to install.

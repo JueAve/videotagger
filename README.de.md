@@ -5,6 +5,12 @@
 Lokale Webanwendung zum Verwalten, Abspielen und Verschlagworten einer Videosammlung unter Linux und Windows.
 Videos bleiben an ihrem Ort und werden nur verändert, wenn man sie im Player ausdrücklich schneidet. Pfade, technische Eigenschaften und Tags liegen in einer SQLite-Datenbank.
 
+## Was VideoTagger nicht ist
+
+VideoTagger ist kein Medienserver, keine Streaming-Plattform und kein Ersatz für Plex, Jellyfin oder Kodi. Es ordnet Filme und Serien nicht nach Titel, ruft keine Metadaten ab und lädt keine Poster herunter. Es verwaltet keine Mediathek für mehrere Benutzer oder Geräte.
+
+Es ist ein persönliches Werkzeug für die eigenen Videodateien: finden, taggen, bewerten, suchen und abspielen – egal, wo sie liegen. Die Dateien bleiben deine, in ihren ursprünglichen Ordnern, und werden nicht in eine verwaltete Mediathek verschoben.
+
 ## Voraussetzungen
 
 - Python 3.11 oder neuer
