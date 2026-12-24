@@ -10,6 +10,12 @@ AppImage und Windows-ZIP und `pyproject.toml` lesen sie von dort.
 
 Jeder Pull Request setzt seine eigene Version (`<Datum>_<Nummer des PRs>`) und trägt hier einen Abschnitt dafür ein.
 
+## 2026-12-24_54
+
+### Geändert
+- Große Sammlungen: Player, Suche und Tag-Seite laden die Tag-Liste deutlich schneller (bei 200.000 Videos vorher rund eine Sekunde).
+- Große Sammlungen: Vor/Zurück im Player und die Suche ohne Filter sind bei Sortierung nach Pfad oder Dateiname schneller; die Datenbank wird dafür beim ersten Start einmalig ergänzt.
+
 ## 2026-12-24_53
 
 ### Geändert
