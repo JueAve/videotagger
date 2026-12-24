@@ -5,25 +5,25 @@ let sortKey = "name";
 let sortDir = 1;
 
 function render() {
-  const q = $("#filter").value.trim().toLocaleLowerCase("de");
-  let list = tags.filter(t => !q || t.name.toLocaleLowerCase("de").includes(q) ||
-    (t.description || "").toLocaleLowerCase("de").includes(q));
+  const q = $("#filter").value.trim().toLocaleLowerCase(LOCALE);
+  let list = tags.filter(t => !q || t.name.toLocaleLowerCase(LOCALE).includes(q) ||
+    (t.description || "").toLocaleLowerCase(LOCALE).includes(q));
   list.sort((a, b) => sortKey === "videos"
-    ? (a.videos - b.videos) * sortDir || a.name.localeCompare(b.name, "de")
-    : a.name.localeCompare(b.name, "de", { sensitivity: "base" }) * sortDir);
-  $("#count").textContent = `${list.length} von ${tags.length} Tags`;
-  $("#list").innerHTML = list.length ? list.map(t => `
-    <tr data-id="${t.id}">
-      <td><a href="/search.html?q=${encodeURIComponent(/\s/.test(t.name) ? `"${t.name}"` : t.name)}" title="Videos mit diesem Tag suchen"><strong>${esc(t.name)}</strong></a></td>
-      <td class="muted">${esc(t.description || "")}</td>
-      <td class="num">${fmtNumber(t.videos)}</td>
+    ? (a.videos - b.videos) * sortDir || a.name.localeCompare(b.name, LOCALE)
+    : a.name.localeCompare(b.name, LOCALE, { sensitivity: "base" }) * sortDir);
+  $("#count").textContent = t("tags.count", { shown: list.length, count: tags.length });
+  $("#list").innerHTML = list.length ? list.map(tag => `
+    <tr data-id="${tag.id}">
+      <td><a href="/search.html?q=${encodeURIComponent(/\s/.test(tag.name) ? `"${tag.name}"` : tag.name)}" title="${te("tags.search_title")}"><strong>${esc(tag.name)}</strong></a></td>
+      <td class="muted">${esc(tag.description || "")}</td>
+      <td class="num">${fmtNumber(tag.videos)}</td>
       <td style="white-space:nowrap">
-        <button class="link" data-act="rename">Umbenennen</button>
-        <button class="link" data-act="desc">Beschreibung</button>
-        <button class="link danger" data-act="delete">Löschen</button>
+        <button class="link" data-act="rename">${te("tags.rename")}</button>
+        <button class="link" data-act="desc">${te("tags.description")}</button>
+        <button class="link danger" data-act="delete">${te("common.delete")}</button>
       </td>
     </tr>`).join("")
-    : `<tr><td colspan="4" class="empty">${tags.length ? "Kein Tag passt zum Filter." : "Noch keine Tags vorhanden."}</td></tr>`;
+    : `<tr><td colspan="4" class="empty">${te(tags.length ? "tags.no_match" : "tags.none")}</td></tr>`;
 }
 
 async function load() {
@@ -32,37 +32,36 @@ async function load() {
 }
 
 async function rename(tag) {
-  const name = await promptBox(`Tag „${tag.name}“ umbenennen`, tag.name);
+  const name = await promptBox(t("tags.rename_title", { name: tag.name }), tag.name);
   if (name === null || name.trim() === tag.name) return;
   try {
     await api("PATCH", `/api/tags/${tag.id}`, { name });
-    toast("Tag umbenannt");
+    toast(t("tags.renamed"));
   } catch (e) {
     if (e.status !== 409 || !e.data.merge_target) throw e;
     const target = e.data.merge_target;
-    const ok = await confirmBox("Tags zusammenführen?",
-      `Der Tag „${target.name}“ existiert bereits.\n\nSollen „${tag.name}“ (${tag.videos} Videos) und „${target.name}“ ` +
-      `zu „${target.name}“ zusammengeführt werden? „${tag.name}“ wird dabei gelöscht.`, "Zusammenführen");
+    const ok = await confirmBox(t("tags.merge_title"),
+      t("tags.merge_text", { name: tag.name, target: target.name, videos: t("common.videos", { count: tag.videos }) }),
+      t("tags.merge_ok"));
     if (!ok) return;
     await api("PATCH", `/api/tags/${tag.id}`, { name, merge: true });
-    toast("Tags zusammengeführt");
+    toast(t("tags.merged"));
   }
 }
 
 async function editDescription(tag) {
-  const desc = await promptBox(`Beschreibung für „${tag.name}“`, tag.description || "");
+  const desc = await promptBox(t("tags.description_title", { name: tag.name }), tag.description || "");
   if (desc === null) return;
   await api("PATCH", `/api/tags/${tag.id}`, { description: desc });
 }
 
 async function remove(tag) {
   const text = tag.videos
-    ? `Der Tag ist ${tag.videos} Video${tag.videos === 1 ? "" : "s"} zugeordnet. Die Zuordnungen werden entfernt. ` +
-      `Videos ohne weitere Tags gelten danach wieder als ungetaggt.`
-    : "Der Tag ist keinem Video zugeordnet.";
-  if (!(await confirmBox(`Tag „${tag.name}“ löschen?`, text, "Löschen", true))) return;
+    ? t("tags.delete_text", { count: tag.videos })
+    : t("tags.delete_text_unused");
+  if (!(await confirmBox(t("tags.delete_title", { name: tag.name }), text, t("common.delete"), true))) return;
   await api("DELETE", `/api/tags/${tag.id}`);
-  toast("Tag gelöscht");
+  toast(t("tags.deleted"));
 }
 
 $("#list").addEventListener("click", async e => {
@@ -84,7 +83,7 @@ $("#new-tag").addEventListener("submit", async e => {
     $("#new-name").value = "";
     $("#new-desc").value = "";
     await load();
-    toast("Tag angelegt");
+    toast(t("tags.created"));
   } catch (err) { showError(err); }
 });
 

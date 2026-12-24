@@ -46,10 +46,10 @@ function showMessage(text) {
 // Datei gerade nicht erreichbar (z. B. Tresor gesperrt, Laufwerk nicht eingebunden)
 function showUnavailable(v) {
   const el = $("#video-msg");
-  el.innerHTML = `<div><strong>Die Videodatei ist gerade nicht erreichbar.</strong></div>
+  el.innerHTML = `<div><strong>${te("player.unavailable")}</strong></div>
     <div class="small" style="margin:6px 0; word-break:break-all">${esc(v.path)}</div>
-    <div class="small">Ist das Laufwerk eingebunden bzw. der Cryptomator-Tresor entsperrt?</div>
-    <button id="btn-retry" style="margin-top:10px">Erneut versuchen</button>`;
+    <div class="small">${te("player.unavailable_hint")}</div>
+    <button id="btn-retry" style="margin-top:10px">${te("player.retry")}</button>`;
   el.classList.remove("hidden");
   $("#btn-retry").addEventListener("click", () => loadVideo(videoId));
 }
@@ -76,7 +76,7 @@ function updateTime() {
 }
 
 function togglePlay() {
-  if (video.paused) video.play().catch(err => showMessage("Wiedergabe nicht möglich: " + err.message));
+  if (video.paused) video.play().catch(err => showMessage(t("player.play_failed", { message: err.message })));
   else video.pause();
 }
 
@@ -105,10 +105,14 @@ video.addEventListener("waiting", () => {});
 video.addEventListener("error", () => {
   if (!video.src) return;
   const code = video.error ? video.error.code : 0;
-  const reason = { 2: "Netzwerkfehler", 3: "Dekodierfehler", 4: "Format wird nicht unterstützt" }[code] || "Unbekannter Fehler";
-  showMessage(`Das Video kann nicht abgespielt werden (${reason}).`);
+  const reason = t({ 2: "player.reason_network", 3: "player.reason_decode", 4: "player.reason_format" }[code] || "player.reason_unknown");
+  showMessage(t("player.cannot_play_reason", { reason }));
   explainStreamError(video.src);
 });
+
+function deliveryName(mode) {
+  return t({ direct: "player.delivery_direct", remux: "player.delivery_remux", transcode: "player.delivery_transcode" }[mode]);
+}
 
 // Hat der Server statt des Videos einen Fehler geschickt, dessen Meldung anzeigen
 async function explainStreamError(src) {
@@ -118,13 +122,14 @@ async function explainStreamError(src) {
     if (!r.ok) {
       const body = await r.text();
       try { detail = JSON.parse(body).error || ""; } catch { detail = body.slice(0, 200); }
-      detail = detail || `Server antwortet mit Status ${r.status}`;
+      detail = detail || t("player.server_status", { status: r.status });
     } else {
       const buf = new Uint8Array(await r.arrayBuffer());
-      if (!buf.length) detail = "Der Server hat keine Videodaten geliefert (FFmpeg-Fehler, siehe Log-Datei unter Einstellungen → System).";
-      else detail = `Der Browser kann dieses Format nicht abspielen (${r.headers.get("Content-Type") || "?"}, Wiedergabe: ${info ? info.delivery : "?"}).`;
+      if (!buf.length) detail = t("player.no_data");
+      else detail = t("player.format_unsupported",
+        { type: r.headers.get("Content-Type") || "?", delivery: info ? deliveryName(info.delivery) : "?" });
     }
-    if (video.src === src) showMessage(`Das Video kann nicht abgespielt werden. ${detail}`);
+    if (video.src === src) showMessage(t("player.cannot_play_detail", { detail }));
   } catch (e) { /* Meldung von oben bleibt stehen */ }
 }
 video.addEventListener("click", togglePlay);
@@ -170,7 +175,7 @@ window.addEventListener("pagehide", () => {
 function idsKey(list) { return list.map(t => t.id).sort((a, b) => a - b).join(","); }
 function isDirty() { return idsKey(assigned) !== savedIds; }
 
-const byName = (a, b) => a.name.localeCompare(b.name, "de", { sensitivity: "base" }) || a.name.localeCompare(b.name, "de");
+const byName = (a, b) => a.name.localeCompare(b.name, LOCALE, { sensitivity: "base" }) || a.name.localeCompare(b.name, LOCALE);
 
 function renderRecent() {
   const taken = new Set(assigned.map(t => t.id));
@@ -180,7 +185,7 @@ function renderRecent() {
   const shown = new Set(recent.map(t => t.id));
   const frequent = allTags
     .filter(t => !taken.has(t.id) && !shown.has(t.id) && t.videos > 0)
-    .sort((a, b) => b.videos - a.videos || a.name.localeCompare(b.name, "de"));
+    .sort((a, b) => b.videos - a.videos || a.name.localeCompare(b.name, LOCALE));
   // Reihenfolge wie ausgewählt: zuletzt verwendete vorne
   const list = [...recent, ...frequent].slice(0, MAX_QUICK_TAGS);
   $("#recent").classList.toggle("hidden", !list.length);
@@ -198,9 +203,9 @@ $("#recent-chips").addEventListener("click", e => {
 function renderChips() {
   const box = $("#chips");
   box.innerHTML = assigned.length
-    ? [...assigned].sort(byName).map(t => `<span class="chip">${esc(t.name)}<button data-id="${t.id}" title="Tag entfernen">×</button></span>`).join("")
-    : `<span class="muted small">Noch keine Tags zugewiesen.</span>`;
-  $("#dirty").textContent = isDirty() ? "Ungespeicherte Änderungen" : "\u00a0";
+    ? [...assigned].sort(byName).map(tag => `<span class="chip">${esc(tag.name)}<button data-id="${tag.id}" title="${te("player.remove_tag")}">×</button></span>`).join("")
+    : `<span class="muted small">${te("player.no_tags")}</span>`;
+  $("#dirty").textContent = isDirty() ? t("player.unsaved") : "\u00a0";
   renderRecent();
 }
 
@@ -214,22 +219,22 @@ $("#chips").addEventListener("click", e => {
 
 function currentSuggestions() {
   const q = $("#tag-input").value.trim();
-  const key = q.toLocaleLowerCase("de");
+  const key = q.toLocaleLowerCase(LOCALE);
   const taken = new Set(assigned.map(t => t.id));
   let list = allTags.filter(t => !taken.has(t.id));
   if (key) {
-    list = list.filter(t => t.name.toLocaleLowerCase("de").includes(key));
+    list = list.filter(t => t.name.toLocaleLowerCase(LOCALE).includes(key));
     list.sort((a, b) => {
-      const as = a.name.toLocaleLowerCase("de").startsWith(key) ? 0 : 1;
-      const bs = b.name.toLocaleLowerCase("de").startsWith(key) ? 0 : 1;
-      return as - bs || b.videos - a.videos || a.name.localeCompare(b.name, "de");
+      const as = a.name.toLocaleLowerCase(LOCALE).startsWith(key) ? 0 : 1;
+      const bs = b.name.toLocaleLowerCase(LOCALE).startsWith(key) ? 0 : 1;
+      return as - bs || b.videos - a.videos || a.name.localeCompare(b.name, LOCALE);
     });
   } else {
-    list.sort((a, b) => b.videos - a.videos || a.name.localeCompare(b.name, "de"));
+    list.sort((a, b) => b.videos - a.videos || a.name.localeCompare(b.name, LOCALE));
   }
   const items = list.slice(0, 12).map(t => ({ type: "tag", tag: t, label: t.name }));
-  const exact = allTags.some(t => t.name.toLocaleLowerCase("de") === key);
-  if (q && !exact) items.push({ type: "create", label: `„${q}“ als neuen Tag anlegen` , name: q });
+  const exact = allTags.some(t => t.name.toLocaleLowerCase(LOCALE) === key);
+  if (q && !exact) items.push({ type: "create", label: t("player.create_tag_suggestion", { name: q }), name: q });
   return items;
 }
 
@@ -250,7 +255,7 @@ async function pick(item) {
   if (item.type === "tag") {
     assigned.push(item.tag);
   } else {
-    const ok = await confirmBox("Neuen Tag anlegen?", `Der Tag „${item.name}“ existiert noch nicht. Soll er angelegt werden?`, "Anlegen");
+    const ok = await confirmBox(t("player.create_tag_title"), t("player.create_tag_text", { name: item.name }), t("common.create"));
     if (!ok) return;
     try {
       const tag = await api("POST", "/api/tags", { name: item.name });
@@ -315,15 +320,19 @@ async function goNext(known) {
   const r = { id: known === undefined ? await nextId() : known };
   // Nächstes Video ohne Neuladen der Seite öffnen: so darf der Browser es direkt mit Ton abspielen
   if (r.id) await loadVideo(r.id, true);
-  else { toast("Keine weiteren Videos im Schnellfilter des Dashboards."); setTimeout(() => { location.href = "/"; }, 1200); }
+  else { toast(t("player.no_more_videos")); setTimeout(() => { location.href = "/"; }, 1200); }
 }
 
-$("#btn-save").addEventListener("click", () => save().then(() => toast("Gespeichert")).catch(showError));
+$("#btn-save").addEventListener("click", () => save().then(() => toast(t("common.saved"))).catch(showError));
 $("#btn-save-next").addEventListener("click", saveAndNext);
 $("#btn-skip").addEventListener("click", async () => {
-  if (isDirty() && !(await confirmBox("Änderungen verwerfen?", "Die Tags dieses Videos wurden noch nicht gespeichert.", "Verwerfen", true))) return;
+  if (isDirty() && !(await confirmDiscard())) return;
   goNext().catch(showError);
 });
+
+function confirmDiscard() {
+  return confirmBox(t("player.discard_title"), t("player.discard_text"), t("player.discard"), true);
+}
 
 // Vor/Zurück durch alle Videos (getaggt oder nicht) in der Sortierung des Dashboards
 let neighbors = { prev: null, next: null };
@@ -340,7 +349,7 @@ async function loadNeighbors(id) {
 async function step(which) {
   const target = neighbors[which];
   if (!target) return;
-  if (isDirty() && !(await confirmBox("Änderungen verwerfen?", "Die Tags dieses Videos wurden noch nicht gespeichert.", "Verwerfen", true))) return;
+  if (isDirty() && !(await confirmDiscard())) return;
   await loadVideo(target, true);
 }
 $("#btn-prev").addEventListener("click", () => step("prev").catch(showError));
@@ -349,9 +358,8 @@ $("#btn-next").addEventListener("click", () => step("next").catch(showError));
 async function deleteVideo() {
   if (!info) return;
   const name = info.filename;
-  if (!(await confirmBox("Video löschen?",
-    `„${name}“ wird aus der Datenbank entfernt (mit allen Tags und der Bewertung) und die Datei wird in den Papierkorb verschoben.`,
-    "In den Papierkorb", true))) return;
+  if (!(await confirmBox(t("player.delete_confirm_title"),
+    t("player.delete_confirm_text", { name }), t("player.delete_confirm_ok"), true))) return;
   const id = videoId;
   // Nachfolger vorher bestimmen: nach dem Löschen fehlt die Position in der Sortierung
   const next = await nextId();
@@ -361,7 +369,7 @@ async function deleteVideo() {
   video.load();
   try {
     const r = await api("DELETE", `/api/videos/${id}`, { tab: tabId });
-    toast(r.trashed ? `„${name}“ liegt jetzt im Papierkorb.` : `„${name}“ wurde aus der Datenbank entfernt (Datei war nicht vorhanden).`);
+    toast(t(r.trashed ? "player.deleted_trashed" : "player.deleted_no_file", { name }));
     info = null;
     assigned = [];
     savedIds = "";
@@ -375,8 +383,8 @@ $("#btn-delete").addEventListener("click", () => deleteVideo().catch(showError))
 
 async function saveAndNext() {
   try {
-    if (!assigned.length && !(await confirmBox("Ohne Tags weiter?",
-      "Diesem Video ist kein Tag zugewiesen. Es bleibt ungetaggt.", "Weiter"))) return;
+    if (!assigned.length && !(await confirmBox(t("player.untagged_title"),
+      t("player.untagged_text"), t("common.next")))) return;
     await save();
     await goNext();
   } catch (e) { showError(e); }
@@ -400,7 +408,7 @@ function renderStars(rating, hover = 0) {
     b.classList.toggle("on", n <= (hover || rating || 0));
     b.classList.toggle("hover", !!hover);
     b.setAttribute("aria-checked", String(n === rating));
-    b.title = `${n} Stern${n === 1 ? "" : "e"}` + (n === rating ? " (Klick entfernt die Bewertung)" : "");
+    b.title = t(n === rating ? "player.stars_clear" : "player.stars", { count: n });
   }
 }
 
@@ -418,7 +426,7 @@ $("#stars").addEventListener("click", async e => {
     const r = await api("PUT", `/api/videos/${videoId}/rating`, { rating });
     info.rating = r.rating;
     renderStars(info.rating);
-    toast(r.rating ? `Bewertung: ${r.rating} von 5 Sternen` : "Bewertung entfernt");
+    toast(r.rating ? t("player.rated", { rating: r.rating }) : t("player.rating_removed"));
   } catch (err) { showError(err); }
 });
 
@@ -433,9 +441,10 @@ let cutBusy = false;
 const cutLength = () => duration || (isFinite(video.duration) ? video.duration : 0);
 const cutPct = t => `${Math.max(0, Math.min(100, cutLength() ? t / cutLength() * 100 : 0))}%`;
 
-// Zeit mit Zehntelsekunden, z. B. 1:05,3
-function fmtCutTime(t) {
-  return `${fmtDuration(t)},${Math.floor((t % 1) * 10)}`;
+// Zeit mit Zehntelsekunden, z. B. 1:05,3 (Dezimalzeichen je nach Sprache)
+const DECIMAL = new Intl.NumberFormat(LOCALE).formatToParts(0.5).find(p => p.type === "decimal").value;
+function fmtCutTime(sec) {
+  return `${fmtDuration(sec)}${DECIMAL}${Math.floor((sec % 1) * 10)}`;
 }
 
 function mergeRanges(list) {
@@ -484,10 +493,10 @@ function renderCut() {
   $("#cut-in-t").textContent = cutIn === null ? "" : fmtCutTime(cutIn);
   $("#cut-out-t").textContent = cutOut === null ? "" : fmtCutTime(cutOut);
   $("#cut-list").innerHTML = cutRanges.map(([s, e], i) =>
-    `<li>✂ ${fmtCutTime(s)} – ${fmtCutTime(e)}<button data-i="${i}" title="Bereich wieder behalten">×</button></li>`).join("");
+    `<li>✂ ${fmtCutTime(s)} – ${fmtCutTime(e)}<button data-i="${i}" title="${te("cut.keep_range")}">×</button></li>`).join("");
   const removed = cutRanges.reduce((sum, [s, e]) => sum + e - s, 0);
   $("#cut-summary").textContent = cutRanges.length
-    ? `${cutRanges.length} ${cutRanges.length === 1 ? "Bereich" : "Bereiche"}, ${fmtDuration(removed)} werden entfernt`
+    ? t("cut.summary", { count: cutRanges.length, duration: fmtDuration(removed) })
     : "";
   $("#cut-save").disabled = cutBusy || !cutRanges.length;
   updateCutPos();
@@ -511,7 +520,7 @@ function setCutOut() {
 
 function removeSelection() {
   const sel = cutSelection();
-  if (!sel) { toast("Zuerst Anfang (I) und/oder Ende (O) des Bereichs setzen.", true); return; }
+  if (!sel) { toast(t("cut.select_first"), true); return; }
   cutRanges = mergeRanges([...cutRanges, sel]);
   cutIn = cutOut = null;
   $("#cut").open = true;
@@ -520,7 +529,7 @@ function removeSelection() {
 
 function keepSelection() {
   const sel = cutSelection();
-  if (!sel) { toast("Zuerst Anfang (I) und/oder Ende (O) des Bereichs setzen.", true); return; }
+  if (!sel) { toast(t("cut.select_first"), true); return; }
   const extra = [];
   if (sel[0] > 0.05) extra.push([0, sel[0]]);
   if (cutLength() - sel[1] > 0.05) extra.push([sel[1], cutLength()]);
@@ -534,33 +543,31 @@ async function saveCut() {
   const removed = cutRanges.reduce((sum, [s, e]) => sum + e - s, 0);
   const backup = $("#cut-backup").checked;
   const trash = !backup && $("#cut-trash").checked;
-  const text = `Aus „${info.filename}“ werden ${cutRanges.length === 1 ? "ein Bereich" : `${cutRanges.length} Bereiche`} ` +
-    `(${fmtDuration(removed)}) entfernt und die Datei ersetzt. ` +
-    (backup ? "Das Original bleibt als Sicherheitskopie (.bak) neben dem Video liegen."
-      : trash ? "Das Original wird in den Papierkorb verschoben."
-      : "Das Original wird endgültig gelöscht und kann nicht wiederhergestellt werden.") +
-    (isDirty() ? " Ungespeicherte Tag-Änderungen werden vorher gespeichert." : "");
-  if (!(await confirmBox("Schnitt speichern?", text, "Schneiden und ersetzen", !backup))) return;
+  const text = [
+    t("cut.confirm_text", { count: cutRanges.length, name: info.filename, duration: fmtDuration(removed) }),
+    t(backup ? "cut.confirm_backup" : trash ? "cut.confirm_trash" : "cut.confirm_delete"),
+    isDirty() ? t("cut.confirm_unsaved") : "",
+  ].filter(Boolean).join(" ");
+  if (!(await confirmBox(t("cut.confirm_title"), text, t("cut.confirm_ok"), !backup))) return;
   if (isDirty()) await save();
   const id = videoId;
   cutBusy = true;
-  $("#cut-save").textContent = "Wird geschnitten…";
+  $("#cut-save").textContent = t("cut.running");
   renderCut();
   // Wiedergabe beenden, damit die Datei nicht mehr geöffnet ist (wichtig unter Windows)
   video.pause();
   video.removeAttribute("src");
   video.load();
-  showMessage("Das Video wird geschnitten…");
+  showMessage(t("cut.running_message"));
   try {
     const r = await api("POST", `/api/videos/${id}/cut`, { remove: cutRanges, backup, trash, tab: tabId });
-    toast(`Geschnitten: neue Laufzeit ${fmtDuration(r.duration_after)}` +
-      (r.backup ? `, Original als ${r.backup.split(/[\\/]/).pop()} behalten.`
-        : r.trashed ? ", Original im Papierkorb." : ", Original gelöscht."));
+    toast(t(r.backup ? "cut.done_backup" : r.trashed ? "cut.done_trash" : "cut.done_deleted",
+      { duration: fmtDuration(r.duration_after), file: r.backup ? r.backup.split(/[\\/]/).pop() : "" }));
   } catch (e) {
     showError(e);
   } finally {
     cutBusy = false;
-    $("#cut-save").textContent = "Schnitt speichern…";
+    $("#cut-save").textContent = t("cut.save");
   }
   if (id === videoId) await loadVideo(id);
 }
@@ -634,25 +641,25 @@ document.addEventListener("keydown", e => {
 
 function showShortcuts() {
   const rows = [
-    ["Leertaste", "Play / Pause"],
-    ["← / →", "10 Sekunden zurück / vor"],
-    ["0 … 9", "zu 0 % … 90 % springen"],
-    ["Pos1", "zum Anfang"],
-    ["F", "Vollbild"],
-    ["M", "Stumm"],
-    ["T", "Tag-Eingabe fokussieren"],
-    ["Bild ↑ / Bild ↓", "vorheriges / nächstes Video"],
-    ["I / O", "Schneiden: Anfang / Ende des Bereichs setzen"],
-    ["X", "Schneiden: Bereich zum Entfernen vormerken"],
-    ["Entf", "Video löschen (mit Rückfrage, Datei in den Papierkorb)"],
-    ["Enter (im Tag-Feld)", "Tag übernehmen"],
-    ["Rücktaste (leeres Tag-Feld)", "letzten Tag entfernen"],
-    ["Strg + Enter", "Speichern und nächstes Video aus dem Schnellfilter"],
+    [t("shortcuts.key_space"), t("shortcuts.play")],
+    ["← / →", t("shortcuts.skip")],
+    ["0 … 9", t("shortcuts.percent")],
+    [t("shortcuts.key_home"), t("shortcuts.start")],
+    ["F", t("shortcuts.fullscreen")],
+    ["M", t("shortcuts.mute")],
+    ["T", t("shortcuts.focus_tag")],
+    [t("shortcuts.key_page"), t("shortcuts.prev_next")],
+    ["I / O", t("shortcuts.cut_range")],
+    ["X", t("shortcuts.cut_remove")],
+    [t("shortcuts.key_delete"), t("shortcuts.delete")],
+    [t("shortcuts.key_enter_tag"), t("shortcuts.accept_tag")],
+    [t("shortcuts.key_backspace_tag"), t("shortcuts.remove_last_tag")],
+    [t("shortcuts.key_ctrl_enter"), t("shortcuts.save_next")],
   ];
   const dlg = document.createElement("dialog");
-  dlg.innerHTML = `<h3>Tastenkürzel</h3><table class="shortcuts">${rows.map(([k, v]) =>
+  dlg.innerHTML = `<h3>${te("shortcuts.heading")}</h3><table class="shortcuts">${rows.map(([k, v]) =>
     `<tr><td><span class="kbd">${esc(k)}</span></td><td>${esc(v)}</td></tr>`).join("")}</table>
-    <div class="buttons"><button class="primary">Schließen</button></div>`;
+    <div class="buttons"><button class="primary">${te("common.close")}</button></div>`;
   dlg.querySelector("button").addEventListener("click", () => dlg.close());
   dlg.addEventListener("close", () => dlg.remove());
   document.body.appendChild(dlg);
@@ -664,16 +671,16 @@ function showShortcuts() {
 // ---------------------------------------------------------------------------
 function renderMeta(v) {
   const rows = [
-    ["Pfad", v.path],
-    ["Laufzeit", fmtDuration(v.duration_s)],
-    ["Größe", fmtSize(v.size_bytes)],
-    ["Auflösung", v.width && v.height ? `${v.width} × ${v.height}` : "–"],
-    ["Container", v.container || "–"],
-    ["Codecs", [v.video_codec, v.audio_codec].filter(Boolean).join(" / ") || "–"],
-    ["Wiedergabe", { direct: "Direkt", remux: "Remux (ohne Neukodierung)", transcode: "Transkodierung" }[v.delivery]],
-    ["Importiert", fmtDate(v.imported_at)],
+    [t("common.path"), v.path],
+    [t("common.duration"), fmtDuration(v.duration_s)],
+    [t("player.meta_size"), fmtSize(v.size_bytes)],
+    [t("player.meta_resolution"), v.width && v.height ? `${v.width} × ${v.height}` : "–"],
+    [t("player.meta_container"), v.container || "–"],
+    [t("player.meta_codecs"), [v.video_codec, v.audio_codec].filter(Boolean).join(" / ") || "–"],
+    [t("player.meta_delivery"), deliveryName(v.delivery)],
+    [t("player.meta_imported"), fmtDate(v.imported_at)],
   ];
-  $("#meta").innerHTML = rows.map(([k, val]) => `<dt>${k}</dt><dd>${esc(val)}</dd>`).join("");
+  $("#meta").innerHTML = rows.map(([k, val]) => `<dt>${esc(k)}</dt><dd>${esc(val)}</dd>`).join("");
 }
 
 // ---------------------------------------------------------------------------
@@ -726,7 +733,7 @@ async function loadVideo(id, push = false) {
   $("#t-cur").textContent = "0:00";
   $("#tag-input").value = "";
   resetCut();
-  if (!videoId) { showMessage("Kein Video angegeben."); return; }
+  if (!videoId) { showMessage(t("player.no_video")); return; }
   loadNeighbors(videoId).catch(() => {});
   try {
     const [v, tags] = await Promise.all([api("GET", `/api/videos/${videoId}`), api("GET", "/api/tags")]);
@@ -735,7 +742,7 @@ async function loadVideo(id, push = false) {
     allTags = tags;
     assigned = v.tags.map(t => allTags.find(a => a.id === t.id) || t);
     savedIds = idsKey(assigned);
-    document.title = `VideoTagger – ${v.filename}`;
+    document.title = t("player.page_title_video", { name: v.filename });
     $("#title").textContent = v.filename;
     $("#title-folder").textContent = v.path.slice(0, Math.max(v.path.lastIndexOf("/"), v.path.lastIndexOf("\\")));
     renderMeta(v);
@@ -744,8 +751,8 @@ async function loadVideo(id, push = false) {
     duration = v.duration_s || 0;
     seek.max = duration || 0;
     $("#t-total").textContent = fmtDuration(duration || null);
-    if (v.status === "missing") showMessage("Die Datei wurde beim letzten Scan nicht gefunden.");
-    else if (v.status === "error") showMessage("Die Datei konnte beim Scan nicht gelesen werden.");
+    if (v.status === "missing") showMessage(t("player.file_missing"));
+    else if (v.status === "error") showMessage(t("player.file_error"));
     else if (!v.available) showUnavailable(v);
     else {
       video.src = streamUrl(0);

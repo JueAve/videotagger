@@ -26,7 +26,7 @@ function applyTheme() {
   document.documentElement.dataset.theme = theme;
   const btn = document.getElementById("theme-toggle");
   if (btn) {
-    const label = theme === "dark" ? "Hellen Modus einschalten" : "Dunklen Modus einschalten";
+    const label = t(theme === "dark" ? "nav.theme_light" : "nav.theme_dark");
     btn.title = label;
     btn.setAttribute("aria-label", label);
     btn.setAttribute("aria-pressed", theme === "dark" ? "true" : "false");

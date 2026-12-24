@@ -1,9 +1,12 @@
 // Gemeinsame Hilfsfunktionen für alle Seiten
 "use strict";
 
+// Die Skripte stehen am Ende der Seite: Texte einsetzen, bevor die Seite sie weiterverwendet
+translatePage();
+
 class ApiError extends Error {
   constructor(status, data) {
-    super((data && data.error) || `Fehler ${status}`);
+    super((data && data.error) || t("common.error_status", { status }));
     this.status = status;
     this.data = data || {};
   }
@@ -23,7 +26,9 @@ async function api(method, url, body) {
   }
   if (!res.ok) {
     let err = data;
-    if (data && Array.isArray(data.detail)) err = { error: "Ungültige Eingabe: " + data.detail.map(d => d.msg).join(", ") };
+    if (data && Array.isArray(data.detail)) {
+      err = { error: t("common.invalid_input", { details: data.detail.map(d => d.msg).join(", ") }) };
+    }
     throw new ApiError(res.status, err);
   }
   return data;
@@ -46,19 +51,19 @@ function fmtDuration(sec) {
 function fmtDate(iso) {
   if (!iso) return "–";
   const d = new Date(iso);
-  return d.toLocaleDateString("de-DE", { year: "numeric", month: "2-digit", day: "2-digit" });
+  return d.toLocaleDateString(LOCALE, { year: "numeric", month: "2-digit", day: "2-digit" });
 }
 
 function fmtSize(bytes) {
   if (bytes == null) return "–";
-  const units = ["B", "KB", "MB", "GB", "TB"];
+  const units = t("common.size_units").split(" ");
   let i = 0, v = bytes;
   while (v >= 1024 && i < units.length - 1) { v /= 1024; i++; }
-  return `${v.toLocaleString("de-DE", { maximumFractionDigits: i ? 1 : 0 })} ${units[i]}`;
+  return `${v.toLocaleString(LOCALE, { maximumFractionDigits: i ? 1 : 0 })} ${units[i]}`;
 }
 
 function fmtNumber(n) {
-  return Number(n || 0).toLocaleString("de-DE");
+  return Number(n || 0).toLocaleString(LOCALE);
 }
 
 function $(sel, root = document) { return root.querySelector(sel); }
@@ -117,21 +122,21 @@ function choose({ title, text = "", buttons, input = null }) {
   });
 }
 
-async function confirmBox(title, text, okLabel = "OK", danger = false) {
+async function confirmBox(title, text, okLabel = t("common.ok"), danger = false) {
   const r = await choose({
     title, text,
     buttons: [
-      { label: "Abbrechen", value: null },
+      { label: t("common.cancel"), value: null },
       { label: okLabel, value: true, className: danger ? "primary danger" : "primary" },
     ],
   });
   return r === true;
 }
 
-function promptBox(title, value = "", text = "", okLabel = "Übernehmen") {
+function promptBox(title, value = "", text = "", okLabel = t("common.apply")) {
   return choose({
     title, text, input: { value },
-    buttons: [{ label: "Abbrechen", value: null }, { label: okLabel, value: true, className: "primary" }],
+    buttons: [{ label: t("common.cancel"), value: null }, { label: okLabel, value: true, className: "primary" }],
   });
 }
 
@@ -156,16 +161,16 @@ function rememberRecent(tags) {
 
 function renderNav(active) {
   const links = [
-    ["index", "/", "Dashboard"],
-    ["search", "/search.html", "Suche"],
-    ["tags", "/tags.html", "Tags"],
-    ["settings", "/settings.html", "Einstellungen"],
+    ["index", "/", t("nav.dashboard")],
+    ["search", "/search.html", t("nav.search")],
+    ["tags", "/tags.html", t("nav.tags")],
+    ["settings", "/settings.html", t("nav.settings")],
   ];
   const header = document.createElement("header");
   header.className = "nav";
   header.innerHTML =
     `<a class="brand" href="/"><span class="logo"><svg width="14" height="14" viewBox="0 0 14 14" aria-hidden="true"><path d="M3 1.8v10.4L12 7z" fill="#fff"/></svg></span>VideoTagger</a><nav>` +
-    links.map(([k, href, label]) => `<a href="${href}" class="${k === active ? "active" : ""}">${label}</a>`).join("") +
+    links.map(([k, href, label]) => `<a href="${href}" class="${k === active ? "active" : ""}">${esc(label)}</a>`).join("") +
     `</nav><span class="spacer"></span><span class="version" id="app-version"></span>` +
     `<button type="button" class="theme-toggle" id="theme-toggle">` +
     `<svg class="moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20.5 14.5A8.5 8.5 0 1 1 9.5 3.5a7 7 0 0 0 11 11z"/></svg>` +
@@ -177,7 +182,7 @@ function renderNav(active) {
   systemInfo().then(sys => {
     const v = $("#app-version");
     v.textContent = sys.version;
-    v.title = `VideoTagger Version ${sys.version}`;
+    v.title = t("nav.version", { version: sys.version });
   }).catch(() => { /* Versionsanzeige ist optional */ });
 }
 
@@ -197,10 +202,7 @@ async function checkSystem() {
     if (missing.length) {
       const n = document.createElement("div");
       n.className = "notice";
-      n.innerHTML = `<strong>${missing.join(" und ")} nicht gefunden.</strong> Ohne FFmpeg werden keine
-        Videoeigenschaften erkannt und MKV-Dateien können nicht abgespielt werden. Unter Linux z. B.
-        <code>sudo apt install ffmpeg</code>, unter Windows <code>winget install Gyan.FFmpeg</code>
-        oder den Pfad in der config.json angeben. Danach VideoTagger neu starten.`;
+      n.innerHTML = tHtml("nav.ffmpeg_missing_html", { tools: new Intl.ListFormat(LOCALE).format(missing) });
       $("main").prepend(n);
     }
   } catch (e) { /* Hinweis ist optional */ }

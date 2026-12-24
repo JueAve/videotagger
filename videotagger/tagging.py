@@ -14,11 +14,11 @@ def clean_name(name: str) -> str:
     """Prüft einen Tag-Namen nach 6.3 und gibt ihn ohne Randleerzeichen zurück."""
     name = (name or "").strip()
     if not 1 <= len(name) <= 64:
-        raise AppError(400, "Tag-Namen müssen 1 bis 64 Zeichen lang sein.")
+        raise AppError(400, "errors.tag_name_length")
     if FORBIDDEN_CHARS & set(name):
-        raise AppError(400, 'Tag-Namen dürfen die Zeichen ( ) und " nicht enthalten.')
+        raise AppError(400, "errors.tag_name_chars")
     if name.upper() in RESERVED:
-        raise AppError(400, f"„{name}“ ist ein Suchoperator und kann kein Tag-Name sein.")
+        raise AppError(400, "errors.tag_name_reserved", {"name": name})
     return name
 
 
@@ -52,7 +52,7 @@ def list_tags(conn: sqlite3.Connection) -> list[dict]:
 def get_tag(conn: sqlite3.Connection, tag_id: int) -> sqlite3.Row:
     row = conn.execute("SELECT * FROM tags WHERE id = ?", (tag_id,)).fetchone()
     if row is None:
-        raise AppError(404, "Tag nicht gefunden.")
+        raise AppError(404, "errors.tag_not_found")
     return row
 
 
@@ -60,7 +60,7 @@ def create_tag(conn: sqlite3.Connection, name: str, description: str | None = No
     name = clean_name(name)
     existing = find_by_name(conn, name)
     if existing is not None:
-        raise AppError(409, f"Der Tag „{existing['name']}“ existiert bereits.", tag=dict(existing))
+        raise AppError(409, "errors.tag_exists", {"name": existing['name']}, tag=dict(existing))
     cur = conn.execute(
         "INSERT INTO tags(name, description, created_at) VALUES (?, ?, ?)",
         (name, (description or "").strip() or None, db.now_iso()),
@@ -92,7 +92,7 @@ def update_tag(
                 ).fetchone()[0]
                 raise AppError(
                     409,
-                    f"Der Tag „{other['name']}“ existiert bereits. Sollen beide Tags zusammengeführt werden?",
+                    "errors.tag_exists_merge", {"name": other['name']},
                     merge_target=dict(other),
                     videos=count,
                 )
@@ -131,14 +131,14 @@ def video_tags(conn: sqlite3.Connection, video_id: int) -> list[dict]:
 def set_video_tags(conn: sqlite3.Connection, video_id: int, tag_ids: list[int]) -> list[dict]:
     """Setzt die vollständige Tag-Liste eines Videos."""
     if conn.execute("SELECT 1 FROM videos WHERE id = ?", (video_id,)).fetchone() is None:
-        raise AppError(404, "Video nicht gefunden.")
+        raise AppError(404, "errors.video_not_found")
     wanted = set(tag_ids)
     if wanted:
         marks = ",".join("?" * len(wanted))
         found = {r[0] for r in conn.execute(f"SELECT id FROM tags WHERE id IN ({marks})", list(wanted))}
         unknown = wanted - found
         if unknown:
-            raise AppError(400, "Unbekannte Tags: " + ", ".join(map(str, sorted(unknown))))
+            raise AppError(400, "errors.tags_unknown", {"ids": ", ".join(map(str, sorted(unknown)))})
     current = {r[0] for r in conn.execute("SELECT tag_id FROM video_tags WHERE video_id = ?", (video_id,))}
     now = db.now_iso()
     for tid in current - wanted:
@@ -159,15 +159,14 @@ def bulk_tags(conn: sqlite3.Connection, video_ids: list[int], add: list[int], re
     vids = sorted(set(video_ids))
     add_set, remove_set = set(add), set(remove)
     if not vids:
-        raise AppError(400, "Keine Videos ausgewählt.")
+        raise AppError(400, "errors.no_videos_selected")
     if len(vids) > MAX_BULK:
-        raise AppError(400, f"Höchstens {MAX_BULK} Videos auf einmal.")
+        raise AppError(400, "errors.too_many_videos", {"max": MAX_BULK})
     if not add_set and not remove_set:
-        raise AppError(400, "Keine Tags angegeben.")
+        raise AppError(400, "errors.no_tags_given")
     if add_set & remove_set:
-        raise AppError(400, "Ein Tag kann nicht gleichzeitig hinzugefügt und entfernt werden.")
-    for ids, what in ((vids, "Videos"), (sorted(add_set | remove_set), "Tags")):
-        table = "videos" if what == "Videos" else "tags"
+        raise AppError(400, "errors.tag_add_and_remove")
+    for ids, table in ((vids, "videos"), (sorted(add_set | remove_set), "tags")):
         found = set()
         for i in range(0, len(ids), 500):
             chunk = ids[i:i + 500]
@@ -175,8 +174,8 @@ def bulk_tags(conn: sqlite3.Connection, video_ids: list[int], add: list[int], re
                 f"SELECT id FROM {table} WHERE id IN ({','.join('?' * len(chunk))})", chunk)}
         unknown = set(ids) - found
         if unknown:
-            raise AppError(400 if what == "Tags" else 404,
-                           f"Unbekannte {what}: " + ", ".join(map(str, sorted(unknown)[:10])))
+            raise AppError(400 if table == "tags" else 404, f"errors.{table}_unknown",
+                           {"ids": ", ".join(map(str, sorted(unknown)[:10]))})
     now = db.now_iso()
     added = removed = 0
     for tid in add_set:

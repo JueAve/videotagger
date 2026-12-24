@@ -10,6 +10,7 @@ import sys
 import threading
 from dataclasses import dataclass
 
+from . import i18n
 from .paths import long_path
 
 log = logging.getLogger("videotagger.video")
@@ -71,7 +72,7 @@ def probe(ffprobe: str, path: str, timeout: float = 60) -> ProbeResult:
     try:
         data = json.loads(proc.stdout.decode("utf-8", "replace"))
     except json.JSONDecodeError as exc:
-        raise ProbeError(f"Ungültige FFprobe-Ausgabe: {exc}") from exc
+        raise ProbeError(t("errors.probe_invalid", detail=exc)) from exc
 
     fmt = data.get("format") or {}
     streams = data.get("streams") or []
@@ -82,7 +83,7 @@ def probe(ffprobe: str, path: str, timeout: float = 60) -> ProbeResult:
     )
     a = next((s for s in streams if s.get("codec_type") == "audio"), None)
     if v is None and a is None:
-        raise ProbeError("Keine Video- oder Audiospur gefunden")
+        raise ProbeError(t("errors.probe_no_streams"))
 
     duration = fmt.get("duration") or (v or {}).get("duration")
     try:

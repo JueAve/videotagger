@@ -60,14 +60,14 @@ def _run(args: list[str], timeout: float) -> None:
         proc = subprocess.run(args, stdin=subprocess.DEVNULL, capture_output=True, timeout=timeout,
                               creationflags=_NO_WINDOW, check=False)
     except subprocess.TimeoutExpired as exc:
-        raise AppError(500, "FFmpeg hat zu lange für den Schnitt gebraucht. Das Original ist unverändert.") from exc
+        raise AppError(500, "cut_errors.timeout") from exc
     except OSError as exc:
-        raise AppError(500, f"FFmpeg konnte nicht gestartet werden: {exc}") from exc
+        raise AppError(500, "cut_errors.ffmpeg_start", {"detail": exc}) from exc
     if proc.returncode != 0:
         detail = proc.stderr.decode("utf-8", "replace").strip()
         log.warning("FFmpeg-Fehler beim Schneiden (Exitcode %s):\n%s", proc.returncode, detail[-2000:])
         last = detail.splitlines()[-1] if detail else f"Exitcode {proc.returncode}"
-        raise AppError(500, f"Der Schnitt ist fehlgeschlagen, das Original ist unverändert. FFmpeg: {last}")
+        raise AppError(500, "cut_errors.failed", {"detail": last})
 
 
 def _segment_args(ffmpeg: str, src: str, start: float, end: float, out: str) -> list[str]:
@@ -109,26 +109,26 @@ def cut_video(conn: sqlite3.Connection, ffmpeg: str | None, ffprobe: str | None,
     if trash is None:
         from .trash import move_to_trash as trash
     if not ffmpeg or not ffprobe:
-        raise AppError(503, "Zum Schneiden werden FFmpeg und FFprobe benötigt.")
+        raise AppError(503, "cut_errors.tools_missing")
     row = conn.execute("SELECT path, status FROM videos WHERE id = ?", (video_id,)).fetchone()
     if row is None:
-        raise AppError(404, "Video nicht gefunden.")
+        raise AppError(404, "errors.video_not_found")
     path = row["path"]
     if row["status"] == "missing" or not os.path.isfile(long_path(path)):
-        raise AppError(404, "Die Videodatei ist nicht verfügbar.")
+        raise AppError(404, "errors.video_unavailable")
     if not remove:
-        raise AppError(400, "Es ist kein Bereich zum Entfernen gewählt.")
+        raise AppError(400, "cut_errors.no_range")
     try:
         duration = probe(ffprobe, path).duration_s
     except ProbeError as exc:
-        raise AppError(500, f"Das Video konnte nicht gelesen werden: {exc}") from exc
+        raise AppError(500, "cut_errors.unreadable", {"detail": exc}) from exc
     if not duration:
-        raise AppError(400, "Die Laufzeit des Videos ist unbekannt, es kann nicht geschnitten werden.")
+        raise AppError(400, "cut_errors.duration_unknown")
     keep = keep_segments(remove, duration)
     if not keep:
-        raise AppError(400, "Der Schnitt würde das ganze Video entfernen. Zum Löschen bitte „Video löschen“ verwenden.")
+        raise AppError(400, "cut_errors.everything_removed")
     if len(keep) == 1 and keep[0][0] < MIN_SEGMENT and duration - keep[0][1] < MIN_SEGMENT:
-        raise AppError(400, "Die gewählten Bereiche liegen außerhalb des Videos, es gibt nichts zu schneiden.")
+        raise AppError(400, "cut_errors.out_of_range")
 
     folder, name = os.path.split(path)
     stem, ext = os.path.splitext(name)
@@ -150,7 +150,7 @@ def cut_video(conn: sqlite3.Connection, ffmpeg: str | None, ffprobe: str | None,
         try:
             new = probe(ffprobe, result)
         except ProbeError as exc:
-            raise AppError(500, f"Das geschnittene Video ist nicht lesbar, das Original ist unverändert: {exc}") from exc
+            raise AppError(500, "cut_errors.result_unreadable", {"detail": exc}) from exc
 
         # Original beiseitelegen (.bak oder Papierkorb), dann das Ergebnis an seine Stelle.
         # Ohne beides ersetzt os.replace das Original in einem Schritt.
@@ -162,18 +162,15 @@ def cut_video(conn: sqlite3.Connection, ffmpeg: str | None, ffprobe: str | None,
             try:
                 trash(path)
             except AppError as exc:
-                raise AppError(exc.status, "Der Schnitt wurde nicht übernommen, das Original ist unverändert: "
-                               f"{exc.message} Mit dem Haken „Sicherheitskopie“ oder ohne den Haken „Papierkorb“ "
-                               "geht es ohne Papierkorb.") from exc
+                raise AppError(exc.status, "cut_errors.trash_failed", {"detail": exc.message}) from exc
         try:
             os.replace(long_path(result), long_path(path))
         except OSError as exc:
             if saved_as:
                 os.replace(long_path(saved_as), long_path(path))
             log.error("Geschnittenes Video konnte nicht abgelegt werden: %s (%s)", path, exc)
-            raise AppError(500, "Das geschnittene Video konnte nicht abgelegt werden. "
-                                + ("Das Original liegt im Papierkorb." if to_trash and not backup
-                                   else "Das Original ist unverändert.")) from exc
+            raise AppError(500, "cut_errors.store_failed_trashed" if to_trash and not backup
+                           else "cut_errors.store_failed") from exc
     finally:
         shutil.rmtree(work, ignore_errors=True)
 

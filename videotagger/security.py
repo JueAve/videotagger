@@ -10,6 +10,8 @@ from urllib.parse import urlsplit
 from starlette.types import ASGIApp, Receive, Scope, Send
 from starlette.responses import JSONResponse
 
+from . import i18n
+
 ALLOWED_HOSTS = {"127.0.0.1", "localhost"}
 WRITE_METHODS = {"POST", "PUT", "PATCH", "DELETE"}
 
@@ -33,17 +35,17 @@ class LocalOnlyMiddleware:
         headers = {k.decode("latin-1").lower(): v.decode("latin-1") for k, v in scope["headers"]}
         host = headers.get("host", "")
         if _host_only(host) not in ALLOWED_HOSTS:
-            await JSONResponse({"error": "Unzulässiger Host"}, status_code=403)(scope, receive, send)
+            await JSONResponse({"error": i18n.t("errors.host_forbidden")}, status_code=403)(scope, receive, send)
             return
         if scope["method"] in WRITE_METHODS:
             origin = headers.get("origin")
             ctype = headers.get("content-type", "").split(";")[0].strip().lower()
             if not origin or not self._same_origin(origin, host):
-                await JSONResponse({"error": "Unzulässiger Ursprung"}, status_code=403)(scope, receive, send)
+                await JSONResponse({"error": i18n.t("errors.origin_forbidden")}, status_code=403)(scope, receive, send)
                 return
             has_body = headers.get("content-length", "0") != "0" or "transfer-encoding" in headers
             if has_body and ctype != "application/json":
-                await JSONResponse({"error": "Nur JSON-Anfragen erlaubt"}, status_code=415)(scope, receive, send)
+                await JSONResponse({"error": i18n.t("errors.json_only")}, status_code=415)(scope, receive, send)
                 return
         await self.app(scope, receive, send)
 

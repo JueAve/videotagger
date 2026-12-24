@@ -15,7 +15,7 @@ version = { attr = "videotagger.__paketversion__" }
 include = ["videotagger*"]
 
 [tool.setuptools.package-data]
-videotagger = ["static/**/*"]
+videotagger = ["static/**/*", "locales/*.json"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]

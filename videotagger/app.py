@@ -6,7 +6,7 @@ import logging
 import os
 import sqlite3
 import threading
-from contextlib import asynccontextmanager
+from contextlib import asynccontextmanager, closing
 from pathlib import Path
 from typing import Iterator
 
@@ -15,7 +15,7 @@ from fastapi.responses import FileResponse, JSONResponse, Response, StreamingRes
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field
 
-from . import __version__, csvimport, cutting, database as db, folders, library, playlist, search as searching, sqlconsole, tagging
+from . import __version__, csvimport, cutting, database as db, folders, i18n, library, playlist, search as searching, sqlconsole, tagging
 from .config import Config
 from .errors import AppError
 from .paths import long_path
@@ -122,6 +122,8 @@ class SettingsIn(BaseModel):
     cut_backup: bool | None = None
     cut_trash: bool | None = None
     theme: str | None = None
+    # „auto“ oder eine installierte Sprache (Datei in locales/)
+    language: str | None = None
     # Nur die übergebenen Haken werden geändert
     dashboard_filter: DashboardFilterIn | None = None
 
@@ -184,6 +186,10 @@ def create_app(cfg: Config) -> FastAPI:
     app = FastAPI(title="VideoTagger", version=__version__, lifespan=lifespan,
                   docs_url=None, redoc_url=None, openapi_url=None)
     app.add_middleware(LocalOnlyMiddleware, port=cfg.port)
+    # Zuletzt hinzugefügt läuft zuerst: auch Ablehnungen der Sicherheitsprüfung sind übersetzt
+    app.add_middleware(i18n.LanguageMiddleware, setting=lambda: app.state.language)
+    with closing(db.connect(cfg.database)) as conn:
+        app.state.language = db.get_setting(conn, "language")
     app.state.cfg = cfg
     app.state.scanner = scanner
     app.state.streams = streams
@@ -200,8 +206,8 @@ def create_app(cfg: Config) -> FastAPI:
     @app.exception_handler(AppError)
     async def app_error(req: Request, exc: AppError):
         if req.url.path.endswith("/stream") or exc.status >= 500:
-            log.warning("%s %s -> %s: %s", req.method, req.url.path, exc.status, exc.message)
-        return JSONResponse({"error": exc.message, **exc.extra}, status_code=exc.status)
+            log.warning("%s %s -> %s: %s", req.method, req.url.path, exc.status, exc.log_message)
+        return JSONResponse({"error": exc.message, "code": exc.key, **exc.extra}, status_code=exc.status)
 
     # ----- System -------------------------------------------------------------
     @app.get("/api/system")
@@ -220,7 +226,7 @@ def create_app(cfg: Config) -> FastAPI:
         """Server beenden (Knopf in den Einstellungen; wichtig ohne Terminal, z. B. AppImage)."""
         stop = getattr(request.app.state, "request_shutdown", None)
         if stop is None:
-            raise AppError(501, "Beenden ist nur beim Start über python -m videotagger möglich.")
+            raise AppError(501, "errors.shutdown_unavailable")
         streams.stop_all()
         threading.Timer(0.3, stop).start()
         return {"ok": True}
@@ -253,11 +259,11 @@ def create_app(cfg: Config) -> FastAPI:
                 if not e.startswith("."):
                     e = "." + e
                 if len(e) < 2 or any(c in e for c in "/\\ *?"):
-                    raise AppError(400, f"Ungültige Dateiendung: {e}")
+                    raise AppError(400, "errors.extension_invalid", {"extension": e})
                 if e not in exts:
                     exts.append(e)
             if not exts:
-                raise AppError(400, "Mindestens eine Dateiendung ist erforderlich.")
+                raise AppError(400, "errors.extension_required")
             db.set_setting(conn, "extensions", exts)
         if body.scan_on_start is not None:
             db.set_setting(conn, "scan_on_start", body.scan_on_start)
@@ -267,13 +273,19 @@ def create_app(cfg: Config) -> FastAPI:
             db.set_setting(conn, "cut_trash", body.cut_trash)
         if body.theme is not None:
             if body.theme not in ("auto", "light", "dark"):
-                raise AppError(400, f"Unbekannte Darstellung: {body.theme}")
+                raise AppError(400, "errors.theme_unknown", {"theme": body.theme})
             db.set_setting(conn, "theme", body.theme)
+        if body.language is not None:
+            if body.language != i18n.AUTO and body.language not in i18n.catalogs():
+                raise AppError(400, "errors.language_unknown", {"language": body.language})
+            db.set_setting(conn, "language", body.language)
         if body.dashboard_filter is not None:
             current = _dashboard_filter(conn)
             current.update(body.dashboard_filter.model_dump(exclude_none=True))
             db.set_setting(conn, "dashboard_filter", current)
         conn.commit()
+        if body.language is not None:
+            app.state.language = body.language
         return get_settings(conn)
 
     # ----- Ordner -------------------------------------------------------------
@@ -288,7 +300,7 @@ def create_app(cfg: Config) -> FastAPI:
     @app.patch("/api/folders/{folder_id}")
     def patch_folder(folder_id: int, body: FolderPatch, conn=Conn):
         if scanner.running:
-            raise AppError(409, "Während eines Scans können Ordner nicht geändert werden.")
+            raise AppError(409, "errors.scan_folder_change")
         result: dict = {"id": folder_id}
         if body.path is not None:
             result.update(folders.relocate_folder(conn, folder_id, body.path))
@@ -300,7 +312,7 @@ def create_app(cfg: Config) -> FastAPI:
     @app.delete("/api/folders/{folder_id}")
     def delete_folder(folder_id: int, body: FolderDelete, conn=Conn):
         if scanner.running:
-            raise AppError(409, "Während eines Scans können Ordner nicht entfernt werden.")
+            raise AppError(409, "errors.scan_folder_delete")
         return folders.delete_folder(conn, folder_id, body.delete_videos)
 
     # ----- Scan -----------------------------------------------------------------
@@ -311,7 +323,7 @@ def create_app(cfg: Config) -> FastAPI:
     @app.post("/api/scan", status_code=202)
     def scan_start(_body: Empty | None = None):
         if not scanner.start():
-            raise AppError(409, "Es läuft bereits ein Scan.")
+            raise AppError(409, "errors.scan_running")
         return scan_status()
 
     @app.post("/api/scan/cancel")
@@ -394,9 +406,9 @@ def create_app(cfg: Config) -> FastAPI:
     @app.post("/api/videos/{video_id}/cut")
     def cut_video(video_id: int, body: CutIn, conn=Conn):
         if scanner.running:
-            raise AppError(409, "Während eines Scans kann nicht geschnitten werden.")
+            raise AppError(409, "errors.scan_cut")
         if not cut_lock.acquire(blocking=False):
-            raise AppError(409, "Es wird bereits ein anderes Video geschnitten.")
+            raise AppError(409, "cut_errors.busy")
         try:
             # Wiedergabe dieses Tabs beenden, damit die Datei nicht mehr geöffnet ist (Windows)
             streams.stop_tab(body.tab[:64])
@@ -415,17 +427,17 @@ def create_app(cfg: Config) -> FastAPI:
             (video_id,),
         ).fetchone()
         if row is None:
-            raise AppError(404, "Video nicht gefunden.")
+            raise AppError(404, "errors.video_not_found")
         path = row["path"]
         if row["status"] == "missing" or not os.path.isfile(long_path(path)):
-            raise AppError(404, "Die Videodatei ist nicht verfügbar.")
+            raise AppError(404, "errors.video_unavailable")
         mode = delivery_mode(row["container"], row["video_codec"], row["audio_codec"])
         if mode == DIRECT:
             streams.stop_tab(tab)
             media = "video/webm" if row["container"] == "webm" else "video/mp4"
             return FileResponse(long_path(path), media_type=media)
         if not cfg.ffmpeg:
-            raise AppError(503, "FFmpeg ist nicht installiert. Dieses Video kann nicht abgespielt werden.")
+            raise AppError(503, "errors.ffmpeg_missing")
         args = ffmpeg_stream_args(cfg.ffmpeg, path, t, row["video_codec"], row["audio_codec"])
         proc = streams.start(tab[:64], args)
         return StreamingResponse(
@@ -485,7 +497,7 @@ def create_app(cfg: Config) -> FastAPI:
         elif fmt == "csv":
             body, media = playlist.to_csv(rows), "text/csv; charset=utf-8"
         else:
-            raise AppError(400, f"Unbekanntes Exportformat: {fmt}")
+            raise AppError(400, "errors.export_format_unknown", {"format": fmt})
         name = playlist.export_filename(fmt, q)
         return Response(body, media_type=media, headers={
             "Content-Disposition": playlist.content_disposition(name),
@@ -522,7 +534,7 @@ def create_app(cfg: Config) -> FastAPI:
     @app.post("/api/import/csv")
     def post_csv_import(body: CsvImportIn, conn=Conn):
         if scanner.running:
-            raise AppError(409, "Während eines Scans kann keine CSV-Datei importiert werden.")
+            raise AppError(409, "errors.scan_csv_import")
         result = csvimport.apply(conn, csvimport.decode_upload(body.content), body.mode, body.folders)
         log.info("CSV-Import: %d geändert, %d neu, %d Zeilen übersprungen",
                  result["changed"], result["created"], result["problem_count"])
@@ -538,5 +550,11 @@ def create_app(cfg: Config) -> FastAPI:
         return sqlconsole.run_query(cfg.database, body.query)
 
     # ----- Frontend -------------------------------------------------------------
+    @app.get("/api/i18n.js")
+    def get_i18n_script():
+        """Texte der gewählten Sprache; jede Seite lädt sie im <head>."""
+        return Response(i18n.browser_script(), media_type="text/javascript; charset=utf-8",
+                        headers={"Cache-Control": "no-store"})
+
     app.mount("/", FrontendFiles(directory=STATIC_DIR, html=True), name="static")
     return app

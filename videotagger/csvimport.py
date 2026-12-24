@@ -22,7 +22,7 @@ import unicodedata
 from dataclasses import dataclass, field
 from datetime import datetime, timezone
 
-from . import database as db
+from . import database as db, i18n
 from .errors import AppError
 from .folders import check_new_path
 from .paths import canonical_folder, folder_reachable, is_within, long_path, normkey
@@ -33,7 +33,7 @@ MODES = ("replace", "add")
 MAX_BYTES = 50 * 1024 * 1024
 MAX_LISTED = 200  # höchstens so viele Änderungen bzw. Probleme an das Frontend schicken
 
-NOT_FOUND = "Video nicht in der Datenbank gefunden"
+NOT_FOUND = "csv_errors.video_not_found"
 
 # Exportiert wird die Größe in MB mit einer Nachkommastelle
 _SIZE_TOLERANCE = 0.051
@@ -78,11 +78,11 @@ class _RowError(Exception):
 # ---------------------------------------------------------------------------
 def decode_upload(content: str) -> bytes:
     if len(content) > MAX_BYTES * 4 // 3 + 4:
-        raise AppError(413, "Die CSV-Datei ist zu groß (höchstens 50 MB).")
+        raise AppError(413, "csv_errors.too_big")
     try:
         return base64.b64decode(content, validate=True)
     except (binascii.Error, ValueError) as exc:
-        raise AppError(400, "Die Datei konnte nicht übertragen werden.") from exc
+        raise AppError(400, "csv_errors.transfer") from exc
 
 
 def _decode(data: bytes) -> tuple[str, bool]:
@@ -96,7 +96,7 @@ def _decode(data: bytes) -> tuple[str, bool]:
     try:
         return data.decode("cp1252"), False
     except UnicodeDecodeError as exc:
-        raise AppError(400, "Die Datei ist keine lesbare CSV-Datei. Bitte als „CSV UTF-8“ speichern.") from exc
+        raise AppError(400, "csv_errors.unreadable") from exc
 
 
 def _unescape(value: str) -> str:
@@ -126,7 +126,7 @@ def _basename(path: str) -> str:
 def parse(data: bytes) -> tuple[list[_Row], bool]:
     text, unicode_ok = _decode(data)
     if "\0" in text:
-        raise AppError(400, "Die Datei ist keine CSV-Datei.")
+        raise AppError(400, "csv_errors.not_csv")
     lines = text.splitlines()
     first = 0
     forced = None
@@ -173,22 +173,20 @@ def parse(data: bytes) -> tuple[list[_Row], bool]:
                 csv_folder=folder,
             ))
     except csv.Error as exc:
-        raise AppError(400, f"Die CSV-Datei ist nach Zeile {line} beschädigt, vermutlich fehlt ein "
-                            f"Anführungszeichen.") from exc
+        raise AppError(400, "csv_errors.broken", {"line": line}) from exc
     if not rows:
-        raise AppError(400, "Die CSV-Datei enthält keine Videos.")
+        raise AppError(400, "csv_errors.no_videos")
     return rows, unicode_ok
 
 
 def _check_header(header: list[str]) -> None:
     double = [c for c in CSV_COLUMNS if header.count(c) > 1]
     if double:
-        raise AppError(400, f"Die Spalte „{double[0]}“ kommt mehrfach vor.")
+        raise AppError(400, "csv_errors.column_twice", {"column": double[0]})
     if "pfad" not in header and not {"dateiname", "groesse_mb"} <= set(header):
-        raise AppError(400, "Das ist keine exportierte CSV-Datei: In der ersten Zeile fehlt die Spalte „pfad“ "
-                            "(oder „dateiname“ zusammen mit „groesse_mb“).")
+        raise AppError(400, "csv_errors.not_exported")
     if "tags" not in header and "bewertung" not in header:
-        raise AppError(400, "Die CSV-Datei enthält weder die Spalte „tags“ noch „bewertung“.")
+        raise AppError(400, "csv_errors.no_data_columns")
 
 
 def split_tags(text: str, current: list[str]) -> list[str]:
@@ -229,7 +227,7 @@ def _parse_rating(value: str) -> int | None:
         return None
     m = re.fullmatch(r"([0-5])(?:[.,]0+)?", value)
     if m is None:
-        raise _RowError(f"Ungültige Bewertung „{value}“, erlaubt sind 1 bis 5 oder leer")
+        raise _RowError(i18n.t("csv_errors.rating_invalid", rating=value))
     return int(m.group(1)) or None
 
 
@@ -286,13 +284,13 @@ def _folder_info(csv_folder: str, wanted: str) -> dict:
         if os.path.isabs(csv_folder) and folder_reachable(csv_folder):
             info["target"] = csv_folder
         else:
-            info["error"] = "Diesen Ordner gibt es hier nicht. Bitte angeben, wo die Videos auf diesem Rechner liegen."
+            info["error"] = i18n.t("csv_errors.folder_not_here")
         return info
     path = os.path.expanduser(wanted)
     if not os.path.isabs(path):
-        info["error"] = "Bitte einen absoluten Pfad angeben."
+        info["error"] = i18n.t("errors.folder_path_absolute")
     elif "\0" in path or not folder_reachable(path):
-        info["error"] = "Der Ordner existiert nicht oder ist nicht erreichbar."
+        info["error"] = i18n.t("csv_errors.folder_unreachable")
     else:
         info["target"], info["mapped"] = canonical_folder(path), True
     return info
@@ -341,8 +339,8 @@ class _Matcher:
         if v is not None:
             return self._existing(row, v), True
         if problem is None and row.path != row.csv_path:
-            problem = _RowError(f"Datei nicht vorhanden: {row.path}")
-        raise problem or _RowError(NOT_FOUND)
+            problem = _RowError(i18n.t("csv_errors.file_not_found", path=row.path))
+        raise problem or _RowError(i18n.t(NOT_FOUND))
 
     @staticmethod
     def _existing(row: _Row, v: sqlite3.Row) -> _Target:
@@ -358,7 +356,7 @@ class _Matcher:
         # Mehrere gleiche Dateien: der Eintrag mit den meisten gleichen Unterordnern, wenn eindeutig
         ranked = sorted(((_common_tail(row.path, v["path"]), v["id"], v) for v in found), reverse=True)
         if ranked[0][0] == ranked[1][0]:
-            raise _RowError("Mehrere Videos mit diesem Namen und dieser Größe, Zuordnung nicht eindeutig")
+            raise _RowError(i18n.t("csv_errors.ambiguous"))
         return ranked[0][2]
 
     def _new(self, row: _Row) -> _Target | None:
@@ -383,7 +381,7 @@ class _Matcher:
         if not os.path.isfile(long_path(path)):
             return None
         if os.path.splitext(path)[1].lower() not in self.extensions:
-            raise _RowError("Dateiendung ist in den Einstellungen nicht eingetragen")
+            raise _RowError(i18n.t("csv_errors.extension_not_enabled"))
         return _Target(row, None, os.path.basename(path), path, root=root, size_bytes=st.st_size)
 
     def _csv_root(self, folder: str) -> str | None:
@@ -395,7 +393,7 @@ class _Matcher:
                     result = check_new_path(self.conn, folder)
                     known = next((r for r in self.new_roots if normkey(r) == normkey(result)), None)
                     if known is None and any(is_within(result, r) or is_within(r, result) for r in self.new_roots):
-                        result = _RowError(f"Der Ordner {folder} überschneidet sich mit einem anderen Ordner der CSV")
+                        result = _RowError(i18n.t("csv_errors.folder_overlap", folder=folder))
                     else:
                         result = known or result
                 except AppError as exc:
@@ -431,14 +429,14 @@ def _resolve_tags(names: list[str], known: dict[str, str], pending: dict[str, st
             try:
                 pending[key] = clean_name(name)
             except AppError as exc:
-                raise _RowError(f"Tag „{name[:80]}“: {exc.message.rstrip('.')}") from exc
+                raise _RowError(i18n.t("csv_errors.tag_invalid", name=name[:80], detail=exc.message.rstrip('.'))) from exc
         result.setdefault(key, known.get(key) or pending[key])
     return list(result.values())
 
 
 def _build_plan(conn: sqlite3.Connection, data: bytes, mode: str, folder_map: dict[str, str]) -> _Plan:
     if mode not in MODES:
-        raise AppError(400, f"Unbekannte Importart: {mode}")
+        raise AppError(400, "csv_errors.mode_unknown", {"mode": mode})
     rows, unicode_ok = parse(data)
     folders = _map_folders(rows, folder_map)
     by_folder = {f["csv"]: f for f in folders}
@@ -460,7 +458,7 @@ def _build_plan(conn: sqlite3.Connection, data: bytes, mode: str, folder_map: di
             by_folder[row.csv_folder]["found"] += 1
         key = normkey(target.path)
         if key in first_line:
-            problem(row, f"Video kommt mehrfach vor, es gilt Zeile {first_line[key]}")
+            problem(row, i18n.t("csv_errors.duplicate", line=first_line[key]))
             continue
         first_line[key] = row.line
         matched.append((target, via_name))
@@ -532,7 +530,7 @@ def _summary(plan: _Plan) -> dict:
         "changes": changes,
         "problems": plan.problems[:MAX_LISTED],
         "problem_count": len(plan.problems),
-        "not_found": sum(p["message"] == NOT_FOUND for p in plan.problems),
+        "not_found": sum(p["message"] == i18n.t(NOT_FOUND) for p in plan.problems),
         "unicode": plan.unicode_ok,
     }
 

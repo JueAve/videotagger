@@ -15,7 +15,7 @@ const Bulk = (() => {
     onDone = opts.onDone;
     const th = document.createElement("th");
     th.className = "sel";
-    th.innerHTML = `<input type="checkbox" id="bulk-all" title="Alle auf dieser Seite auswählen" aria-label="Alle auswählen">`;
+    th.innerHTML = `<input type="checkbox" id="bulk-all" title="${te("bulk.select_page")}" aria-label="${te("bulk.select_all")}">`;
     table.querySelector("thead tr").prepend(th);
     $("#bulk-all").addEventListener("change", e => {
       rows().forEach(tr => toggle(Number(tr.dataset.id), e.target.checked));
@@ -45,7 +45,7 @@ const Bulk = (() => {
       if (tr.querySelector("td.sel")) return;
       const td = document.createElement("td");
       td.className = "sel";
-      if (tr.dataset.id) td.innerHTML = `<label><input type="checkbox" data-sel="${tr.dataset.id}" aria-label="Auswählen"></label>`;
+      if (tr.dataset.id) td.innerHTML = `<label><input type="checkbox" data-sel="${tr.dataset.id}" aria-label="${te("bulk.select")}"></label>`;
       else {
         const only = tr.querySelector("td[colspan]");
         if (only) { only.colSpan += 1; return; }
@@ -69,7 +69,7 @@ const Bulk = (() => {
     all.checked = list.length > 0 && onPage === list.length;
     all.indeterminate = onPage > 0 && onPage < list.length;
     $("#bulk-bar").classList.toggle("hidden", selected.size === 0);
-    $("#bulk-count").textContent = `${fmtNumber(selected.size)} ausgewählt`;
+    $("#bulk-count").textContent = t("bulk.selected", { count: selected.size });
     renderPicked();
   }
 
@@ -81,12 +81,12 @@ const Bulk = (() => {
       <strong id="bulk-count"></strong>
       <div class="bulk-tags">
         <div id="bulk-picked" class="chips"></div>
-        <input id="bulk-input" type="text" list="bulk-taglist" placeholder="Tag eingeben, Enter…" autocomplete="off" maxlength="64">
+        <input id="bulk-input" type="text" list="bulk-taglist" placeholder="${te("bulk.input_placeholder")}" autocomplete="off" maxlength="64">
         <datalist id="bulk-taglist"></datalist>
       </div>
-      <button id="bulk-add" class="primary" title="Gewählte Tags allen ausgewählten Videos hinzufügen">Hinzufügen</button>
-      <button id="bulk-remove" title="Gewählte Tags bei allen ausgewählten Videos entfernen">Entfernen</button>
-      <button id="bulk-clear" class="link" title="Auswahl aufheben (Esc)">Auswahl aufheben</button>`;
+      <button id="bulk-add" class="primary" title="${te("bulk.add_title")}">${te("bulk.add")}</button>
+      <button id="bulk-remove" title="${te("bulk.remove_title")}">${te("common.remove")}</button>
+      <button id="bulk-clear" class="link" title="${te("bulk.clear_title")}">${te("bulk.clear")}</button>`;
     document.body.append(bar);
     const input = $("#bulk-input");
     input.addEventListener("focus", loadTags);
@@ -128,10 +128,12 @@ const Bulk = (() => {
   function renderPicked() {
     const box = $("#bulk-picked");
     if (!box) return;
-    box.innerHTML = picked.map((t, i) =>
-      `<span class="chip${t.id ? "" : " new"}" title="${t.id ? "" : "Neuer Tag"}">${esc(t.name)}<button data-i="${i}" title="Entfernen">×</button></span>`).join("");
+    box.innerHTML = picked.map((tag, i) =>
+      `<span class="chip${tag.id ? "" : " new"}" title="${tag.id ? "" : te("bulk.new_tag")}">${esc(tag.name)}<button data-i="${i}" title="${te("common.remove")}">×</button></span>`).join("");
     $("#bulk-add").disabled = $("#bulk-remove").disabled = !picked.length;
   }
+
+  const quoted = list => list.map(p => t("common.quoted", { text: p.name })).join(", ");
 
   async function apply(mode) {
     const pending = $("#bulk-input").value.trim();
@@ -139,22 +141,23 @@ const Bulk = (() => {
     if (!picked.length || !selected.size) return;
     const fresh = picked.filter(t => !t.id);
     if (mode === "remove" && fresh.length) {
-      toast(`Unbekannte Tags werden ignoriert: ${fresh.map(t => t.name).join(", ")}`, true);
+      toast(t("bulk.unknown_ignored", { tags: fresh.map(f => f.name).join(", ") }), true);
     }
     if (mode === "add" && fresh.length) {
-      if (!(await confirmBox("Neue Tags anlegen?", `${fresh.map(t => `„${t.name}“`).join(", ")} gibt es noch nicht und wird angelegt.`, "Anlegen"))) return;
-      for (const t of fresh) t.id = (await api("POST", "/api/tags", { name: t.name })).id;
+      if (!(await confirmBox(t("bulk.create_title"),
+        t("bulk.create_text", { count: fresh.length, tags: quoted(fresh) }), t("common.create")))) return;
+      for (const f of fresh) f.id = (await api("POST", "/api/tags", { name: f.name })).id;
     }
     const ids = picked.filter(t => t.id).map(t => t.id);
     if (!ids.length) return;
     const n = selected.size;
-    if (mode === "remove" && !(await confirmBox("Tags entfernen?",
-      `${picked.filter(t => t.id).map(t => `„${t.name}“`).join(", ")} bei ${fmtNumber(n)} Video${n === 1 ? "" : "s"} entfernen?`, "Entfernen", true))) return;
+    if (mode === "remove" && !(await confirmBox(t("bulk.remove_confirm_title"),
+      t("bulk.remove_confirm_text", { count: n, tags: quoted(picked.filter(p => p.id)) }), t("common.remove"), true))) return;
     const r = await api("POST", "/api/videos/tags", { video_ids: [...selected], [mode]: ids });
     if (mode === "add") rememberRecent(picked.filter(t => t.id).reverse());
     toast(mode === "add"
-      ? `${fmtNumber(r.videos)} Video${r.videos === 1 ? "" : "s"} getaggt (${fmtNumber(r.added)} neue Zuordnungen)`
-      : `${fmtNumber(r.removed)} Zuordnungen entfernt`);
+      ? t("bulk.tagged", { count: r.videos, added: fmtNumber(r.added) })
+      : t("bulk.removed", { count: r.removed }));
     picked = [];
     selected.clear();
     sync();

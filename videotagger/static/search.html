@@ -3,94 +3,91 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>VideoTagger – Suche</title>
+  <title data-i18n="search.page_title">VideoTagger</title>
   <link rel="icon" href="/favicon.svg" type="image/svg+xml">
   <link rel="stylesheet" href="/css/app.css">
+  <script src="/api/i18n.js"></script>
+  <script src="/vendor/i18next.min.js"></script>
+  <script src="/js/i18n.js"></script>
   <script src="/js/theme.js"></script>
 </head>
 <body>
 <main>
   <div class="tabs">
-    <button class="tab active" data-tab="tags">Tag-Suche</button>
-    <button class="tab" data-tab="sql">SQL-Konsole</button>
+    <button class="tab active" data-tab="tags" data-i18n="search.tab_tags"></button>
+    <button class="tab" data-tab="sql" data-i18n="search.tab_sql"></button>
   </div>
 
   <section id="tab-tags">
     <div class="panel">
       <form id="search-form">
         <div class="autocomplete">
-          <input id="q" type="text" autocomplete="off" spellcheck="false"
-                 placeholder='z. B. Urlaub UND (Strand ODER Berge) UND NICHT "Road Trip"'>
+          <input id="q" type="text" autocomplete="off" spellcheck="false" data-i18n-attr="placeholder:search.query_placeholder">
           <div id="suggestions" class="suggestions hidden"></div>
         </div>
         <div id="q-preview" class="query-preview small"></div>
         <div class="row filters">
-          <input id="name" type="search" placeholder="Dateiname enthält…" class="grow">
-          <select id="status" title="Tag-Status">
-            <option value="all">Alle Videos</option>
-            <option value="tagged">Nur getaggte</option>
-            <option value="untagged">Nur ungetaggte</option>
+          <input id="name" type="search" class="grow" data-i18n-attr="placeholder:search.name_placeholder">
+          <select id="status" data-i18n-attr="title:search.status_title">
+            <option value="all" data-i18n="search.status_all"></option>
+            <option value="tagged" data-i18n="search.status_tagged"></option>
+            <option value="untagged" data-i18n="search.status_untagged"></option>
           </select>
-          <select id="folder" title="Ordner"><option value="">Alle Ordner</option></select>
-          <select id="rating" title="Bewertung">
-            <option value="">Jede Bewertung</option>
-            <optgroup label="Genau">
+          <select id="folder" data-i18n-attr="title:common.folder"><option value="" data-i18n="search.all_folders"></option></select>
+          <select id="rating" data-i18n-attr="title:common.rating">
+            <option value="" data-i18n="search.rating_any"></option>
+            <optgroup data-i18n-attr="label:search.rating_exact">
               <option value="5">★★★★★</option>
               <option value="4">★★★★</option>
               <option value="3">★★★</option>
               <option value="2">★★</option>
               <option value="1">★</option>
             </optgroup>
-            <optgroup label="Mindestens">
-              <option value=">=4">ab ★★★★</option>
-              <option value=">=3">ab ★★★</option>
-              <option value=">=2">ab ★★</option>
-              <option value=">=1">bewertet</option>
+            <optgroup data-i18n-attr="label:search.rating_min">
+              <option value=">=4" data-i18n="search.rating_from" data-i18n-params='{"stars": "★★★★"}'></option>
+              <option value=">=3" data-i18n="search.rating_from" data-i18n-params='{"stars": "★★★"}'></option>
+              <option value=">=2" data-i18n="search.rating_from" data-i18n-params='{"stars": "★★"}'></option>
+              <option value=">=1" data-i18n="search.rating_rated"></option>
             </optgroup>
-            <option value="keine">Nicht bewertet</option>
+            <option value="keine" data-i18n="search.rating_none"></option>
           </select>
-          <select id="sort" title="Sortierung">
-            <option value="path:asc">Pfad (A–Z)</option>
-            <option value="path:desc">Pfad (Z–A)</option>
-            <option value="name:asc">Name (A–Z)</option>
-            <option value="name:desc">Name (Z–A)</option>
-            <option value="duration:desc">Laufzeit (längste zuerst)</option>
-            <option value="duration:asc">Laufzeit (kürzeste zuerst)</option>
-            <option value="imported:desc">Importdatum (neueste zuerst)</option>
-            <option value="imported:asc">Importdatum (älteste zuerst)</option>
-            <option value="rating:desc">Bewertung (beste zuerst)</option>
-            <option value="rating:asc">Bewertung (schlechteste zuerst)</option>
+          <select id="sort" data-i18n-attr="title:sort.label">
+            <option value="path:asc" data-i18n="sort.path_asc"></option>
+            <option value="path:desc" data-i18n="sort.path_desc"></option>
+            <option value="name:asc" data-i18n="sort.name_asc"></option>
+            <option value="name:desc" data-i18n="sort.name_desc"></option>
+            <option value="duration:desc" data-i18n="sort.duration_desc"></option>
+            <option value="duration:asc" data-i18n="sort.duration_asc"></option>
+            <option value="imported:desc" data-i18n="sort.imported_desc"></option>
+            <option value="imported:asc" data-i18n="sort.imported_asc"></option>
+            <option value="rating:desc" data-i18n="sort.rating_desc"></option>
+            <option value="rating:asc" data-i18n="sort.rating_asc"></option>
           </select>
-          <label class="small"><input id="missing" type="checkbox"> auch fehlende anzeigen</label>
-          <button class="primary">Suchen</button>
+          <label class="small"><input id="missing" type="checkbox"> <span data-i18n="search.include_missing"></span></label>
+          <button class="primary" data-i18n="search.submit"></button>
         </div>
       </form>
-      <p class="muted small" style="margin:10px 0 0">
-        Operatoren: <strong>UND</strong>, <strong>ODER</strong>, <strong>NICHT</strong> und Klammern.
-        NICHT bindet stärker als UND, UND stärker als ODER. Tag-Namen mit Leerzeichen in Anführungszeichen.
-        Bewertung im Ausdruck: <code>bewertung:3</code>, <code>bewertung:3-5</code>, <code>bewertung:&gt;=4</code>, <code>bewertung:keine</code>,
-        z. B. <code>ABC UND bewertung:3</code>.
-      </p>
+      <p class="muted small" style="margin:10px 0 0" data-i18n-html="search.help_html"></p>
     </div>
 
     <div class="panel">
       <div class="row" style="margin-bottom:8px">
-        <h2 class="grow" style="margin:0" id="result-title">Ergebnisse</h2>
-        <span class="muted small">Alle Treffer exportieren:</span>
-        <a id="export-m3u" class="button" href="#" download title="Playlist für VLC, mpv und andere Player">M3U</a>
-        <a id="export-csv" class="button" href="#" download title="Übersicht mit technischen Details für Calc oder Excel">CSV</a>
-        <a class="button" href="/settings.html#csv-import" title="Bearbeitete CSV-Datei wieder einlesen (Tags und Bewertungen)">CSV importieren…</a>
+        <h2 class="grow" style="margin:0" id="result-title" data-i18n="search.results"></h2>
+        <span class="muted small" data-i18n="search.export_all"></span>
+        <a id="export-m3u" class="button" href="#" download data-i18n-attr="title:search.export_m3u_title">M3U</a>
+        <a id="export-csv" class="button" href="#" download data-i18n-attr="title:search.export_csv_title">CSV</a>
+        <a class="button" href="/settings.html#csv-import" data-i18n-attr="title:search.import_csv_title" data-i18n="search.import_csv"></a>
       </div>
       <table>
         <thead><tr>
-          <th>Dateiname</th><th>Ordner</th><th style="text-align:right">Laufzeit</th><th>Bewertung</th><th>Tags</th><th></th>
+          <th data-i18n="common.filename"></th><th data-i18n="common.folder"></th><th style="text-align:right" data-i18n="common.duration"></th><th data-i18n="common.rating"></th><th data-i18n="common.tags"></th><th></th>
         </tr></thead>
         <tbody id="results"></tbody>
       </table>
       <div class="pager">
         <span id="page-info" class="muted small"></span>
-        <button id="prev">Zurück</button>
-        <button id="next">Weiter</button>
+        <button id="prev" data-i18n="common.previous"></button>
+        <button id="next" data-i18n="common.next"></button>
       </div>
     </div>
   </section>
@@ -102,24 +99,22 @@
           placeholder="SELECT filename, duration_s FROM videos ORDER BY duration_s DESC LIMIT 20"></textarea>
         <div class="row" style="margin-top:10px">
           <select id="examples" class="grow">
-            <option value="">Beispielabfragen…</option>
+            <option value="" data-i18n="sql.examples"></option>
           </select>
-          <button id="run-sql" class="primary" title="Strg+Enter">Ausführen</button>
+          <button id="run-sql" class="primary" data-i18n-attr="title:sql.run_title" data-i18n="sql.run"></button>
         </div>
-        <p class="muted small" style="margin-bottom:0">
-          Nur SELECT-Abfragen, keine Änderungen (INSERT, UPDATE, DELETE, DROP …). Höchstens 1.000 Zeilen, Abbruch nach 10 Sekunden.
-        </p>
+        <p class="muted small" style="margin-bottom:0" data-i18n="sql.hint"></p>
       </div>
       <div class="panel schema">
-        <h2>Schema</h2>
+        <h2 data-i18n="sql.schema"></h2>
         <div id="schema" class="small"></div>
       </div>
     </div>
     <div class="panel">
       <div class="row" style="margin-bottom:8px">
-        <div id="sql-info" class="muted small grow">Noch keine Abfrage ausgeführt.</div>
+        <div id="sql-info" class="muted small grow" data-i18n="sql.none_yet"></div>
         <span id="sql-export" class="hidden">
-          <span class="muted small">Videos aus der Spalte id exportieren:</span>
+          <span class="muted small" data-i18n="sql.export_ids"></span>
           <button data-format="m3u">M3U</button>
           <button data-format="csv">CSV</button>
         </span>

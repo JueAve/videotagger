@@ -10,6 +10,16 @@ AppImage und Windows-ZIP und `pyproject.toml` lesen sie von dort.
 
 Jeder Pull Request setzt seine eigene Version (`<Datum>_<Nummer des PRs>`) und trägt hier einen Abschnitt dafür ein.
 
+## 2026-12-24_48
+
+### Hinzugefügt
+- Einstellungen: Die Oberfläche gibt es auf Deutsch, Englisch, Französisch und Spanisch; unter „Sprache“ lässt sich eine installierte Sprache wählen, ohne Wahl gilt die Sprache des Browsers und sonst Deutsch.
+- Sprachen: Eine weitere Sprache braucht nur eine Datei in `videotagger/locales/`; fehlende Texte erscheinen auf Deutsch, `python -m videotagger.i18n` zeigt, was noch fehlt.
+
+### Geändert
+- Datum, Zahlen und alphabetische Sortierung in der Oberfläche richten sich nach der gewählten Sprache, ebenso der Bewertungsteil im Dateinamen eines Exports.
+- SQL-Konsole: Die Spalten der Beispielabfragen „Längste Videos“ und „Videos nach Codec“ heißen in allen Sprachen `duration_min` und `videos`.
+
 ## 2026-12-24_47
 
 ### Geändert

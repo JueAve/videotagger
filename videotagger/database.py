@@ -22,6 +22,8 @@ DEFAULT_SETTINGS: dict[str, Any] = {
     "cut_trash": True,
     # Hell/Dunkel: "auto" folgt der Systemeinstellung
     "theme": "auto",
+    # Sprache der Oberfläche: "auto" folgt dem Browser, sonst Name der Datei in locales/ ohne .json
+    "language": "auto",
     # Schnellfilter im Dashboard: Haken an = mit Tag bzw. Bewertung, aus = ohne
     "dashboard_filter": {"tagged": False, "rated": False},
 }

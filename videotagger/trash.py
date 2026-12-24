@@ -10,6 +10,7 @@ import time
 from datetime import datetime
 from urllib.parse import quote
 
+from . import i18n
 from .errors import AppError
 from .paths import IS_WINDOWS
 
@@ -39,14 +40,13 @@ def move_to_trash(path: str) -> None:
     if _no_recycle_bin(path):
         raise AppError(
             409,
-            "Die Datei liegt auf einem Netzlaufwerk ohne Papierkorb. "
-            "Sie wurde nicht gelöscht; bitte im Explorer löschen.",
+            "errors.trash_network",
         )
     try:
         from send2trash import send2trash
         from send2trash.exceptions import TrashPermissionError
     except ImportError as e:  # pragma: no cover - Abhängigkeit fehlt
-        raise AppError(500, "Das Paket send2trash fehlt. Bitte start.bat/start.sh erneut ausführen.") from e
+        raise AppError(500, "errors.trash_package_missing") from e
 
     # Unter Windows kann die Datei kurz noch vom Player geöffnet sein
     for attempt in range(10):
@@ -55,11 +55,10 @@ def move_to_trash(path: str) -> None:
             return
         except TrashPermissionError as e:
             log.warning("Papierkorb nicht verfügbar für %s: %s", path, e)
-            raise AppError(409, "Für dieses Laufwerk gibt es keinen Papierkorb. Die Datei wurde nicht gelöscht.") from e
+            raise AppError(409, "errors.trash_unavailable") from e
         except PermissionError as e:
             if attempt == 9:
-                raise AppError(409, "Die Datei ist noch geöffnet und konnte nicht in den Papierkorb "
-                                    "verschoben werden. Bitte später erneut versuchen.") from e
+                raise AppError(409, "errors.trash_file_open") from e
             time.sleep(0.3)
         except OSError as e:
             if _home_trash_possible(path, e):
@@ -73,7 +72,7 @@ def move_to_trash(path: str) -> None:
                     e = e2
             else:
                 log.warning("Papierkorb fehlgeschlagen für %s: %s", path, e)
-            raise AppError(500, f"Die Datei konnte nicht in den Papierkorb verschoben werden: {e}") from e
+            raise AppError(500, "errors.trash_failed", {"detail": e}) from e
 
 
 def _home_trash_possible(path: str, error: OSError) -> bool:
@@ -117,7 +116,7 @@ def _move_to_home_trash(path: str) -> None:
             continue
         break
     else:  # pragma: no cover
-        raise OSError(errno.EEXIST, "Kein freier Name im Papierkorb")
+        raise OSError(errno.EEXIST, i18n.t("errors.trash_no_name"))
     with os.fdopen(fd, "w", encoding="utf-8") as f:
         f.write("[Trash Info]\n")
         f.write(f"Path={quote(src)}\n")
