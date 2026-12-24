@@ -10,6 +10,11 @@ AppImage und Windows-ZIP und `pyproject.toml` lesen sie von dort.
 
 Jeder Pull Request setzt seine eigene Version (`<Datum>_<Nummer des PRs>`) und trägt hier einen Abschnitt dafür ein.
 
+## 2026-12-24_53
+
+### Geändert
+- Anleitung: Die READMEs zeigen jetzt Screenshots von Dashboard und Player und sind kürzer; die ausführliche Bedienungsanleitung steht in `docs/bedienung.md` (Englisch: `docs/usage.md`) und liegt auch im Windows-ZIP.
+
 ## 2026-12-24_52
 
 ### Geändert

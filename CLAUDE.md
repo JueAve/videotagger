@@ -1,8 +1,8 @@
 # CLAUDE.md – VideoTagger
 
 Lokale Webanwendung (FastAPI + SQLite + Vanilla-JS) zum Verwalten, Abspielen und Taggen einer Videosammlung
-unter Linux und Windows. Läuft nur auf `127.0.0.1:8421`. Bedienung und Funktionsumfang: siehe `README.de.md`
-(Englisch: `README.md`).
+unter Linux und Windows. Läuft nur auf `127.0.0.1:8421`. Bedienung und Funktionsumfang: siehe `docs/bedienung.md`
+(Englisch: `docs/usage.md`).
 
 ## Grundregeln
 
@@ -15,11 +15,13 @@ unter Linux und Windows. Läuft nur auf `127.0.0.1:8421`. Bedienung und Funktion
 - **Keine Texte im Code**: Alles, was Nutzer in der Oberfläche sehen (auch Fehlermeldungen), steht als Schlüssel in
   `videotagger/locales/*.json`. Deutsch (`de.json`) ist die Quellsprache; neue oder geänderte Texte im selben PR auch in `en`, `fr`
   und `es` ergänzen (siehe „Übersetzungen“). Im Deutschen typografische Anführungszeichen „…“, Gedankenstrich –, `Strg` statt `Ctrl`.
-- Log-Meldungen, Docstrings und Kommentare sind Deutsch. Die README gibt es zweimal mit gleichem Inhalt: `README.md` (Englisch,
-  Startseite auf GitHub) und `README.de.md` (Deutsch). Änderungen immer in beiden.
+- Log-Meldungen, Docstrings und Kommentare sind Deutsch. README und Bedienungsanleitung gibt es je zweimal mit gleichem
+  Inhalt: `README.md` (Startseite auf GitHub) und `docs/usage.md` auf Englisch, `README.de.md` und `docs/bedienung.md` auf Deutsch.
+  Änderungen immer in beiden Sprachen. Die README bleibt kurz, Details gehören in die Anleitung.
+- Screenshots in `docs/images/` sind öffentlich: nur mit erfundenen Beispielvideos aufnehmen, nie mit echten Dateinamen oder Pfaden.
 - Commit-Nachrichten und PR-Titel auf Deutsch, kurz, aus Nutzersicht
   (z. B. „Player: Tag-Knöpfe alphabetisch sortieren“). Branch-Namen kurz und deutsch (`mehrfach-taggen`).
-- Neue Funktionen in `README.de.md` (Abschnitt „Bedienung“) und `README.md` („Usage“) beschreiben und in `CHANGELOG.md` eintragen (siehe unten).
+- Neue Funktionen in `docs/bedienung.md` und `docs/usage.md` beschreiben und in `CHANGELOG.md` eintragen (siehe unten).
 - VideoTagger steht unter CC0 1.0 (`LICENSE`): gemeinfrei, kein Copyright-Vermerk. Einschränkungen nur durch Drittanbieter (FFmpeg usw.), deren Lizenztexte bleiben. Drittsoftware steht mit Lizenz in beiden READMEs („Drittsoftware“/„Third-party software“), neue dort ergänzen. Keine neuen Abhängigkeiten ohne Rückfrage, auch wegen ihrer Lizenz. Sie müssen auch in die Pakete (AppImage, Windows-ZIP) passen.
 
 ## Befehle
@@ -75,7 +77,7 @@ Kommentare wie „(Spezifikation 7.3)“ verweisen auf `Projektspezifikation.pdf
 - **Pfade**: Windows-Laufwerke, UNC-Pfade (`\\nas\...`), lange Pfade und Groß-/Kleinschreibung beachten,
   Vergleiche über `paths.normkey`/`is_within`. Nicht erreichbare Stammverzeichnisse sind kein Fehler.
 - **Frontend**: Vanilla-JS ohne Framework und ohne Build; API-Aufrufe über `api(method, url, body)` aus `common.js`,
-  Nutzerdaten im HTML immer mit `esc()`. Tastenkürzel im Player auch in der `?`-Hilfe und im README ergänzen.
+  Nutzerdaten im HTML immer mit `esc()`. Tastenkürzel im Player auch in der `?`-Hilfe und in beiden Anleitungen (`docs/`) ergänzen.
 - **Sicherheit**: Die Middleware in `security.py` und die drei Schutzstufen der SQL-Konsole nicht aufweichen.
   Änderungen daran brauchen Tests in `tests/test_security.py` bzw. `tests/test_sql.py`.
 

@@ -2,6 +2,8 @@
 import re
 from pathlib import Path
 
+import pytest
+
 ROOT = Path(__file__).resolve().parent.parent
 
 
@@ -21,12 +23,18 @@ def test_no_copyright_notice_of_our_own():
         assert "Copyright (c)" not in read(name), name
 
 
-def test_readme_links_point_to_existing_files_and_headings():
-    for name in ("README.md", "README.de.md"):
-        text = read(name)
-        anchors = {re.sub(r"[^\w\- ]", "", h.lower()).replace(" ", "-") for h in re.findall(r"^#+ (.+)$", text, re.M)}
-        for link in re.findall(r"\]\((?!https?:)([^)]+)\)", text):
-            assert link[1:] in anchors if link.startswith("#") else (ROOT / link).exists(), f"{name}: {link}"
+def heading_anchors(text):
+    return {re.sub(r"[^\w\- ]", "", h.lower()).replace(" ", "-") for h in re.findall(r"^#+ (.+)$", text, re.M)}
+
+
+@pytest.mark.parametrize("name", ["README.md", "README.de.md", "docs/usage.md", "docs/bedienung.md"])
+def test_links_and_images_point_to_existing_files_and_headings(name):
+    for link in re.findall(r"\]\((?!https?:)([^)]+)\)", read(name)):
+        path, _, anchor = link.partition("#")
+        target = (ROOT / name).parent / path if path else ROOT / name
+        assert target.exists(), f"{name}: {link}"
+        if anchor:
+            assert anchor in heading_anchors(target.read_text(encoding="utf-8")), f"{name}: {link}"
 
 
 def test_third_party_software_is_named_in_both_readmes():
