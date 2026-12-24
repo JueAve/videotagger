@@ -10,6 +10,11 @@ AppImage und Windows-ZIP und `pyproject.toml` lesen sie von dort.
 
 Jeder Pull Request setzt seine eigene Version (`<Datum>_<Nummer des PRs>`) und trägt hier einen Abschnitt dafür ein.
 
+## 2026-12-24_50
+
+### Geändert
+- Lizenz: VideoTagger ist jetzt ganz frei (CC0 1.0, gemeinfrei) statt unter der MIT-Lizenz; Einschränkungen gibt es nur noch durch mitgelieferte Programme von Drittanbietern wie FFmpeg.
+
 ## 2026-12-24_49
 
 ### Hinzugefügt
