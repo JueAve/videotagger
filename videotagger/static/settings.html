@@ -66,6 +66,32 @@
     </div>
   </div>
 
+  <div class="panel" id="csv-import">
+    <h2>CSV importieren</h2>
+    <p class="muted small" style="margin-top:0">
+      Liest eine exportierte und bearbeitete CSV-Datei wieder ein. Übernommen werden die Spalten <code>tags</code> (mit Komma
+      getrennt) und <code>bewertung</code>. Videos, die nicht in der CSV stehen, und die Videodateien selbst bleiben unverändert.
+      Vor dem Import zeigt eine Vorschau alle Änderungen.
+    </p>
+    <div class="row">
+      <button id="csv-choose">CSV-Datei wählen…</button>
+      <input id="csv-file" type="file" accept=".csv,text/csv" class="hidden">
+      <span id="csv-name" class="muted small path grow">Keine Datei gewählt</span>
+    </div>
+    <div style="margin-top:12px">
+      <label class="small" style="display:block">
+        <input type="radio" name="csv-mode" value="replace" checked> Wie in der CSV: Tags und Bewertung ersetzen, auch entfernen
+      </label>
+      <label class="small" style="display:block; margin-top:6px">
+        <input type="radio" name="csv-mode" value="add"> Nur ergänzen: nichts entfernen, vorhandene Bewertungen behalten
+      </label>
+      <label class="small" style="display:block; margin-top:10px">
+        <input id="csv-create" type="checkbox" checked> Videos und Ordner aufnehmen, die noch nicht in der Datenbank sind (z. B. bei einer neuen Datenbank)
+      </label>
+    </div>
+    <div id="csv-preview" style="margin-top:16px" class="hidden" aria-live="polite"></div>
+  </div>
+
   <div class="panel">
     <h2>Dateiendungen</h2>
     <form id="ext-form" class="row">
@@ -97,5 +123,6 @@
 <script src="/js/common.js"></script>
 <script src="/js/scan.js"></script>
 <script src="/js/settings.js"></script>
+<script src="/js/csvimport.js"></script>
 </body>
 </html>

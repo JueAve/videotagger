@@ -40,6 +40,7 @@ Kein Build-Schritt fürs Frontend, kein Linter konfiguriert. Python ≥ 3.11.
 | `scanner.py`, `video.py`, `streaming.py` | Hintergrund-Scan, FFprobe, Direkt/Remux/Transkodierung über FFmpeg |
 | `library.py`, `tagging.py`, `search.py` | Dashboard/Player-Abfragen, Tags, Suchsprache (UND/ODER/NICHT, `bewertung:`) |
 | `sqlconsole.py`, `playlist.py` | SQL-Konsole (nur SELECT), Export M3U/CSV |
+| `csvimport.py` | Import bearbeiteter CSV-Exporte (Vorschau, Zuordnung, Tags und Bewertung) |
 | `folders.py`, `paths.py`, `trash.py` | Stammverzeichnisse, plattformabhängige Pfade, Papierkorb |
 | `cutting.py` | Schnitteditor: Bereiche ohne Neukodierung entfernen, Datei ersetzen |
 | `videotagger/static/` | Je Seite eine HTML-Datei + `js/<seite>.js`; gemeinsame Helfer in `js/common.js`, Stil in `css/app.css` |

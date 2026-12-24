@@ -10,6 +10,14 @@ AppImage und Windows-ZIP und `pyproject.toml` lesen sie von dort.
 
 Jeder Pull Request setzt seine eigene Version (`<Datum>_<Nummer des PRs>`) und trägt hier einen Abschnitt dafür ein.
 
+## 2026-12-24_46
+
+### Hinzugefügt
+- Einstellungen: Exportierte und bearbeitete CSV-Dateien lassen sich mit Tags und Bewertungen wieder importieren, in eine bestehende oder eine neue Datenbank; eine Vorschau zeigt vorher alle Änderungen.
+
+### Geändert
+- Export: Tags mit Komma stehen in der CSV-Datei in Anführungszeichen, damit sie beim Import ein Tag bleiben.
+
 ## 2026-12-22_45
 
 ### Behoben

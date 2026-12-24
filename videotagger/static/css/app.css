@@ -491,3 +491,9 @@ main:has(+ .bulk-bar:not(.hidden)), body:has(.bulk-bar:not(.hidden)) main { padd
   background: var(--danger-soft); color: var(--danger);
 }
 .cut-list li button { border: none; background: none; color: inherit; padding: 0 6px; min-width: 0; box-shadow: none; }
+
+/* CSV-Import: Vorschau der Tag-Änderungen */
+#csv-import { scroll-margin-top: 84px; } /* Überschrift nicht hinter der Menüleiste */
+.csv-add, .csv-remove { display: inline-block; margin: 1px 6px 1px 0; }
+.csv-add { color: var(--ok); }
+.csv-remove { color: var(--danger); text-decoration: line-through; }

@@ -28,7 +28,7 @@ def list_folders(conn: sqlite3.Connection) -> list[dict]:
     return result
 
 
-def _check_new_path(conn: sqlite3.Connection, path: str, ignore_id: int | None = None) -> str:
+def check_new_path(conn: sqlite3.Connection, path: str, ignore_id: int | None = None) -> str:
     if not path or not path.strip():
         raise AppError(400, "Bitte einen Ordnerpfad angeben.")
     expanded = os.path.expanduser(path.strip())
@@ -50,7 +50,7 @@ def _check_new_path(conn: sqlite3.Connection, path: str, ignore_id: int | None =
 
 
 def add_folder(conn: sqlite3.Connection, path: str) -> dict:
-    canonical = _check_new_path(conn, path)
+    canonical = check_new_path(conn, path)
     cur = conn.execute(
         "INSERT INTO folders(path, enabled, added_at) VALUES (?, 1, ?)", (canonical, db.now_iso())
     )
@@ -75,7 +75,7 @@ def relocate_folder(conn: sqlite3.Connection, folder_id: int, new_path: str) -> 
     """Stammverzeichnis umziehen: alle Videopfade mit dem alten Präfix umschreiben."""
     folder = _get_folder(conn, folder_id)
     old_root = folder["path"]
-    new_root = _check_new_path(conn, new_path, ignore_id=folder_id)
+    new_root = check_new_path(conn, new_path, ignore_id=folder_id)
     rows = conn.execute("SELECT id, path FROM videos WHERE folder_id = ?", (folder_id,)).fetchall()
     old_len = len(old_root.rstrip("\\/"))
     updated = 0
