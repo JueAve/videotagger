@@ -1,7 +1,9 @@
 """Helfer der Build-Skripte (packaging/gemeinsam.sh)."""
+import json
 import os
 import shutil
 import subprocess
+import sys
 from pathlib import Path
 
 import pytest
@@ -53,3 +55,29 @@ def test_fehlende_programme_werden_genannt():
                                     "packaging/windows/build.sh"])
 def test_syntax(skript):
     assert subprocess.run([BASH, "-n", str(ROOT / skript)]).returncode == 0
+
+
+def test_lizenztexte_werden_kopiert(tmp_path):
+    cache = tmp_path / "pkgs" / "ffmpeg-9.1"
+    (cache / "info" / "licenses").mkdir(parents=True)
+    (cache / "info" / "licenses" / "COPYING.GPLv3").write_text("GPL")
+    (cache / "info" / "about.json").write_text('{"home": "https://ffmpeg.example", "extra": {"remote_url": "https://rezept.example"}}')
+    meta = tmp_path / "env" / "conda-meta"
+    meta.mkdir(parents=True)
+    (meta / "ffmpeg-9.1.json").write_text(json.dumps({
+        "name": "ffmpeg", "version": "9.1", "license": "GPL-3.0-or-later", "url": "https://paket.example",
+        "extracted_package_dir": str(cache)}))
+    ziel = tmp_path / "Lizenzen"
+    r = subprocess.run([sys.executable, str(ROOT / "packaging" / "lizenzen.py"), str(tmp_path / "env"), str(ziel)],
+                       capture_output=True, text=True)
+    assert r.returncode == 0, r.stderr
+    assert (ziel / "ffmpeg" / "COPYING.GPLv3").read_text() == "GPL"
+    uebersicht = (ziel / "PACKAGES.txt").read_text(encoding="utf-8")
+    assert "ffmpeg 9.1" in uebersicht and "GPL-3.0-or-later" in uebersicht and "https://rezept.example" in uebersicht
+
+
+def test_ohne_ffmpeg_lizenz_bricht_der_build_ab(tmp_path):
+    (tmp_path / "conda-meta").mkdir()
+    r = subprocess.run([sys.executable, str(ROOT / "packaging" / "lizenzen.py"), str(tmp_path), str(tmp_path / "z")],
+                       capture_output=True, text=True)
+    assert r.returncode != 0

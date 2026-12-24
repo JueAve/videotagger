@@ -32,6 +32,10 @@ waehle_conda_kanal linux-64
 # 3. VideoTagger mit Abhängigkeiten installieren
 "$APPDIR/usr/bin/python3" -m pip install --no-cache-dir --no-compile -q "$ROOT"
 
+# Lizenztexte sichern, bevor conda-meta wegfällt
+"$APPDIR/usr/bin/python3" "$ROOT/packaging/lizenzen.py" "$APPDIR/usr" "$APPDIR/usr/share/licenses"
+install -m 644 "$ROOT/LICENSE" "$APPDIR/LICENSE"
+
 # 4. Unnötiges entfernen (Header, Doku, statische Bibliotheken, Hardware-Plugins)
 U="$APPDIR/usr"
 rm -rf "$U/include" "$U/man" "$U/conda-meta" "$U/lib/dri" "$U"/lib/openvino-*/ \

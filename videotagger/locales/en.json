@@ -403,6 +403,7 @@
     "version": "Version",
     "database": "Database",
     "log_file": "Log file",
+    "license": "License",
     "not_found": "not found",
     "folder_added_title": "Folder added",
     "folder_added_text": "{{path}}\n\nStart a scan now?",

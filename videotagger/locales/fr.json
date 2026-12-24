@@ -420,6 +420,7 @@
     "version": "Version",
     "database": "Base de données",
     "log_file": "Fichier journal",
+    "license": "Licence",
     "not_found": "introuvable",
     "folder_added_title": "Dossier ajouté",
     "folder_added_text": "{{path}}\n\nLancer une analyse maintenant ?",

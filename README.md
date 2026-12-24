@@ -1,22 +1,55 @@
 # VideoTagger
 
-Lokale Webanwendung zum Verwalten, Abspielen und Verschlagworten einer Videosammlung unter Linux und Windows.
-Videos bleiben an ihrem Ort und werden nur verändert, wenn man sie im Player ausdrücklich schneidet. Pfade, technische Eigenschaften und Tags liegen in einer SQLite-Datenbank.
+**English** | [Deutsch](README.de.md)
 
-## Voraussetzungen
+A local web application for managing, playing and tagging a video collection on Linux and Windows.
+Your videos stay where they are and are only modified if you explicitly cut them in the player. Paths, technical properties and tags are stored in an
+SQLite database. The server only listens on your own computer, and nothing is uploaded anywhere.
 
-- Python 3.11 oder neuer
-- FFmpeg und FFprobe
-  - Linux: `sudo apt install ffmpeg` (bzw. Paketmanager der Distribution)
-  - Windows: `winget install Gyan.FFmpeg` oder Archiv entpacken und den Pfad in `config.json` angeben
+The interface is available in English, German, French and Spanish. [Adding another language](#adding-a-new-language) takes a single file and no code.
 
-## Installation und Start
+## Download
 
-**Am einfachsten:** unter Windows `start.bat` doppelklicken, unter Linux `./start.sh` ausführen.
-Beim ersten Start wird automatisch eine virtuelle Umgebung (`.venv`) angelegt und die benötigten
-Pakete werden installiert (einmalig Internetverbindung nötig). Danach startet der Server und der Browser öffnet sich.
+Get the latest version from the [releases page](https://github.com/JueAve/videotagger/releases/latest). Python and FFmpeg are included, there is nothing to install.
 
-Manuell:
+| System | File | How to start |
+|---|---|---|
+| Windows | `VideoTagger-<version>-windows-x64.zip` | Unzip, then double-click `VideoTagger.bat` |
+| Linux | `VideoTagger-<version>-x86_64.AppImage` | Make it executable, then double-click it |
+
+The server starts and your browser opens <http://127.0.0.1:8421>. To stop it, use **Settings → System → Quit VideoTagger**.
+
+### Windows: ZIP package
+
+The ZIP contains the official Python for Windows, signed by the Python Software Foundation (NuGet package "python"), all required packages and
+FFmpeg/FFprobe. No internet connection is needed. You can also quit by closing the console window. The database and settings are stored in your user profile, so
+a new version can simply replace the folder. Windows SmartScreen may ask for confirmation on the first start because the file was downloaded from the internet.
+The FFmpeg files (from conda-forge) are not digitally signed.
+
+### Linux: AppImage
+
+```bash
+chmod +x VideoTagger-*-x86_64.AppImage   # or in the file manager: Properties → allow executing as a program
+./VideoTagger-*-x86_64.AppImage          # double-clicking works too
+```
+
+Starting the same version a second time only opens the browser. If a different version is still running, it is stopped and the new one takes over.
+The database and settings are stored in `~/.local/share/videotagger` and `~/.config/videotagger`, so the AppImage file can be replaced at any time.
+If it does not start (e.g. in containers without FUSE), try `./VideoTagger-*-x86_64.AppImage --appimage-extract-and-run`.
+
+## Running from source
+
+Requirements:
+
+- Python 3.11 or newer
+- FFmpeg and FFprobe
+  - Linux: `sudo apt install ffmpeg` (or your distribution's package manager)
+  - Windows: `winget install Gyan.FFmpeg`, or unpack an archive and set its path in `config.json`
+
+**The easy way:** double-click `start.bat` on Windows or run `./start.sh` on Linux. The first start creates a virtual environment (`.venv`) and
+installs the required packages, which needs an internet connection once. Then the server starts and the browser opens.
+
+Manually:
 
 ```bash
 python -m venv .venv
@@ -25,206 +58,209 @@ pip install -r requirements.txt
 python -m videotagger --open
 ```
 
-Die Anwendung läuft unter <http://127.0.0.1:8421> und ist nur vom eigenen Rechner erreichbar.
+## Files
 
-### Windows: ZIP-Paket
-
-`VideoTagger-<version>-windows-x64.zip` enthält alles, was nötig ist: das offizielle, von der Python Software Foundation
-signierte Python für Windows (NuGet-Paket „python“), alle Pakete und FFmpeg/FFprobe. Keine Installation, keine Internetverbindung:
-entpacken und `VideoTagger.bat` doppelklicken. Beendet wird über **Einstellungen → System → VideoTagger beenden** oder durch
-Schließen des Fensters. Datenbank und Einstellungen liegen wie bei `start.bat` im Benutzerprofil, eine neue Version kann den
-Ordner also einfach ersetzen. Hinweis: Die FFmpeg-Dateien (conda-forge) sind nicht digital signiert.
-
-Selbst bauen: unter Windows `release.bat` (braucht WSL), unter Linux `./release.sh windows`; Ergebnis in `dist/`. GitHub Actions baut das ZIP, testet es auf Windows und hängt es bei
-einem Tag `v*` an das Release.
-
-### Linux: AppImage
-
-`VideoTagger-<version>-x86_64.AppImage` enthält Python, alle Pakete und FFmpeg, eine Installation ist nicht nötig:
-
-```bash
-chmod +x VideoTagger-*-x86_64.AppImage   # oder im Dateimanager: Eigenschaften → „Als Programm ausführen“
-./VideoTagger-*-x86_64.AppImage          # Doppelklick geht auch
-```
-
-Der Server startet und der Browser öffnet sich. Ein zweiter Start desselben Stands öffnet nur den Browser. Läuft noch ein
-anderer Stand (z. B. ein älteres AppImage oder ein Start vor `git pull`), wird er beendet und der neue übernimmt. Beendet wird über
-**Einstellungen → System → VideoTagger beenden**. Datenbank und Einstellungen liegen wie sonst in `~/.local/share/videotagger`
-bzw. `~/.config/videotagger`, die AppImage-Datei kann also jederzeit ersetzt werden. Startet es nicht (z. B. ohne FUSE
-in Containern), hilft `./VideoTagger-*-x86_64.AppImage --appimage-extract-and-run`.
-
-Selbst bauen: `./release.sh` (auch in WSL; Ergebnis in `dist/`, `./release.sh alle` baut zusätzlich das Windows-ZIP). Python und
-FFmpeg kommen von conda-forge; ist conda.anaconda.org gesperrt (Firmennetz), nimmt das Skript den Spiegel repo.prefix.dev. Einen
-eigenen Spiegel gibt man mit `CONDA_KANAL=https://… ./release.sh` vor. Bei einem Git-Tag `v*` baut GitHub Actions das AppImage
-und hängt es an das Release.
-
-## Dateien
-
-| Datei | Linux | Windows |
+| File | Linux | Windows |
 |---|---|---|
-| Konfiguration | `~/.config/videotagger/config.json` | `%APPDATA%\VideoTagger\config.json` |
-| Datenbank | `~/.local/share/videotagger/videos.db` | `%LOCALAPPDATA%\VideoTagger\videos.db` |
-| Log-Datei | `~/.local/state/videotagger/videotagger.log` | `%LOCALAPPDATA%\VideoTagger\Logs\videotagger.log` |
+| Configuration | `~/.config/videotagger/config.json` | `%APPDATA%\VideoTagger\config.json` |
+| Database | `~/.local/share/videotagger/videos.db` | `%LOCALAPPDATA%\VideoTagger\videos.db` |
+| Log file | `~/.local/state/videotagger/videotagger.log` | `%LOCALAPPDATA%\VideoTagger\Logs\videotagger.log` |
 
-`config.json` enthält nur Port, Datenbankpfad und optional den FFmpeg-Pfad (Ordner oder Pfad zu `ffmpeg`):
+`config.json` only holds the port, the database path and optionally the FFmpeg path (a folder or the path to `ffmpeg`):
 
 ```json
 { "port": 8421, "database": null, "ffmpeg_path": null }
 ```
 
-Ist der Port belegt, bricht der Start mit einem Hinweis ab. Dann einen anderen Port in `config.json` eintragen
-oder einmalig mit `--port` starten, z. B. `python -m videotagger --port 8422` bzw. `./start.sh --port 8422`.
+If the port is used by another program, VideoTagger stops with a message. Set a different port in `config.json`, or use `--port` for a single start,
+e.g. `python -m videotagger --port 8422` or `./start.sh --port 8422`.
 
-Ordner, Dateiendungen und alle anderen Einstellungen werden in der Anwendung gepflegt und in der Datenbank gespeichert.
+Folders, file extensions and all other settings are managed in the application and stored in the database.
 
-## Bedienung
+## Usage
 
-1. **Einstellungen → Videoordner**: Stammverzeichnisse eintragen (z. B. `/mnt/videos`, `D:\Videos`, `\\nas\serien`) und Scan starten.
-2. **Dashboard**: zeigt Gesamtzahl, getaggte und ungetaggte Videos. Ein Klick auf ein Video öffnet den Player.
-   Der **Schnellfilter** über der Liste hat zwei Haken: „mit Tag“ angehakt zeigt nur Videos mit Tag, nicht angehakt nur Videos ohne
-   Tag; „mit Bewertung“ entsprechend nur bewertete bzw. nur unbewertete Videos. Beide Haken wirken zusammen, anfangs sind beide aus
-   (ungetaggte, unbewertete Videos). Die Liste zeigt dazu die Tags und die Bewertung jedes Videos. Die Haken werden in der Datenbank
-   gespeichert. „Taggen starten“ öffnet das erste Video aus dem Filter.
-3. **Player**: Bewertung mit 1 bis 5 Sternen per Klick (wird sofort gespeichert, erneuter Klick auf denselben Stern entfernt sie). Tags eingeben (Autovervollständigung, neue Tags nach Rückfrage), dann „Speichern und nächstes“ (`Strg`+`Enter`).
-   „Speichern und nächstes“, „Überspringen“ und das Löschen öffnen danach das nächste Video aus dem Schnellfilter des Dashboards
-   (z. B. bei „mit Tag“ und ohne „mit Bewertung“ das nächste getaggte, noch unbewertete Video) in der Sortierung des Dashboards.
-   **Mehrere Videos auf einmal taggen**: Im Dashboard und in der Suche Videos per Checkbox auswählen (Umschalt+Klick wählt einen
-   Bereich, die Kopf-Checkbox die ganze Seite). Unten erscheint eine Leiste: Tags eingeben (Enter), dann „Hinzufügen“ oder „Entfernen“.
-   Neue Tags werden nach Rückfrage angelegt. `Esc` hebt die Auswahl auf.
-4. **Tags**: Übersicht mit Anzahl, Umbenennen, Zusammenführen, Beschreibung, Löschen. Ein Klick auf einen Tag öffnet die Suche.
-5. **Suche**: Tags mit `UND`, `ODER`, `NICHT` und Klammern kombinieren, dazu Filter für Dateiname, Tag-Status, Ordner und fehlende Videos.
-   Filter und Sortierung auch nach Bewertung. Mit „Löschen“ am Ende einer Trefferzeile wird nach Rückfrage nur der Eintrag eines Videos
-   aus der Datenbank entfernt (mit Tags und Bewertung); die Datei bleibt unverändert liegen und wird beim nächsten Scan wieder als neues,
-   ungetaggtes Video aufgenommen. Die Datei selbst löscht der Knopf im Player (Papierkorb). Daneben eine **SQL-Konsole** für freie Abfragen. Erlaubt ist nur SELECT (auch mit WITH); INSERT, UPDATE, DELETE, DROP, PRAGMA und andere ändernde Befehle werden abgewiesen.
+1. **Settings → Video folders**: add your root folders (e.g. `/mnt/videos`, `D:\Videos`, `\\nas\series`) and start a scan.
+2. **Dashboard**: shows the number of all, tagged and untagged videos. Click a video to open the player.
+   The **quick filter** above the list has two checkboxes. "with tag" shows only tagged videos when checked and only untagged videos when unchecked;
+   "with rating" does the same for ratings. Both apply together, and both start unchecked (untagged, unrated videos). The list also shows
+   the tags and rating of each video. The checkboxes are stored in the database. "Start tagging" opens the first video from the filter.
+3. **Player**: click 1 to 5 stars to rate a video (saved immediately; clicking the same star again removes the rating). Enter tags with autocompletion
+   (new tags are created after a confirmation), then choose "Save and next" (`Ctrl`+`Enter`). "Save and next", "Skip" and deleting a video all continue
+   with the next video from the dashboard's quick filter, in the dashboard's sort order.
+4. **Tagging several videos at once**: select videos with the checkboxes on the dashboard or the search page (Shift+click selects a range, the checkbox in the
+   header selects the whole page). A bar appears at the bottom: type tags, press Enter, then choose "Add" or "Remove". `Esc` clears the selection.
+5. **Tags**: overview with counts; rename, merge, describe and delete tags. Click a tag to search for it.
+6. **Search**: combine tags with `AND`, `OR`, `NOT` and parentheses, and filter by file name, tag status, rating, folder and missing videos.
+   "Delete" at the end of a result row asks first and then removes only the database entry (with its tags and rating). The file stays where it is, and the next
+   scan adds it again as a new, untagged video. To delete the file itself, use the button in the player.
+   The **SQL console** next to the tag search runs your own queries. Only SELECT (including WITH) is allowed; anything that changes data is rejected.
 
-Oben rechts in der Menüleiste schaltet das Mond-/Sonnensymbol zwischen hellem und dunklem Modus um. Die Wahl wird in der
-Datenbank gespeichert und gilt damit in jedem Browser; solange nichts gewählt ist, folgt VideoTagger der Systemeinstellung.
+The moon/sun icon at the top right switches between light and dark mode. Until you choose one, VideoTagger follows your system setting.
 
-**Sprache**: Unter **Einstellungen → Sprache** stehen alle installierten Sprachen zur Wahl, mitgeliefert sind Deutsch, Englisch,
-Französisch und Spanisch. „Automatisch“ (Standard) folgt der Sprache des Browsers; gibt es dafür keine Übersetzung, gilt Deutsch. Die
-Wahl wird in der Datenbank gespeichert und gilt für Oberfläche und Fehlermeldungen. In jeder Sprache gleich bleiben die Spaltennamen im
-CSV-Export (`pfad`, `bewertung` …), damit sich die Dateien überall wieder importieren lassen, und die Log-Datei (Deutsch). Suchausdrücke
-funktionieren unabhängig von der Sprache mit `UND`/`ODER`/`NICHT` und `AND`/`OR`/`NOT`; die englische, französische und spanische
-Oberfläche zeigt die englischen Operatoren.
+**Language**: choose the interface language under **Settings → Language**. "Automatic" (the default) follows your browser's language and falls back to
+German if there is no translation for it. The choice is stored in the database and applies to the interface and to error messages.
+Two things are the same in every language: the column names in CSV exports (German, e.g. `pfad` for path and `bewertung` for rating), so that files can be imported
+anywhere, and the log file (German).
 
-### Suchsyntax
+### Player
 
-| Ausdruck | Ergebnis |
+Videos start automatically. If the browser blocks sound when a page is opened directly, the video starts muted, and sound comes on with "Turn sound on" or
+your first interaction with the page.
+
+| Key | Action |
 |---|---|
-| `A UND B` | Videos mit beiden Tags |
-| `A ODER B` | Videos mit mindestens einem der Tags |
-| `A UND B UND NICHT C` | Videos mit A und B, aber ohne C |
-| `A UND (B ODER C)` | Videos mit A und mindestens einem von B oder C |
-| `ABC UND bewertung:3` | Videos mit Tag ABC und genau 3 Sternen |
-| `bewertung:3-5`, `bewertung:>=4`, `bewertung:keine` | Bereich, Mindestbewertung, nicht bewertet |
-| `"Road Trip" ODER urlaub` | Tag-Namen mit Leerzeichen in Anführungszeichen, Groß-/Kleinschreibung egal |
+| `Space` | Play/pause |
+| `←` / `→` | Back/forward 10 seconds |
+| `0`–`9` | Jump to 0–90% |
+| `F` / `M` | Full screen / mute |
+| `T` | Focus the tag input |
+| `Page Up` / `Page Down` | Previous/next video |
+| `I` / `O` | Set the start/end of a cut range |
+| `X` | Mark the range for removal |
+| `Ctrl`+`Enter` | Save and next |
+| `Delete` | Delete the video |
+| `?` | Show all keys |
 
-Rangfolge: NICHT vor UND vor ODER. `AND`, `OR`, `NOT` werden ebenfalls akzeptiert, ebenso `rating:` für `bewertung:` und `none` für `keine`.
+Up to 24 recently and frequently used tags can be added with a click. Drag the handle between the video and the sidebar to change the video size;
+double-click it to restore the default.
+
+**‹ Previous / Next ›** below the video moves through all videos, tagged or not, in the dashboard's sort order.
+
+**Delete video**: after a confirmation, the video is removed from the database with its tags and rating, and the file is moved to the trash. This button never deletes
+a file permanently: if there is no trash (e.g. on a network drive in Windows), the file stays unchanged and a message appears. If no trash can be created on
+the file's drive under Linux (e.g. Cryptomator or other FUSE drives), the file goes to the trash in your home directory, which can take a while for large files.
+
+**Cut**: go to a position and set the start of a range with `I` and its end with `O`. "✂ Remove" (`X`) marks the range for removal, "Keep only
+this" marks everything before and after it. Without a start, the range begins at the start of the video; without an end, it runs to the end. You can mark several ranges.
+"Save cut…" asks for confirmation, cuts with FFmpeg without re-encoding and replaces the file. Tags and rating are kept. Because nothing is re-encoded, each remaining section
+starts at the keyframe before the chosen position, possibly a second or two early.
+
+By default, the original goes to the trash. With "Backup copy (.bak)" it stays next to the video as `<name>.bak` instead (e.g. `Holiday.mp4.bak`), which the scanner ignores.
+**If you turn off both the backup copy and the trash option, the original is overwritten and permanently lost**; the confirmation says so. Both options are also under Settings.
+
+### Search syntax
+
+| Expression | Result |
+|---|---|
+| `A AND B` | Videos with both tags |
+| `A OR B` | Videos with at least one of the tags |
+| `A AND B AND NOT C` | Videos with A and B but without C |
+| `A AND (B OR C)` | Videos with A and at least one of B or C |
+| `ABC AND rating:3` | Videos with the tag ABC and exactly 3 stars |
+| `rating:3-5`, `rating:>=4`, `rating:none` | Range, minimum rating, not rated |
+| `"Road Trip" OR holiday` | Quotation marks for tag names with spaces; upper and lower case do not matter |
+
+NOT binds tighter than AND, and AND tighter than OR. The German forms `UND`, `ODER`, `NICHT`, `bewertung:` and `keine` work in every language too.
 
 ### Export
 
-Auf der Suchseite lassen sich alle Treffer der aktuellen Suche exportieren, in der gewählten Sortierung:
+The search page exports all results of the current search in the chosen sort order:
 
-- **M3U**: erweiterte Playlist (UTF-8) mit den Originalpfaden, z. B. für VLC oder mpv.
-- **CSV**: Übersicht mit technischen Details (UTF-8 mit BOM, Semikolon, Dezimalkomma), öffnet sich direkt in LibreOffice Calc und Excel.
+- **M3U**: extended playlist (UTF-8) with the original paths, e.g. for VLC or mpv.
+- **CSV**: overview with technical details (UTF-8 with BOM, semicolons, decimal commas) that opens directly in LibreOffice Calc and Excel.
 
-Der Dateiname ergibt sich aus der Suchanfrage, z. B. wird aus `bewertung:>3 AND ABC` die Datei
-`Bewertung_groesser_3_AND_ABC.m3u`. Ohne Suchanfrage (und beim Export aus der SQL-Konsole) heißt die Datei
-`videotagger-<Datum>-<Uhrzeit>`.
+The file name comes from the search: `rating:>3 AND ABC` becomes `Rating_above_3_AND_ABC.m3u`. Without a search expression, and for exports from the SQL
+console, it is `videotagger-<date>-<time>`. Missing videos are never exported. SQL results can be exported if they have an `id` column from `videos`.
 
-Fehlende Videos werden nie exportiert. In der SQL-Konsole können Ergebnisse mit einer Spalte `id` (aus `videos`) genauso exportiert werden.
+### CSV import
 
-### CSV importieren
+**Settings → Video folders → Import CSV…** adds the videos of an exported CSV file together with their tags and ratings. You may edit the file in Calc or Excel
+first. A preview shows all changes, and nothing is written until you choose "Import". A scan then fills in the technical details and, as with any
+new folder, also adds the other videos in it.
 
-Unter **Einstellungen → Videoordner → CSV importieren…** (auch über „CSV importieren…“ auf der Suchseite) werden die Videos einer
-exportierten CSV-Datei wie mit „Ordner hinzufügen“ aufgenommen, zusammen mit Tags und Bewertung. Die CSV darf vorher in Calc oder
-Excel bearbeitet worden sein. Eine Vorschau zeigt alle Änderungen, erst „Importieren“ schreibt in die Datenbank. Danach startet ein
-Scan, der die technischen Details ergänzt und wie bei jedem neuen Ordner auch die übrigen Videos darin aufnimmt.
+**From another computer, e.g. from Linux to Windows:** after you choose the CSV, VideoTagger lists the folders it contains. Next to each one, enter the folder that holds the same
+videos on this computer, e.g. `D:\Videos` for `/mnt/videos`. Subfolders and file names must be the same. "Found" shows how many files exist there;
+missing files are skipped.
 
-**Von einem anderen Rechner, z. B. von Linux nach Windows:** Nach dem Wählen der CSV listet VideoTagger die Ordner aus der Datei auf.
-Dahinter den Ordner eintragen, in dem dieselben Videos auf diesem Rechner liegen, z. B. `D:\Videos` für `/mnt/videos`. Unterordner und
-Dateinamen müssen gleich sein. „Gefunden“ zeigt, wie viele Dateien dort vorhanden sind; fehlende Dateien werden übersprungen.
+- Only the columns `tags` (separated by commas; tags containing a comma in quotation marks: `"Berlin, 2024", holiday`) and `bewertung` (rating, 1 to 5 or empty) are
+  imported. The columns `pfad`, `ordner`, `dateiname` and `groesse_mb` identify the video, so do not change them.
+- Videos that are already in the database are not added twice. Their tags and rating are replaced by those in the CSV (an empty cell removes them, a missing column
+  changes nothing), or only extended with **Only add**. Videos in a different folder are recognised by file name and size.
+- Videos that are not in the CSV keep their tags and rating. Video files are never renamed, moved or deleted.
+- When saving in Excel, choose the format "CSV UTF-8", otherwise special characters are lost.
 
-- Übernommen werden nur die Spalten `tags` (mit Komma getrennt, Tags mit Komma in Anführungszeichen: `"Berlin, 2024", urlaub`) und
-  `bewertung` (1 bis 5 oder leer). Die Spalten `pfad`, `ordner`, `dateiname` und `groesse_mb` dienen der Zuordnung, deshalb nicht ändern.
-- Videos, die schon in der Datenbank sind, werden nicht doppelt angelegt. Ihre Tags und Bewertung werden wie in der CSV ersetzt (eine
-  leere Zelle entfernt sie, eine fehlende Spalte ändert nichts) oder mit **Nur ergänzen** erweitert. Liegen sie in einem anderen Ordner,
-  werden sie über Dateiname und Größe erkannt.
-- Videos, die nicht in der CSV stehen, behalten Tags und Bewertung. Videodateien werden nie umbenannt, verschoben oder gelöscht.
-- Beim Speichern in Excel das Format „CSV UTF-8“ wählen, sonst gehen Sonderzeichen verloren.
+### Playback
 
-In den Einstellungen lässt sich ein automatischer Scan beim Programmstart einschalten.
-
-Videos starten nach dem Laden automatisch. Blockiert der Browser den Ton beim direkten Öffnen, startet das Video
-stumm und der Ton geht mit „Ton einschalten“ oder der ersten Bedienung der Seite an. „Speichern und nächstes“
-lädt das nächste Video ohne Neuladen der Seite, es läuft dann direkt mit Ton.
-
-Tasten im Player: `Leertaste` Play/Pause, `←`/`→` 10 Sekunden spulen, `0`–`9` zu 0–90 % springen, `F` Vollbild, `M` Stumm,
-`T` Tag-Eingabe, `I`/`O` Anfang/Ende eines Schnittbereichs, `X` Bereich zum Entfernen vormerken, `Strg`+`Enter` speichern und nächstes Video, `?` zeigt alle Tasten. Bis zu 24 zuletzt und häufig verwendete
-Tags lassen sich per Klick hinzufügen: vorne die zuletzt verwendeten (der zuletzt gespeicherte ganz links), danach die
-häufigsten. Die zugewiesenen Tags stehen alphabetisch. Die Videogröße lässt sich mit dem Griff zwischen Video und Seitenleiste ändern und wird gespeichert
-(Doppelklick auf den Griff stellt die Standardgröße wieder her).
-
-Mit **‹ Zurück / Vor ›** unter dem Video (oder `Bild↑`/`Bild↓`) blättert man durch alle Videos, getaggt oder nicht, in der Sortierung des Dashboards.
-
-**Video löschen** (Knopf im Player oder `Entf`): Nach einer Rückfrage wird das Video mit seinen Tags und der Bewertung aus der
-Datenbank entfernt und die Datei in den Papierkorb verschoben; danach öffnet sich das nächste Video aus dem Schnellfilter. Endgültig gelöscht
-wird nie: Gibt es keinen Papierkorb (z. B. Netzlaufwerk unter Windows), bleibt die Datei unverändert und es erscheint ein Hinweis.
-Kann unter Linux auf dem Laufwerk der Datei kein Papierkorb angelegt werden (z. B. Cryptomator oder andere FUSE-Laufwerke),
-landet sie im Papierkorb im Home-Verzeichnis; bei großen Dateien dauert das Kopieren dorthin etwas.
-
-**Schneiden** (Bereich „Schneiden“ unter dem Video, ähnlich Avidemux): An die gewünschte Stelle spulen und mit `I` bzw.
-„[ Anfang“ den Anfang, mit `O` bzw. „Ende ]“ das Ende eines Bereichs setzen. „✂ Entfernen“ (`X`) merkt ihn zum
-Herausschneiden vor (rot im Balken), „Nur das behalten“ merkt alles davor und danach vor. Fehlt der Anfang, gilt der Videoanfang,
-fehlt das Ende, das Videoende. Mehrere Bereiche sind möglich, × nimmt einen wieder heraus. „Schnitt speichern…“ schneidet nach
-einer Rückfrage mit FFmpeg ohne Neukodierung und ersetzt die Datei; Tags und Bewertung bleiben erhalten. Weil nicht neu kodiert wird,
-beginnt jeder behaltene Abschnitt am Keyframe vor dem gewählten Anfang, also unter Umständen ein bis zwei Sekunden früher.
-Das Original kommt in den Papierkorb. Mit dem Haken „Sicherheitskopie (.bak)“ bleibt es stattdessen als
-`<Name>.bak` (z. B. `Urlaub.mp4.bak`) neben dem Video liegen; der Scanner ignoriert diese Dateien. Wer den Haken
-„Sonst Original in den Papierkorb“ abschaltet (und keine Sicherheitskopie wählt), dem überschreibt die geschnittene Datei
-das Original in einem Schritt; es ist dann endgültig gelöscht, die Rückfrage weist darauf hin. Anfangs ist die Sicherheitskopie
-aus und der Papierkorb an. Beide Haken werden in der Datenbank gespeichert und lassen sich auch unter Einstellungen → Schneiden ändern.
-
-### Wiedergabe
-
-| Weg | Wann | Umsetzung |
+| Method | When | How |
 |---|---|---|
-| Direkt | MP4/WebM mit browsertauglichen Codecs | Datei mit HTTP-Range |
-| Remux | z. B. MKV mit H.264/AAC | FFmpeg kopiert die Spuren in fragmentiertes MP4 |
-| Transkodierung | z. B. HEVC, AC3, DTS | nur die betroffene Spur wird neu kodiert (H.264 veryfast bzw. AAC) |
+| Direct | MP4/WebM with codecs the browser supports | The file itself, with HTTP range requests |
+| Remux | e.g. MKV with H.264/AAC | FFmpeg copies the streams into fragmented MP4 |
+| Transcoding | e.g. HEVC, AC3, DTS | Only the affected stream is re-encoded (H.264 veryfast or AAC) |
 
-### Wiedererkennung
+### Recognising moved files
 
-Jedes Video erhält einen Fingerabdruck (Größe + SHA-256 über die ersten und letzten 4 MiB).
-Umbenannte oder verschobene Dateien behalten so ihre Tags. Nicht erreichbare Stammverzeichnisse
-(z. B. ausgehängte Platten) werden beim Scan übersprungen, ihre Videos werden nicht als fehlend markiert.
+Each video gets a fingerprint (size + SHA-256 of the first and last 4 MiB), so renamed or moved files keep their tags. Root folders that cannot be reached
+(e.g. unmounted drives) are skipped during a scan, and their videos are not marked as missing.
 
-## Entwicklung
+## Adding a new language
+
+All texts are in [`videotagger/locales/`](videotagger/locales), one JSON file per language in the [i18next format](https://www.i18next.com/misc/json-format).
+A language is available as soon as its file is in that folder. You do not need to change any code.
+
+**1. Copy an existing file.** Use `en.json` as a template and name the copy after the language code, e.g. `it.json` for Italian or `pt-BR.json` for Brazilian Portuguese:
+
+```bash
+cp videotagger/locales/en.json videotagger/locales/it.json
+```
+
+**2. Fill in `_meta`** at the top of the new file. `name` is the language's own name, as shown in the settings. `locale` controls how dates and numbers are formatted.
+
+```json
+"_meta": {
+  "name": "Italiano",
+  "locale": "it-IT"
+}
+```
+
+**3. Translate the texts** to the right of the colon, and save the file as UTF-8:
+
+```json
+"cancel": "Annulla",
+"page": "Pagina {{page}} di {{pages}}"
+```
+
+- Do not change the keys on the left (`"cancel"`).
+- Keep placeholders such as `{{page}}` or `{{count, number}}` exactly as they are. You may move them within the sentence.
+- HTML tags such as `<strong>` are only allowed in keys that end in `_html`.
+- Keep the search operators in the texts as `AND`, `OR` and `NOT`. The search does not understand translated operators, apart from the German ones.
+- Keys that end in `_one`, `_many` or `_other` are plural forms. If your language needs others (`_zero`, `_two`, `_few`), add them. `_other` is always required.
+  [This table](https://www.unicode.org/cldr/charts/latest/supplemental/language_plural_rules.html) shows which forms each language uses.
+
+**4. Check the file:**
+
+```bash
+python -m videotagger.i18n
+```
+
+This lists missing texts, unknown keys and placeholders that do not match. The output is in German: `vollständig` means complete, `fehlt` means missing,
+`unbekannter Schlüssel` means unknown key, and `andere Platzhalter als im Deutschen` means that the placeholders differ from the German file.
+
+**5. Restart VideoTagger** and choose the language under **Settings → Language**. If it is not listed, the file name is not a valid language code or the file is not valid JSON;
+the log file gives the reason.
+
+The translation does not have to be complete. Missing or empty texts fall back to the base language (`pt` for `pt-BR`) and then to German.
+
+**Where is the folder in the downloads?** In the Windows ZIP, it is `python\Lib\site-packages\videotagger\locales`. The AppImage is read-only, so
+[run VideoTagger from source](#running-from-source) to try out a new language. A new version replaces the folder, so keep a copy of your file. Better still, contribute it with
+a pull request, and it will be included in the next version.
+
+## Development
 
 ```bash
 pip install -r requirements-dev.txt
 python -m pytest
 ```
 
-Die Tests erzeugen kleine Testvideos mit FFmpeg (MP4 H.264/AAC, MKV H.264/AAC, MKV HEVC/AC3).
+The tests create small sample videos with FFmpeg. Code comments, log messages and the [changelog](CHANGELOG.md) are in German.
 
-### Übersetzungen
+To build the packages on Linux or in WSL, run `./release.sh` (AppImage), `./release.sh windows` (Windows ZIP) or `./release.sh alle` (both). On Windows, `release.bat` builds the ZIP
+using WSL. The results are in `dist/`. Python for the AppImage and FFmpeg come from conda-forge; if conda.anaconda.org is blocked, the script uses the mirror repo.prefix.dev, or your own mirror with
+`CONDA_KANAL=https://… ./release.sh`. For a Git tag `v*`, GitHub Actions builds both packages and attaches them to the release.
 
-Alle Texte liegen in `videotagger/locales/<sprache>.json`, eine Datei je Sprache, im Format von
-[i18next](https://www.i18next.com/misc/json-format). i18next selbst liegt in `videotagger/static/vendor/` bei, es wird nichts nachgeladen.
+## License
 
-**Neue Sprache ergänzen** (ohne Codeänderung):
+VideoTagger is released under the [MIT License](LICENSE), Copyright (c) 2026 JueAve.
 
-1. `en.json` oder `de.json` als `<sprache>.json` kopieren. Der Dateiname ist das Sprachkürzel, z. B. `it.json` oder `pt-BR.json`.
-2. Unter `_meta` den Eigennamen (`name`, erscheint in der Auswahl) und die Schreibweise für Datum und Zahlen (`locale`, z. B. `it-IT`) eintragen.
-3. Die Texte rechts vom Doppelpunkt übersetzen. Schlüssel und Platzhalter wie `{{name}}` bleiben unverändert, HTML-Auszeichnung gibt es
-   nur in Schlüsseln mit `_html`. Die Endungen `_one`, `_many` und `_other` sind Mehrzahlformen; welche eine Sprache braucht, zeigt
-   [diese Übersicht](https://www.unicode.org/cldr/charts/latest/supplemental/language_plural_rules.html).
-4. `python -m videotagger.i18n` ausführen: listet fehlende und unbekannte Schlüssel und falsche Platzhalter auf.
-5. VideoTagger neu starten. Die Sprache steht jetzt unter Einstellungen → Sprache.
-
-Eine Datei darf unvollständig sein: Fehlt ein Text oder ist er leer, gilt erst die Grundsprache (`pt` für `pt-BR`), dann Deutsch.
-
-## Stand
-
-Phasen 1 bis 3 laut Spezifikation v1.1: Grundanwendung, Suchsystem, Export und Komfortfunktionen.
+It includes [i18next](https://www.i18next.com) (MIT, [license text](videotagger/static/vendor/i18next.LICENSE.txt)). The AppImage and the Windows ZIP also contain Python, the
+Python packages and FFmpeg. FFmpeg is a separate program under the GPL that VideoTagger only starts. The license texts and origins are in the `Lizenzen` folder of the Windows ZIP
+and under `usr/share/licenses` in the AppImage (visible after `--appimage-extract`).

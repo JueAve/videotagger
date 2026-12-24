@@ -10,6 +10,15 @@ AppImage und Windows-ZIP und `pyproject.toml` lesen sie von dort.
 
 Jeder Pull Request setzt seine eigene Version (`<Datum>_<Nummer des PRs>`) und trägt hier einen Abschnitt dafür ein.
 
+## 2026-12-24_49
+
+### Hinzugefügt
+- Lizenz: VideoTagger steht jetzt unter der MIT-Lizenz; der Hinweis steht auch unter Einstellungen → System.
+- Pakete: AppImage und Windows-ZIP enthalten die Lizenztexte und die Herkunft von FFmpeg und allen mitgelieferten Bibliotheken.
+
+### Geändert
+- Anleitung: `README.md` ist jetzt Englisch und erklärt Schritt für Schritt, wie man eine neue Sprachdatei erstellt; die deutsche Anleitung steht in `README.de.md`.
+
 ## 2026-12-24_48
 
 ### Hinzugefügt
