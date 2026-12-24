@@ -420,6 +420,7 @@
     "version": "Versión",
     "database": "Base de datos",
     "log_file": "Archivo de registro",
+    "license": "Licencia",
     "not_found": "no encontrado",
     "folder_added_title": "Carpeta añadida",
     "folder_added_text": "{{path}}\n\n¿Iniciar un análisis ahora?",

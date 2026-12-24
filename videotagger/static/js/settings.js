@@ -71,6 +71,8 @@ async function loadSettings() {
     [t("settings.database"), sys.database],
     [t("settings.log_file"), sys.log_file || "–"],
   ];
+  // Eigennamen, deshalb nur die Bezeichnung übersetzt
+  rows.push([t("settings.license"), "MIT · Copyright (c) 2026 JueAve"]);
   $("#system").innerHTML = rows.map(([k, v]) => `<dt>${esc(k)}</dt><dd>${esc(v)}</dd>`).join("");
 }
 

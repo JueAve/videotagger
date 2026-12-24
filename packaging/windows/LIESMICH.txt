@@ -19,6 +19,13 @@ python\   Offizielles Python fuer Windows (python.org / NuGet-Paket "python"),
 ffmpeg\   FFmpeg und FFprobe (GPL-Build von conda-forge) mit den benoetigten
           DLLs. Diese Dateien sind nicht digital signiert.
 videotagger ist als Paket in python\Lib\site-packages enthalten.
+README.md (Englisch) und README.de.md (Deutsch) beschreiben die Bedienung.
+
+Lizenz
+------
+VideoTagger steht unter der MIT-Lizenz (LICENSE.txt). FFmpeg ist ein eigenes
+Programm unter der GPL. Lizenztexte und Herkunft aller mitgelieferten Teile:
+Ordner "Lizenzen".
 
 Hinweis: Windows SmartScreen kann beim ersten Start nachfragen, weil die
 Datei aus dem Internet stammt. Ggf. vorher im Explorer: Rechtsklick auf die

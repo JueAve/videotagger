@@ -1,7 +1,8 @@
 # CLAUDE.md – VideoTagger
 
 Lokale Webanwendung (FastAPI + SQLite + Vanilla-JS) zum Verwalten, Abspielen und Taggen einer Videosammlung
-unter Linux und Windows. Läuft nur auf `127.0.0.1:8421`. Bedienung und Funktionsumfang: siehe `README.md`.
+unter Linux und Windows. Läuft nur auf `127.0.0.1:8421`. Bedienung und Funktionsumfang: siehe `README.de.md`
+(Englisch: `README.md`).
 
 ## Grundregeln
 
@@ -14,11 +15,12 @@ unter Linux und Windows. Läuft nur auf `127.0.0.1:8421`. Bedienung und Funktion
 - **Keine Texte im Code**: Alles, was Nutzer in der Oberfläche sehen (auch Fehlermeldungen), steht als Schlüssel in
   `videotagger/locales/*.json`. Deutsch (`de.json`) ist die Quellsprache; neue oder geänderte Texte im selben PR auch in `en`, `fr`
   und `es` ergänzen (siehe „Übersetzungen“). Im Deutschen typografische Anführungszeichen „…“, Gedankenstrich –, `Strg` statt `Ctrl`.
-- Log-Meldungen, README, Docstrings und Kommentare sind Deutsch.
+- Log-Meldungen, Docstrings und Kommentare sind Deutsch. Die README gibt es zweimal mit gleichem Inhalt: `README.md` (Englisch,
+  Startseite auf GitHub) und `README.de.md` (Deutsch). Änderungen immer in beiden.
 - Commit-Nachrichten und PR-Titel auf Deutsch, kurz, aus Nutzersicht
   (z. B. „Player: Tag-Knöpfe alphabetisch sortieren“). Branch-Namen kurz und deutsch (`mehrfach-taggen`).
-- Neue Funktionen im `README.md` (Abschnitt „Bedienung“) beschreiben und in `CHANGELOG.md` eintragen (siehe unten).
-- Keine neuen Abhängigkeiten ohne Rückfrage. Sie müssen auch in die Pakete (AppImage, Windows-ZIP) passen.
+- Neue Funktionen in `README.de.md` (Abschnitt „Bedienung“) und `README.md` („Usage“) beschreiben und in `CHANGELOG.md` eintragen (siehe unten).
+- VideoTagger steht unter der MIT-Lizenz (`LICENSE`). Keine neuen Abhängigkeiten ohne Rückfrage, auch wegen ihrer Lizenz. Sie müssen auch in die Pakete (AppImage, Windows-ZIP) passen.
 
 ## Befehle
 
@@ -110,7 +112,8 @@ Kommentare wie „(Spezifikation 7.3)“ verweisen auf `Projektspezifikation.pdf
   ableitet. Die Zeile `__version__ = "…"` in `__init__.py` nicht umformatieren, die Build-Skripte lesen sie per `sed`.
 - Die Version steht **nur** in `videotagger/__init__.py` (`__version__`). `pyproject.toml`, die Build-Skripte und die
   Versionsanzeige in der Menüleiste lesen sie von dort. Nirgends sonst eine Versionsnummer eintragen.
-- `packaging/appimage/build.sh` und `packaging/windows/build.sh` bauen die Pakete nach `dist/`. GitHub Actions baut sie
+- `packaging/appimage/build.sh` und `packaging/windows/build.sh` bauen die Pakete nach `dist/`. Beide legen über
+  `packaging/lizenzen.py` die Lizenztexte von FFmpeg und den Bibliotheken bei (GPL, Pflicht beim Weitergeben). GitHub Actions baut sie
   bei einem Tag `v*` und hängt sie ans Release. Wer Dateien im Paket oder Abhängigkeiten ändert, prüft die Build-Skripte mit.
 - **Dateinamen der Pakete enthalten immer die Version:** `dist/VideoTagger-<version>-x86_64.AppImage` und
   `dist/VideoTagger-<version>-windows-x64.zip`, `<version>` aus `__init__.py`. Gilt für `release.sh`, `release.bat` und die
