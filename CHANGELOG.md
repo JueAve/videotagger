@@ -15,6 +15,11 @@ Jeder Pull Request setzt seine eigene Version (`<Datum>_<Nummer des PRs>`) und t
 ### Hinzugefügt
 - SQL-Konsole: Erfolgreich ausgeführte Abfragen lassen sich unter einem Namen speichern, mit einem Klick wieder ausführen, ersetzen und löschen.
 
+## 2026-12-27_57
+
+### Behoben
+- Dashboard, Suche und Player: Liefert ein Laufwerk kein Erstelldatum (z. B. ein Cryptomator-Tresor unter Linux), zählt stattdessen das Änderungsdatum der Datei; es ist als solches gekennzeichnet.
+
 ## 2026-12-27_56
 
 ### Hinzugefügt

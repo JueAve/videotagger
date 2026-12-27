@@ -131,11 +131,14 @@ Jedes Video erhält einen Fingerabdruck (Größe + SHA-256 über die ersten und 
 Umbenannte oder verschobene Dateien behalten so ihre Tags. Nicht erreichbare Stammverzeichnisse
 (z. B. ausgehängte Platten) werden beim Scan übersprungen, ihre Videos werden nicht als fehlend markiert.
 
-Der Scan speichert auch das Erstelldatum der Datei. Dashboard und Suche können danach sortieren, Videos ohne Erstelldatum gelten dabei
-als die ältesten. Es steht außerdem in der Liste im Dashboard, im Player in den Details („Datei erstellt“), im CSV-Export in der Spalte
-`erstellt` und in der SQL-Konsole als `videos.file_created_at` (UTC). Es ist das Datum, das das Dateisystem führt: Wird eine Datei auf ein anderes Laufwerk kopiert
-oder geschnitten, gilt dort meist der Zeitpunkt des Kopierens bzw. Schneidens. Liefert ein Laufwerk kein Erstelldatum
-(z. B. manche Netzlaufwerke unter Linux), steht dort „–“. Vorhandene Videos bekommen das Datum beim nächsten Scan.
+Der Scan speichert auch das Erstelldatum der Datei. Dashboard und Suche können danach sortieren. Es steht außerdem in der Liste im
+Dashboard, im Player in den Details („Datei erstellt“), im CSV-Export in der Spalte `erstellt` und in der SQL-Konsole als
+`videos.file_created_at` (UTC). Es ist das Datum, das das Dateisystem führt: Wird eine Datei auf ein anderes Laufwerk kopiert oder
+geschnitten, gilt dort meist der Zeitpunkt des Kopierens bzw. Schneidens. Vorhandene Videos bekommen das Datum beim nächsten Scan.
+
+Manche Laufwerke liefern unter Linux kein Erstelldatum, z. B. Cryptomator-Tresore und einige Netzlaufwerke. Dann zählt beim Sortieren
+das Änderungsdatum. Das Dashboard zeigt es grau, der Player mit dem Zusatz „(Änderungsdatum)“. Im CSV-Export bleibt `erstellt` leer
+(das Änderungsdatum steht in `geaendert`), in der SQL-Konsole ist `file_created_at` dann `NULL`.
 
 ## Dateien und Konfiguration
 
