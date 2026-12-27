@@ -17,7 +17,7 @@ def conn(tmp_path):
     c = db.connect(path)
     c.execute("INSERT INTO folders(id, path, enabled, added_at) VALUES (1, '/v', 1, 'x')")
     c.executemany(
-        "INSERT INTO videos(id, folder_id, path, filename, size_bytes, mtime, duration_s, width, height, "
+        "INSERT INTO videos(id, folder_id, path, filename, size_bytes, file_last_change_at, duration_s, width, height, "
         "container, video_codec, audio_codec, status, imported_at) VALUES (?, 1, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
         [
             (1, "/v/Übersee – Teil 1.mkv", "Übersee – Teil 1.mkv", 1572864000, "2025-06-01T10:00:00+00:00",
@@ -32,11 +32,7 @@ def conn(tmp_path):
     )
     c.execute("INSERT INTO tags(id, name, created_at) VALUES (1, 'urlaub', 'x'), (2, 'Ärger', 'x'), (3, 'Berge', 'x')")
     c.executemany("INSERT INTO video_tags VALUES (?, ?, 'x')", [(1, 1), (1, 2), (1, 3), (4, 1)])
-    c.execute("UPDATE videos SET rating = 4, file_created_at = '2024-03-05T12:00:00+00:00', "
-              "file_created_source = 'file' WHERE id = 1")
-    # Ersatzdatum: gehört nicht in die Spalte „erstellt“
-    c.execute("UPDATE videos SET file_created_at = '2023-03-05T12:00:00+00:00', "
-              "file_created_source = 'mtime' WHERE id = 2")
+    c.execute("UPDATE videos SET rating = 4, file_created_at = '2024-03-05T12:00:00+00:00' WHERE id = 1")
     c.commit()
     yield c
     c.close()

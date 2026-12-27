@@ -26,8 +26,7 @@ CSV_COLUMNS = [
 
 _SELECT = """SELECT v.id, v.filename, v.path, f.path AS folder, v.size_bytes, v.duration_s,
                     v.width, v.height, v.container, v.video_codec, v.audio_codec,
-                    v.imported_at, v.mtime, v.rating, v.file_created_at,
-                    v.file_created_source"""
+                    v.imported_at, v.file_last_change_at, v.rating, v.file_created_at"""
 
 
 def rows_for_search(conn: sqlite3.Connection, p: SearchParams) -> list[dict]:
@@ -132,10 +131,9 @@ def to_csv(rows: list[dict]) -> bytes:
             r["audio_codec"] or "",
             _text(", ".join(_tag(t) for t in r["tags"])),
             _date(r["imported_at"]),
-            _date(r["mtime"]),
+            _date(r["file_last_change_at"]),
             r["rating"] or "",
-            # nur echte Erstelldaten, das Ersatzdatum steht schon in „geaendert“
-            _date(r["file_created_at"]) if r["file_created_source"] == "file" else "",
+            _date(r["file_created_at"]),
         ])
     return ("\ufeff" + buf.getvalue()).encode("utf-8")
 

@@ -209,7 +209,7 @@
     "meta_codecs": "Códecs",
     "meta_delivery": "Reproducción",
     "meta_created": "Archivo creado",
-    "created_fallback": "{{date}} (fecha de modificación)",
+    "meta_changed": "Archivo modificado",
     "meta_imported": "Importado",
     "delivery_direct": "Directa",
     "delivery_remux": "Remux (sin recodificar)",

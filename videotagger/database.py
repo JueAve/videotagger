@@ -112,6 +112,13 @@ MIGRATIONS: list[str] = [
     UPDATE videos SET file_created_at = mtime, file_created_source = 'mtime'
     WHERE file_created_at IS NULL AND mtime IS NOT NULL;
     """,
+    # Version 7: zwei getrennte Spalten statt Ersatzdatum. file_created_at enthält nur noch das echte
+    # Erstelldatum (sonst NULL), file_last_change_at (bisher mtime) immer die letzte Änderung der Datei.
+    """
+    UPDATE videos SET file_created_at = NULL WHERE file_created_source = 'mtime';
+    ALTER TABLE videos DROP COLUMN file_created_source;
+    ALTER TABLE videos RENAME COLUMN mtime TO file_last_change_at;
+    """,
 ]
 
 SCHEMA_VERSION = len(MIGRATIONS)
@@ -124,23 +131,6 @@ def now_iso() -> str:
 
 def ts_to_iso(ts: float) -> str:
     return datetime.fromtimestamp(ts, timezone.utc).replace(microsecond=0).isoformat()
-
-
-# Erstelldatum samt Herkunft setzen, Parameter aus created_params(). Ein echtes Erstelldatum
-# wird nie durch das Ersatzdatum überschrieben.
-SET_CREATED = (
-    "file_created_at = CASE WHEN ? = 'file' OR file_created_source IS NOT 'file' THEN ? ELSE file_created_at END, "
-    "file_created_source = CASE WHEN file_created_source = 'file' THEN 'file' ELSE ? END"
-)
-
-
-def created_or_mtime(created: float | None, mtime: float) -> tuple[str, str]:
-    """Erstelldatum und Herkunft; ohne Erstelldatum das Änderungsdatum als Ersatz."""
-    return (ts_to_iso(mtime), "mtime") if created is None else (ts_to_iso(created), "file")
-
-
-def created_params(value: str | None, source: str | None) -> tuple:
-    return source, value, source
 
 
 def connect(db_path: Path | str, readonly: bool = False) -> sqlite3.Connection:

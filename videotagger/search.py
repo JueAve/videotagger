@@ -290,7 +290,8 @@ SORTS = {
     "path": "v.path COLLATE NOCASE",
     "duration": "v.duration_s",
     "imported": "v.imported_at",
-    "created": "COALESCE(v.file_created_at, '')",
+    # ohne Erstelldatum (z. B. Cryptomator unter Linux) zählt das Änderungsdatum, wie in library.SORTS
+    "created": "COALESCE(v.file_created_at, v.file_last_change_at, '')",
     "size": "v.size_bytes",
     "rating": "COALESCE(v.rating, 0)",
 }
