@@ -10,6 +10,11 @@ AppImage und Windows-ZIP und `pyproject.toml` lesen sie von dort.
 
 Jeder Pull Request setzt seine eigene Version (`<Datum>_<Nummer des PRs>`) und trägt hier einen Abschnitt dafür ein.
 
+## 2026-12-27_62
+
+### Behoben
+- Player: Beim Entfernen eines Tags über das × öffnet sich die Vorschlagsliste nicht mehr, sie erscheint erst beim Klick ins Eingabefeld.
+
 ## 2026-12-27_61
 
 ### Geändert

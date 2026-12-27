@@ -213,8 +213,8 @@ $("#chips").addEventListener("click", e => {
   const btn = e.target.closest("button[data-id]");
   if (!btn) return;
   assigned = assigned.filter(t => t.id !== Number(btn.dataset.id));
+  // Eingabefeld nicht fokussieren: das würde die Vorschlagsliste öffnen
   renderChips();
-  $("#tag-input").focus();
 });
 
 function currentSuggestions() {
