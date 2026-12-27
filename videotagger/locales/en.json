@@ -31,6 +31,7 @@
     "tags": "Tags",
     "rating": "Rating",
     "duration": "Duration",
+    "created_date": "Date created",
     "import_date": "Import date",
     "video": "Video",
     "videos_heading": "Videos",
@@ -47,6 +48,8 @@
     "duration_asc": "Duration (shortest first)",
     "imported_desc": "Import date (newest first)",
     "imported_asc": "Import date (oldest first)",
+    "created_desc": "Date created (newest first)",
+    "created_asc": "Date created (oldest first)",
     "rating_desc": "Rating (best first)",
     "rating_asc": "Rating (worst first)"
   },

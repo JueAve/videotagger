@@ -290,6 +290,7 @@ SORTS = {
     "path": "v.path COLLATE NOCASE",
     "duration": "v.duration_s",
     "imported": "v.imported_at",
+    "created": "COALESCE(v.file_created_at, '')",
     "size": "v.size_bytes",
     "rating": "COALESCE(v.rating, 0)",
 }

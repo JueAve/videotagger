@@ -32,6 +32,7 @@
     "tags": "Tags",
     "rating": "Note",
     "duration": "Durée",
+    "created_date": "Date de création",
     "import_date": "Date d’import",
     "video": "Vidéo",
     "videos_heading": "Vidéos",
@@ -48,6 +49,8 @@
     "duration_asc": "Durée (plus courtes d’abord)",
     "imported_desc": "Date d’import (plus récentes d’abord)",
     "imported_asc": "Date d’import (plus anciennes d’abord)",
+    "created_desc": "Date de création (plus récentes d’abord)",
+    "created_asc": "Date de création (plus anciennes d’abord)",
     "rating_desc": "Note (meilleures d’abord)",
     "rating_asc": "Note (moins bonnes d’abord)"
   },
