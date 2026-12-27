@@ -269,6 +269,48 @@ const EXAMPLES = [
   [t("sql.example_hd"), "SELECT id, filename, width, height\nFROM videos v\nWHERE height >= 720\n  AND NOT EXISTS (SELECT 1 FROM video_tags vt WHERE vt.video_id = v.id)"],
 ];
 
+let savedQueries = [];
+let lastOkQuery = null;  // zuletzt erfolgreich ausgeführt, nur das lässt sich speichern
+let loadedName = "";     // Name der geladenen Abfrage, Vorschlag beim erneuten Speichern
+
+function updateSaveButton() {
+  const ok = lastOkQuery !== null && $("#sql").value.trim() === lastOkQuery;
+  $("#save-sql").disabled = !ok;
+  $("#save-sql").title = ok ? t("sql.save_title") : t("sql.save_disabled_title");
+}
+
+async function loadSavedQueries() {
+  savedQueries = await api("GET", "/api/sql/saved");
+  $("#saved-sql").classList.toggle("hidden", !savedQueries.length);
+  $("#saved-chips").innerHTML = savedQueries.map(s =>
+    `<span class="chip"><button type="button" class="load" data-load="${s.id}" title="${esc(s.query)}">${esc(s.name)}</button>` +
+    `<button type="button" data-delete="${s.id}" title="${te("sql.delete_title")}">×</button></span>`).join("");
+}
+
+async function saveSql() {
+  const query = lastOkQuery;
+  const name = ((await promptBox(t("sql.save_heading"), loadedName, t("sql.save_text"), t("common.save"))) || "").trim();
+  if (!name) return;
+  try {
+    await api("POST", "/api/sql/saved", { name, query });
+  } catch (e) {
+    if (e.data?.code !== "sql_errors.name_exists") throw e;
+    if (!(await confirmBox(t("sql.overwrite_heading"), t("sql.overwrite_text", { name }), t("sql.overwrite_ok")))) return;
+    await api("POST", "/api/sql/saved", { name, query, overwrite: true });
+  }
+  loadedName = name;
+  toast(t("sql.query_saved", { name }));
+  await loadSavedQueries();
+}
+
+async function deleteSavedQuery(saved) {
+  if (!(await confirmBox(t("sql.delete_heading"), t("sql.delete_text", { name: saved.name }), t("common.delete"), true))) return;
+  await api("DELETE", `/api/sql/saved/${saved.id}`);
+  if (loadedName === saved.name) loadedName = "";
+  toast(t("sql.query_deleted", { name: saved.name }));
+  await loadSavedQueries();
+}
+
 async function runSql() {
   const query = $("#sql").value;
   if (!query.trim()) return;
@@ -276,6 +318,7 @@ async function runSql() {
   $("#sql-info").textContent = t("sql.running");
   try {
     const r = await api("POST", "/api/sql", { query });
+    lastOkQuery = query.trim();
     const table = $("#sql-result");
     $("#sql-export").classList.toggle("hidden", !r.columns.some(c => c.toLowerCase() === "id"));
     if (!r.columns.length) {
@@ -290,11 +333,13 @@ async function runSql() {
     $("#sql-info").textContent = t("sql.result", { count: r.row_count, ms: r.elapsed_ms }) +
       (r.truncated ? ` · ${t("sql.truncated")}` : "");
   } catch (e) {
+    lastOkQuery = null;
     $("#sql-result").innerHTML = "";
     $("#sql-export").classList.add("hidden");
     $("#sql-info").textContent = e.message;
   } finally {
     $("#run-sql").disabled = false;
+    updateSaveButton();
   }
 }
 
@@ -312,6 +357,7 @@ function insertAtCursor(el, text) {
   el.value = el.value.slice(0, s) + text + el.value.slice(e);
   el.setSelectionRange(s + text.length, s + text.length);
   el.focus();
+  el.dispatchEvent(new Event("input"));
 }
 
 // ---------------------------------------------------------------------------
@@ -322,7 +368,10 @@ function showTab(name) {
   $("#tab-tags").classList.toggle("hidden", name !== "tags");
   $("#tab-sql").classList.toggle("hidden", name !== "sql");
   history.replaceState(null, "", location.pathname + location.search + (name === "sql" ? "#sql" : ""));
-  if (name === "sql" && !$("#schema").innerHTML) loadSchema().catch(showError);
+  if (name === "sql" && !$("#schema").innerHTML) {
+    loadSchema().catch(showError);
+    loadSavedQueries().catch(showError);
+  }
 }
 
 document.querySelectorAll(".tab").forEach(b => b.addEventListener("click", () => showTab(b.dataset.tab)));
@@ -369,6 +418,19 @@ $("#results").addEventListener("click", e => {
 });
 
 $("#run-sql").addEventListener("click", runSql);
+$("#save-sql").addEventListener("click", () => saveSql().catch(showError));
+$("#sql").addEventListener("input", updateSaveButton);
+updateSaveButton();
+$("#saved-chips").addEventListener("click", e => {
+  const btn = e.target.closest("button");
+  if (!btn) return;
+  const saved = savedQueries.find(s => s.id === Number(btn.dataset.load || btn.dataset.delete));
+  if (!saved) return;
+  if (btn.dataset.delete) { deleteSavedQuery(saved).catch(showError); return; }
+  $("#sql").value = saved.query;
+  loadedName = saved.name;
+  runSql();
+});
 $("#sql-export").addEventListener("click", async e => {
   const btn = e.target.closest("button[data-format]");
   if (!btn) return;
@@ -384,6 +446,7 @@ $("#examples").innerHTML += EXAMPLES.map(([label], i) => `<option value="${i}">$
 $("#examples").addEventListener("change", e => {
   if (e.target.value === "") return;
   $("#sql").value = EXAMPLES[Number(e.target.value)][1];
+  loadedName = "";
   e.target.value = "";
   runSql();
 });

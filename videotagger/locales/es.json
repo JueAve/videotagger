@@ -337,6 +337,20 @@
     "exported_one": "{{count, number}} vídeo exportado",
     "exported_many": "{{count, number}} de vídeos exportados",
     "exported_other": "{{count, number}} vídeos exportados",
+    "save": "Guardar…",
+    "save_title": "Guardar la consulta con un nombre",
+    "save_disabled_title": "La consulta se puede guardar cuando se haya ejecutado correctamente tal como está escrita.",
+    "saved_queries": "Consultas guardadas:",
+    "save_heading": "Guardar consulta",
+    "save_text": "Nombre de la consulta:",
+    "overwrite_heading": "¿Reemplazar la consulta?",
+    "overwrite_text": "Ya existe una consulta guardada «{{name}}». ¿Reemplazarla por la actual?",
+    "overwrite_ok": "Reemplazar",
+    "query_saved": "Consulta «{{name}}» guardada",
+    "delete_title": "Eliminar consulta guardada",
+    "delete_heading": "¿Eliminar la consulta guardada?",
+    "delete_text": "Se eliminará la consulta «{{name}}». Los vídeos y las etiquetas no cambian.",
+    "query_deleted": "Consulta «{{name}}» eliminada",
     "example_longest": "Vídeos más largos",
     "example_tags": "Etiquetas por frecuencia",
     "example_codecs": "Vídeos por códec",
@@ -645,6 +659,9 @@
     "one_query": "Ejecuta solo una consulta a la vez.",
     "timeout": "Consulta interrumpida después de {{seconds}} segundos.",
     "bytes": "<{{size}} bytes>",
-    "id_column": "Para exportar, el resultado necesita una columna «id» de la tabla videos."
+    "id_column": "Para exportar, el resultado necesita una columna «id» de la tabla videos.",
+    "name_length": "El nombre de la consulta debe tener entre 1 y {{max}} caracteres.",
+    "name_exists": "Ya existe una consulta guardada «{{name}}».",
+    "saved_not_found": "Consulta guardada no encontrada."
   }
 }

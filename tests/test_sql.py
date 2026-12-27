@@ -127,3 +127,65 @@ def test_schema(path):
     c = db.connect(path)
     names = {t["name"] for t in schema(c)}
     assert {"videos", "tags", "video_tags", "folders", "settings"} <= names
+
+
+# ----- Gespeicherte Abfragen --------------------------------------------------
+def _save(client, name, query, **extra):
+    return client.post("/api/sql/saved", json={"name": name, "query": query, **extra})
+
+
+def test_save_list_and_delete_query(client):
+    assert client.get("/api/sql/saved").json() == []
+    r = _save(client, "  Zähler ", " SELECT COUNT(*) AS n FROM tags; ")
+    assert r.status_code == 200, r.text
+    assert r.json()["name"] == "Zähler" and r.json()["query"] == "SELECT COUNT(*) AS n FROM tags;"
+    _save(client, "alle Tags", "-- Übersicht\nSELECT * FROM tags")
+    saved = client.get("/api/sql/saved").json()
+    assert [s["name"] for s in saved] == ["alle Tags", "Zähler"]
+    for s in saved:  # Gespeichertes läuft unverändert wieder
+        assert client.post("/api/sql", json={"query": s["query"]}).status_code == 200
+    url = f"/api/sql/saved/{saved[0]['id']}"
+    assert client.request("DELETE", url, json={}).status_code == 200
+    r = client.request("DELETE", url, json={})
+    assert r.status_code == 404 and r.json()["code"] == "sql_errors.saved_not_found"
+    assert [s["name"] for s in client.get("/api/sql/saved").json()] == ["Zähler"]
+
+
+def test_saved_name_is_only_replaced_on_request(client):
+    first = _save(client, "Über 5", "SELECT 1").json()
+    r = _save(client, "über 5", "SELECT 2")
+    assert r.status_code == 409 and r.json()["code"] == "sql_errors.name_exists"
+    assert client.get("/api/sql/saved").json()[0]["query"] == "SELECT 1"
+    r = _save(client, "über 5", "SELECT 2", overwrite=True)
+    assert r.status_code == 200 and r.json()["id"] == first["id"]
+    assert [(s["name"], s["query"]) for s in client.get("/api/sql/saved").json()] == [("über 5", "SELECT 2")]
+
+
+@pytest.mark.parametrize("query", [
+    "", "DELETE FROM tags", "SELECT 1; DROP TABLE tags", "SELECT * FROM gibtsnicht", "SELECT FROM",
+])
+def test_only_runnable_queries_can_be_saved(client, query):
+    assert _save(client, "x", query).status_code == 400
+    assert client.get("/api/sql/saved").json() == []
+
+
+@pytest.mark.parametrize("name", ["", "   ", "x" * 101])
+def test_saved_name_length(client, name):
+    r = _save(client, name, "SELECT 1")
+    assert r.status_code == 400 and r.json()["code"] == "sql_errors.name_length"
+
+
+def test_migration_from_version_4_keeps_data(tmp_path):
+    p = tmp_path / "videos.db"
+    c = db.connect(p)
+    for sql in db.MIGRATIONS[:4]:
+        c.executescript(sql)
+    c.execute("PRAGMA user_version = 4")
+    c.execute("INSERT INTO tags(name, created_at) VALUES ('A', 'x')")
+    c.commit()
+    c.close()
+    db.init_db(p)
+    c = db.connect(p)
+    assert c.execute("SELECT name FROM tags").fetchone()[0] == "A"
+    assert sqlconsole.list_saved(c) == []
+    c.close()

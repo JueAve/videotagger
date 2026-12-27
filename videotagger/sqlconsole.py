@@ -213,3 +213,57 @@ def video_ids(db_path: Path, query: str) -> list[int]:
             raise _sql_error(exc) from exc
     finally:
         conn.close()
+
+
+# ----- Gespeicherte Abfragen --------------------------------------------------
+MAX_NAME = 100
+
+
+def _check_runnable(db_path: Path, query: str) -> str:
+    """Speicherbar ist nur, was die Konsole auch ausführen würde. EXPLAIN übersetzt die Abfrage mit
+    denselben Schutzstufen (Tabellen, Spalten, Syntax), ohne sie noch einmal ganz laufen zu lassen."""
+    query = check_query(query)
+    conn, _ = _open(db_path)
+    try:
+        conn.execute("EXPLAIN " + query).fetchall()
+    except (sqlite3.Error, sqlite3.Warning) as exc:
+        raise _sql_error(exc) from exc
+    finally:
+        conn.close()
+    return query
+
+
+def list_saved(conn: sqlite3.Connection) -> list[dict]:
+    rows = conn.execute("SELECT id, name, query, created_at, updated_at FROM saved_queries").fetchall()
+    return sorted((dict(r) for r in rows), key=lambda r: r["name"].casefold())
+
+
+def save_query(conn: sqlite3.Connection, db_path: Path, name: str, query: str, overwrite: bool = False) -> dict:
+    """Speichert eine Abfrage unter einem Namen. Ein vorhandener Name (ohne Rücksicht auf
+    Groß-/Kleinschreibung, auch bei Umlauten) wird nur mit ``overwrite`` ersetzt."""
+    name = (name or "").strip()
+    if not 1 <= len(name) <= MAX_NAME:
+        raise AppError(400, "sql_errors.name_length", {"max": MAX_NAME})
+    query = _check_runnable(db_path, query)
+    now = db.now_iso()
+    with conn:
+        conn.execute("BEGIN IMMEDIATE")  # Namensprüfung und Schreiben gehören zusammen
+        existing = next((r for r in list_saved(conn) if r["name"].casefold() == name.casefold()), None)
+        if existing and not overwrite:
+            raise AppError(409, "sql_errors.name_exists", {"name": existing["name"]})
+        if existing:
+            query_id = existing["id"]
+            conn.execute("UPDATE saved_queries SET name = ?, query = ?, updated_at = ? WHERE id = ?",
+                         (name, query, now, query_id))
+        else:
+            query_id = conn.execute(
+                "INSERT INTO saved_queries(name, query, created_at, updated_at) VALUES (?, ?, ?, ?)",
+                (name, query, now, now)).lastrowid
+    return dict(conn.execute("SELECT * FROM saved_queries WHERE id = ?", (query_id,)).fetchone())
+
+
+def delete_saved(conn: sqlite3.Connection, query_id: int) -> dict:
+    with conn:
+        if not conn.execute("DELETE FROM saved_queries WHERE id = ?", (query_id,)).rowcount:
+            raise AppError(404, "sql_errors.saved_not_found")
+    return {"ok": True}

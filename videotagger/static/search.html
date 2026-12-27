@@ -103,7 +103,12 @@
           <select id="examples" class="grow">
             <option value="" data-i18n="sql.examples"></option>
           </select>
+          <button id="save-sql" disabled data-i18n="sql.save"></button>
           <button id="run-sql" class="primary" data-i18n-attr="title:sql.run_title" data-i18n="sql.run"></button>
+        </div>
+        <div id="saved-sql" class="saved-sql hidden">
+          <span class="muted small" data-i18n="sql.saved_queries"></span>
+          <div id="saved-chips" class="chips"></div>
         </div>
         <p class="muted small" style="margin-bottom:0" data-i18n="sql.hint"></p>
       </div>

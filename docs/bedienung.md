@@ -23,6 +23,9 @@
    Filter und Sortierung auch nach Bewertung. Mit „Löschen“ am Ende einer Trefferzeile wird nach Rückfrage nur der Eintrag eines Videos
    aus der Datenbank entfernt (mit Tags und Bewertung); die Datei bleibt unverändert liegen und wird beim nächsten Scan wieder als neues,
    ungetaggtes Video aufgenommen. Die Datei selbst löscht der Knopf im Player (Papierkorb). Daneben eine **SQL-Konsole** für freie Abfragen. Erlaubt ist nur SELECT (auch mit WITH); INSERT, UPDATE, DELETE, DROP, PRAGMA und andere ändernde Befehle werden abgewiesen.
+   Eine erfolgreich ausgeführte Abfrage lässt sich mit „Speichern…“ unter einem Namen in der Datenbank ablegen. Gespeicherte Abfragen stehen unter dem
+   Eingabefeld: Ein Klick lädt die Abfrage und führt sie aus, „×“ löscht sie nach Rückfrage. Wer sie ändern will, führt die geänderte Fassung aus und
+   speichert sie unter demselben Namen; vor dem Ersetzen wird gefragt.
 
 Oben rechts in der Menüleiste schaltet das Mond-/Sonnensymbol zwischen hellem und dunklem Modus um. Die Wahl wird in der
 Datenbank gespeichert und gilt damit in jedem Browser; solange nichts gewählt ist, folgt VideoTagger der Systemeinstellung.

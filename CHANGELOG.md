@@ -10,6 +10,11 @@ AppImage und Windows-ZIP und `pyproject.toml` lesen sie von dort.
 
 Jeder Pull Request setzt seine eigene Version (`<Datum>_<Nummer des PRs>`) und trägt hier einen Abschnitt dafür ein.
 
+## 2026-12-27_57
+
+### Hinzugefügt
+- SQL-Konsole: Erfolgreich ausgeführte Abfragen lassen sich unter einem Namen speichern, mit einem Klick wieder ausführen, ersetzen und löschen.
+
 ## 2026-12-27_56
 
 ### Hinzugefügt
