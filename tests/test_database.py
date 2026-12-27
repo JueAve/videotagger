@@ -54,24 +54,29 @@ def test_migration_from_version_2_keeps_data(tmp_path):
     conn.close()
 
 
-def test_migration_fills_missing_creation_date(tmp_path):
+def test_migration_separates_creation_and_change_date(tmp_path):
+    """Version 6 trug ersatzweise das Änderungsdatum als Erstelldatum ein, Version 7 trennt beide."""
     path = tmp_path / "videos.db"
     conn = db.connect(path)
     for idx in range(5):
         conn.executescript(db.MIGRATIONS[idx])
     conn.execute("PRAGMA user_version = 5")
     conn.execute("INSERT INTO folders(id, path, added_at) VALUES (1, '/v', 'x')")
-    for name, created, mtime in (("echt", "2020", "2021"), ("ersatz", None, "2022"), ("neu", None, None)):
+    for name, created, mtime in (("echt", "2020", "2021"), ("tresor", None, "2022"), ("neu", None, None)):
         vid = _insert_video(conn, f"/v/{name}")
         conn.execute("UPDATE videos SET file_created_at = ?, mtime = ? WHERE id = ?", (created, mtime, vid))
     conn.commit()
+    conn.executescript(db.MIGRATIONS[5])
+    conn.execute("PRAGMA user_version = 6")
+    assert conn.execute("SELECT file_created_at FROM videos WHERE filename = 'tresor'").fetchone()[0] == "2022"
     conn.close()
 
     db.init_db(path)
     conn = db.connect(path)
-    rows = {r[0]: tuple(r)[1:] for r in conn.execute(
-        "SELECT filename, file_created_at, file_created_source FROM videos")}
-    assert rows == {"echt": ("2020", "file"), "ersatz": ("2022", "mtime"), "neu": (None, None)}
+    rows = {r[0]: tuple(r)[1:] for r in conn.execute("SELECT filename, file_created_at, file_last_change_at FROM videos")}
+    assert rows == {"echt": ("2020", "2021"), "tresor": (None, "2022"), "neu": (None, None)}
+    columns = {r["name"] for r in conn.execute("PRAGMA table_info(videos)")}
+    assert not columns & {"mtime", "file_created_source"}
     conn.close()
 
 

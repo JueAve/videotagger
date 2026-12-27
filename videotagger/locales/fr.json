@@ -209,7 +209,7 @@
     "meta_codecs": "Codecs",
     "meta_delivery": "Lecture",
     "meta_created": "Fichier créé",
-    "created_fallback": "{{date}} (date de modification)",
+    "meta_changed": "Fichier modifié",
     "meta_imported": "Importée",
     "delivery_direct": "Directe",
     "delivery_remux": "Remux (sans réencodage)",

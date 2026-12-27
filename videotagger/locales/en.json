@@ -201,7 +201,7 @@
     "meta_codecs": "Codecs",
     "meta_delivery": "Playback",
     "meta_created": "File created",
-    "created_fallback": "{{date}} (date modified)",
+    "meta_changed": "File modified",
     "meta_imported": "Imported",
     "delivery_direct": "Direct",
     "delivery_remux": "Remux (without re-encoding)",

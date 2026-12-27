@@ -10,6 +10,15 @@ AppImage und Windows-ZIP und `pyproject.toml` lesen sie von dort.
 
 Jeder Pull Request setzt seine eigene Version (`<Datum>_<Nummer des PRs>`) und trägt hier einen Abschnitt dafür ein.
 
+## 2026-12-27_61
+
+### Geändert
+- Datenbank: Erstelldatum und Änderungsdatum der Datei stehen in zwei getrennten Spalten: `file_created_at` enthält nur echte Erstelldaten und bleibt sonst leer, `file_last_change_at` (bisher `mtime`) enthält immer das Änderungsdatum. Eigene SQL-Abfragen mit `mtime` müssen angepasst werden.
+- Player: Die Details zeigen beide Daten, „Datei erstellt“ und „Datei geändert“.
+
+### Entfernt
+- Datenbank: Die Spalte `file_created_source` und das ersatzweise eingetragene Änderungsdatum in `file_created_at`.
+
 ## 2026-12-27_60
 
 ### Behoben

@@ -125,14 +125,16 @@ missing files are skipped.
 Each video gets a fingerprint (size + SHA-256 of the first and last 4 MiB), so renamed or moved files keep their tags. Root folders that cannot be reached
 (e.g. unmounted drives) are skipped during a scan, and their videos are not marked as missing.
 
-The scan also stores each file's creation date. The dashboard and the search can sort by it. It is also shown in the dashboard list and in the player's details
-("File created"), exported in the CSV column `erstellt`, and available in the SQL console as `videos.file_created_at` (UTC). It is the date kept by the file system:
-after copying a file to another drive or cutting it, this is usually the time of the copy or cut. Existing videos get the date on the next scan.
+The scan stores two dates for each file, both in UTC in the table `videos`:
 
-Some drives do not provide a creation date on Linux, e.g. Cryptomator vaults and some network drives. VideoTagger then stores the modification date
-instead and sorts by it. The dashboard shows it in grey, the player adds "(date modified)". In the SQL console, `videos.file_created_source` tells where the date
-comes from: `file` (real creation date) or `mtime` (modification date as a substitute). In the CSV export `erstellt` then stays empty; the modification date is in
-`geaendert`.
+| | SQL console | Player | CSV export |
+|---|---|---|---|
+| Creation date | `file_created_at` | "File created" | `erstellt` |
+| Last change | `file_last_change_at` | "File modified" | `geaendert` |
+
+The creation date is the one kept by the file system: after copying a file to another drive or cutting it, this is usually the time of the copy or cut. Some drives do
+not provide one on Linux, e.g. Cryptomator vaults and some network drives; it then stays empty. The dashboard and the search can sort by the creation date. If it is
+missing, the modification date is used for sorting, and the dashboard shows it in grey.
 
 ## Files and configuration
 

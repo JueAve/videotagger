@@ -131,15 +131,17 @@ Jedes Video erhält einen Fingerabdruck (Größe + SHA-256 über die ersten und 
 Umbenannte oder verschobene Dateien behalten so ihre Tags. Nicht erreichbare Stammverzeichnisse
 (z. B. ausgehängte Platten) werden beim Scan übersprungen, ihre Videos werden nicht als fehlend markiert.
 
-Der Scan speichert auch das Erstelldatum der Datei. Dashboard und Suche können danach sortieren. Es steht außerdem in der Liste im
-Dashboard, im Player in den Details („Datei erstellt“), im CSV-Export in der Spalte `erstellt` und in der SQL-Konsole als
-`videos.file_created_at` (UTC). Es ist das Datum, das das Dateisystem führt: Wird eine Datei auf ein anderes Laufwerk kopiert oder
-geschnitten, gilt dort meist der Zeitpunkt des Kopierens bzw. Schneidens. Vorhandene Videos bekommen das Datum beim nächsten Scan.
+Der Scan speichert zu jeder Datei zwei Daten, beide in UTC in der Tabelle `videos`:
 
-Manche Laufwerke liefern unter Linux kein Erstelldatum, z. B. Cryptomator-Tresore und einige Netzlaufwerke. Dann speichert
-VideoTagger ersatzweise das Änderungsdatum und sortiert danach. Das Dashboard zeigt es grau, der Player mit dem Zusatz
-„(Änderungsdatum)“. In der SQL-Konsole steht in `videos.file_created_source`, woher das Datum stammt: `file` (echtes Erstelldatum)
-oder `mtime` (Änderungsdatum als Ersatz). Im CSV-Export bleibt `erstellt` dann leer, das Änderungsdatum steht in `geaendert`.
+| | SQL-Konsole | Player | CSV-Export |
+|---|---|---|---|
+| Erstelldatum | `file_created_at` | „Datei erstellt“ | `erstellt` |
+| Letzte Änderung | `file_last_change_at` | „Datei geändert“ | `geaendert` |
+
+Das Erstelldatum ist das Datum, das das Dateisystem führt: Wird eine Datei auf ein anderes Laufwerk kopiert oder geschnitten, gilt
+dort meist der Zeitpunkt des Kopierens bzw. Schneidens. Manche Laufwerke liefern unter Linux keines, z. B. Cryptomator-Tresore und
+einige Netzlaufwerke; dann bleibt es leer. Dashboard und Suche können nach dem Erstelldatum sortieren. Fehlt es, zählt dabei das
+Änderungsdatum, das Dashboard zeigt es dann grau.
 
 ## Dateien und Konfiguration
 

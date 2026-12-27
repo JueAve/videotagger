@@ -565,7 +565,7 @@ def _write(conn: sqlite3.Connection, plan: _Plan) -> None:
     for t in plan.targets:
         vid = t.id
         if vid is None:
-            # Ohne mtime und Fingerabdruck: der nächste Scan erfasst die Datei vollständig
+            # Ohne Änderungsdatum und Fingerabdruck: der nächste Scan erfasst die Datei vollständig
             vid = conn.execute(
                 "INSERT INTO videos(folder_id, path, filename, size_bytes, status, imported_at, rating) "
                 "VALUES (?, ?, ?, ?, 'missing', ?, ?)",
