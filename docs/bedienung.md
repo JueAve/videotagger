@@ -128,6 +128,11 @@ Jedes Video erhält einen Fingerabdruck (Größe + SHA-256 über die ersten und 
 Umbenannte oder verschobene Dateien behalten so ihre Tags. Nicht erreichbare Stammverzeichnisse
 (z. B. ausgehängte Platten) werden beim Scan übersprungen, ihre Videos werden nicht als fehlend markiert.
 
+Der Scan speichert auch das Erstelldatum der Datei. Es steht im Player in den Details („Datei erstellt“) und in der SQL-Konsole
+als `videos.file_created_at` (UTC). Es ist das Datum, das das Dateisystem führt: Wird eine Datei auf ein anderes Laufwerk kopiert
+oder geschnitten, gilt dort meist der Zeitpunkt des Kopierens bzw. Schneidens. Liefert ein Laufwerk kein Erstelldatum
+(z. B. manche Netzlaufwerke unter Linux), zeigt der Player „–“. Vorhandene Videos bekommen das Datum beim nächsten Scan.
+
 ## Dateien und Konfiguration
 
 | Datei | Linux | Windows |

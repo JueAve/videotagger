@@ -107,10 +107,12 @@ def test_ambiguous_fingerprint_goes_to_review(client, library_dir, tmp_path):
     review = client.get("/api/review").json()
     assert len(review) == 1 and len(review[0]["candidates"]) == 2
     new_id = review[0]["video_id"]
+    created = client.get(f"/api/videos/{new_id}").json()["file_created_at"]
     r = client.post("/api/review", json={"video_id": new_id, "missing_id": film_id})
     assert r.status_code == 200
     v = client.get(f"/api/videos/{film_id}").json()
     assert v["filename"] == "neu.mp4" and v["status"] == "ok" and v["tags"][0]["name"] == "Original"
+    assert v["file_created_at"] == created
     assert client.get(f"/api/videos/{new_id}").status_code == 404
     # die zweite, weiterhin fehlende Kopie bleibt als Kandidat sichtbar
     review = client.get("/api/review").json()
@@ -167,3 +169,43 @@ def test_delete_folder_with_videos(client, library_dir):
     client.request("DELETE", f"/api/folders/{fid}", json={"delete_videos": True})
     assert client.get("/api/stats").json() == {
         "total": 0, "untagged": 0, "tagged": 0, "missing": 0, "errors": 0, "folders": 0}
+
+
+def _set_created(monkeypatch, value):
+    """Lässt den Scanner für jede Datei dieses Erstelldatum sehen (None: Dateisystem liefert keines)."""
+    monkeypatch.setattr("videotagger.scanner.file_created", lambda path, st: value)
+
+
+def test_scan_stores_file_creation_date(client, library_dir, monkeypatch):
+    _set_created(monkeypatch, 1577934245.0)  # 2020-01-02 03:04:05 UTC
+    client.post("/api/folders", json={"path": str(library_dir)})
+    run_scan(client)
+    vids = _videos(client)
+    for v in vids.values():  # auch bei der nicht analysierbaren Datei
+        assert client.get(f"/api/videos/{v['id']}").json()["file_created_at"] == "2020-01-02T03:04:05+00:00"
+
+    # umbenannte Datei: Datum der Datei am neuen Ort
+    os.rename(library_dir / "a" / "serie.mkv", library_dir / "b" / "neu.mkv")
+    _set_created(monkeypatch, 1609556645.0)  # 2021-01-02 03:04:05 UTC
+    assert run_scan(client)["moved"] == 1
+    v = client.get(f"/api/videos/{vids['serie.mkv']['id']}").json()
+    assert v["filename"] == "neu.mkv" and v["file_created_at"] == "2021-01-02T03:04:05+00:00"
+
+
+def test_rescan_fills_in_creation_date(client, library_dir, monkeypatch):
+    """Bestand aus älteren Versionen: Datum nachtragen, ohne die Dateien neu zu analysieren."""
+    _set_created(monkeypatch, None)
+    client.post("/api/folders", json={"path": str(library_dir)})
+    run_scan(client)
+    url = f"/api/videos/{_videos(client)['film.mp4']['id']}"
+    assert client.get(url).json()["file_created_at"] is None
+
+    _set_created(monkeypatch, 1577934245.0)
+    status = run_scan(client)
+    assert status["changed"] == 0 and status["new"] == 0
+    assert client.get(url).json()["file_created_at"] == "2020-01-02T03:04:05+00:00"
+
+    # Laufwerk liefert vorübergehend kein Datum: das gespeicherte bleibt
+    _set_created(monkeypatch, None)
+    run_scan(client)
+    assert client.get(url).json()["file_created_at"] == "2020-01-02T03:04:05+00:00"

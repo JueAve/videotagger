@@ -20,7 +20,7 @@ from typing import Callable
 
 from . import database as db
 from .errors import AppError
-from .paths import long_path
+from .paths import file_created, long_path
 from .video import ProbeError, fingerprint, probe
 
 log = logging.getLogger("videotagger.cutting")
@@ -175,15 +175,18 @@ def cut_video(conn: sqlite3.Connection, ffmpeg: str | None, ffprobe: str | None,
         shutil.rmtree(work, ignore_errors=True)
 
     st = os.stat(long_path(path))
+    created = file_created(long_path(path), st)
     try:
         fp = fingerprint(path, st.st_size)
     except OSError:
         fp = None
     conn.execute(
-        "UPDATE videos SET size_bytes = ?, mtime = ?, fingerprint = ?, duration_s = ?, width = ?, height = ?, "
-        "container = ?, video_codec = ?, audio_codec = ?, status = 'ok', last_seen_at = ? WHERE id = ?",
-        (st.st_size, db.ts_to_iso(st.st_mtime), fp, new.duration_s, new.width, new.height,
-         new.container, new.video_codec, new.audio_codec, db.now_iso(), video_id),
+        "UPDATE videos SET size_bytes = ?, mtime = ?, file_created_at = COALESCE(?, file_created_at), "
+        "fingerprint = ?, duration_s = ?, width = ?, height = ?, container = ?, "
+        "video_codec = ?, audio_codec = ?, status = 'ok', last_seen_at = ? WHERE id = ?",
+        (st.st_size, db.ts_to_iso(st.st_mtime), db.ts_to_iso(created) if created is not None else None,
+         fp, new.duration_s, new.width, new.height, new.container,
+         new.video_codec, new.audio_codec, db.now_iso(), video_id),
     )
     conn.commit()
     removed = duration - sum(e - s for s, e in keep)

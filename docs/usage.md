@@ -121,6 +121,10 @@ missing files are skipped.
 Each video gets a fingerprint (size + SHA-256 of the first and last 4 MiB), so renamed or moved files keep their tags. Root folders that cannot be reached
 (e.g. unmounted drives) are skipped during a scan, and their videos are not marked as missing.
 
+The scan also stores each file's creation date. The player shows it in the details ("File created"), and in the SQL console it is `videos.file_created_at` (UTC).
+It is the date kept by the file system: after copying a file to another drive or cutting it, this is usually the time of the copy or cut. If a drive does not
+provide a creation date (e.g. some network drives on Linux), the player shows "–". Existing videos get the date on the next scan.
+
 ## Files and configuration
 
 | File | Linux | Windows |
