@@ -1,4 +1,4 @@
-"""Videodateien in den Papierkorb verschieben (nie endgültig löschen)."""
+"""Videodateien in den Papierkorb verschieben oder, nur auf ausdrücklichen Wunsch, endgültig löschen."""
 from __future__ import annotations
 
 import errno
@@ -12,7 +12,7 @@ from urllib.parse import quote
 
 from . import i18n
 from .errors import AppError
-from .paths import IS_WINDOWS
+from .paths import IS_WINDOWS, long_path
 
 log = logging.getLogger("videotagger")
 
@@ -73,6 +73,27 @@ def move_to_trash(path: str) -> None:
             else:
                 log.warning("Papierkorb fehlgeschlagen für %s: %s", path, e)
             raise AppError(500, "errors.trash_failed", {"detail": e}) from e
+
+
+def delete_permanently(path: str) -> None:
+    """Löscht die Datei sofort und endgültig, ohne Papierkorb. Nur aufrufen, wenn der Nutzer das
+    in den Einstellungen eingeschaltet und in der Rückfrage bestätigt hat. Wirft AppError, wenn
+    es nicht geht; die Datei bleibt dann liegen."""
+    # Unter Windows kann die Datei kurz noch vom Player geöffnet sein
+    for attempt in range(10):
+        try:
+            os.remove(long_path(path))
+            log.info("Endgültig gelöscht: %s", path)
+            return
+        except PermissionError as e:
+            if IS_WINDOWS and attempt < 9:
+                time.sleep(0.3)
+                continue
+            log.warning("Endgültiges Löschen verweigert für %s: %s", path, e)
+            raise AppError(409, "errors.delete_denied") from e
+        except OSError as e:
+            log.warning("Endgültiges Löschen fehlgeschlagen für %s: %s", path, e)
+            raise AppError(500, "errors.delete_failed", {"detail": e}) from e
 
 
 def _home_trash_possible(path: str, error: OSError) -> bool:

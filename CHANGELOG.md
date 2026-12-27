@@ -10,6 +10,11 @@ AppImage und Windows-ZIP und `pyproject.toml` lesen sie von dort.
 
 Jeder Pull Request setzt seine eigene Version (`<Datum>_<Nummer des PRs>`) und trägt hier einen Abschnitt dafür ein.
 
+## 2026-12-27_63
+
+### Hinzugefügt
+- Einstellungen: Unter „Löschen“ lässt sich wählen, ob „Video löschen“ im Player die Datei in den Papierkorb verschiebt (Standard) oder sofort endgültig löscht; das endgültige Löschen wird aus Sicherheitsgründen nicht gespeichert und muss nach jedem Start von VideoTagger neu eingeschaltet werden.
+
 ## 2026-12-27_62
 
 ### Behoben

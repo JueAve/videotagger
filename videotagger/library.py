@@ -215,24 +215,28 @@ def set_rating(conn: sqlite3.Connection, video_id: int, rating: int | None) -> d
     return {"id": video_id, "rating": rating}
 
 
-def delete_video(conn: sqlite3.Connection, video_id: int, trash=None, keep_file: bool = False) -> dict:
+def delete_video(conn: sqlite3.Connection, video_id: int, trash=None, keep_file: bool = False,
+                 permanent: bool = False) -> dict:
     """Entfernt das Video aus der Datenbank (Tags fallen per CASCADE weg) und
-    verschiebt die Datei in den Papierkorb. Schlägt der Papierkorb fehl, bleibt
-    alles unverändert. Mit keep_file wird nur der Eintrag entfernt, die Datei
+    verschiebt die Datei in den Papierkorb, mit permanent löscht es sie endgültig.
+    Schlägt das fehl, bleibt alles unverändert. Mit keep_file wird nur der Eintrag entfernt, die Datei
     bleibt liegen (ein späterer Scan nimmt sie wieder als neues Video auf)."""
     import os
 
     from .paths import long_path
 
-    if trash is None:
+    if permanent:
+        from .trash import delete_permanently as trash
+    elif trash is None:
         from .trash import move_to_trash as trash
     row = conn.execute("SELECT path, filename FROM videos WHERE id = ?", (video_id,)).fetchone()
     if row is None:
         raise AppError(404, "errors.video_not_found")
-    trashed = False
+    removed = False
     if not keep_file and os.path.isfile(long_path(row["path"])):
         trash(row["path"])
-        trashed = True
+        removed = True
     conn.execute("DELETE FROM videos WHERE id = ?", (video_id,))
     conn.commit()
-    return {"id": video_id, "filename": row["filename"], "trashed": trashed}
+    return {"id": video_id, "filename": row["filename"],
+            "trashed": removed and not permanent, "deleted": removed and permanent}

@@ -59,9 +59,13 @@ double-click it to restore the default.
 
 **‹ Previous / Next ›** below the video moves through all videos, tagged or not, in the dashboard's sort order.
 
-**Delete video**: after a confirmation, the video is removed from the database with its tags and rating, and the file is moved to the trash. This button never deletes
-a file permanently: if there is no trash (e.g. on a network drive in Windows), the file stays unchanged and a message appears. If no trash can be created on
+**Delete video**: after a confirmation, the video is removed from the database with its tags and rating, and the file is moved to the trash.
+If there is no trash (e.g. on a network drive in Windows), the file stays unchanged and a message appears. If no trash can be created on
 the file's drive under Linux (e.g. Cryptomator or other FUSE drives), the file goes to the trash in your home directory, which can take a while for large files.
+
+**Delete without the trash**: under **Settings → Delete** you can choose "Delete permanently right away, without the trash". "Delete video" then deletes the file immediately
+and irrecoverably, even on drives without a trash; the confirmation says so. For safety, this choice is not saved: it applies until you quit VideoTagger (not just
+the browser), after that "Move to the trash" is selected again. It does not affect the cut editor, which has its own options.
 
 **Cut**: go to a position and set the start of a range with `I` and its end with `O`. "✂ Remove" (`X`) marks the range for removal, "Keep only
 this" marks everything before and after it. Without a start, the range begins at the start of the video; without an end, it runs to the end. You can mark several ranges.
@@ -153,4 +157,5 @@ missing, the modification date is used for sorting, and the dashboard shows it i
 If the port is used by another program, VideoTagger stops with a message. Set a different port in `config.json`, or use `--port` for a single start,
 e.g. `python -m videotagger --port 8422` or `./start.sh --port 8422`.
 
-Folders, file extensions and all other settings are managed in the application and stored in the database.
+Folders, file extensions and all other settings are managed in the application and stored in the database
+(except permanent deletion, which has to be turned on again after every start).

@@ -54,10 +54,15 @@ häufigsten. Die zugewiesenen Tags stehen alphabetisch. Die Videogröße lässt 
 Mit **‹ Zurück / Vor ›** unter dem Video (oder `Bild↑`/`Bild↓`) blättert man durch alle Videos, getaggt oder nicht, in der Sortierung des Dashboards.
 
 **Video löschen** (Knopf im Player oder `Entf`): Nach einer Rückfrage wird das Video mit seinen Tags und der Bewertung aus der
-Datenbank entfernt und die Datei in den Papierkorb verschoben; danach öffnet sich das nächste Video aus dem Schnellfilter. Endgültig gelöscht
-wird nie: Gibt es keinen Papierkorb (z. B. Netzlaufwerk unter Windows), bleibt die Datei unverändert und es erscheint ein Hinweis.
+Datenbank entfernt und die Datei in den Papierkorb verschoben; danach öffnet sich das nächste Video aus dem Schnellfilter.
+Gibt es keinen Papierkorb (z. B. Netzlaufwerk unter Windows), bleibt die Datei unverändert und es erscheint ein Hinweis.
 Kann unter Linux auf dem Laufwerk der Datei kein Papierkorb angelegt werden (z. B. Cryptomator oder andere FUSE-Laufwerke),
 landet sie im Papierkorb im Home-Verzeichnis; bei großen Dateien dauert das Kopieren dorthin etwas.
+
+**Ohne Papierkorb löschen**: Unter **Einstellungen → Löschen** lässt sich „Sofort endgültig löschen, ohne Papierkorb“ wählen. „Video löschen“
+löscht die Datei dann sofort und unwiederbringlich, auch auf Laufwerken ohne Papierkorb; die Rückfrage weist darauf hin. Aus Sicherheitsgründen wird
+diese Wahl nicht gespeichert: Sie gilt, bis VideoTagger beendet wird (nicht nur der Browser), danach ist wieder „In den Papierkorb löschen“ eingestellt.
+Für den Schnitteditor gilt sie nicht, er hat eigene Haken.
 
 **Schneiden** (Bereich „Schneiden“ unter dem Video, ähnlich Avidemux): An die gewünschte Stelle spulen und mit `I` bzw.
 „[ Anfang“ den Anfang, mit `O` bzw. „Ende ]“ das Ende eines Bereichs setzen. „✂ Entfernen“ (`X`) merkt ihn zum
@@ -160,4 +165,5 @@ einige Netzlaufwerke; dann bleibt es leer. Dashboard und Suche können nach dem 
 Ist der Port belegt, bricht der Start mit einem Hinweis ab. Dann einen anderen Port in `config.json` eintragen
 oder einmalig mit `--port` starten, z. B. `python -m videotagger --port 8422` bzw. `./start.sh --port 8422`.
 
-Ordner, Dateiendungen und alle anderen Einstellungen werden in der Anwendung gepflegt und in der Datenbank gespeichert.
+Ordner, Dateiendungen und alle anderen Einstellungen werden in der Anwendung gepflegt und in der Datenbank gespeichert
+(Ausnahme: endgültiges Löschen, das nach jedem Start neu eingeschaltet werden muss).
