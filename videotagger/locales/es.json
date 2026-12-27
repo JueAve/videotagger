@@ -204,6 +204,7 @@
     "meta_container": "Contenedor",
     "meta_codecs": "Códecs",
     "meta_delivery": "Reproducción",
+    "meta_created": "Archivo creado",
     "meta_imported": "Importado",
     "delivery_direct": "Directa",
     "delivery_remux": "Remux (sin recodificar)",

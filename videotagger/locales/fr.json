@@ -204,6 +204,7 @@
     "meta_container": "Conteneur",
     "meta_codecs": "Codecs",
     "meta_delivery": "Lecture",
+    "meta_created": "Fichier créé",
     "meta_imported": "Importée",
     "delivery_direct": "Directe",
     "delivery_remux": "Remux (sans réencodage)",

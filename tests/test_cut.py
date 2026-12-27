@@ -94,6 +94,7 @@ def test_cut_replaces_file_and_trashes_original(client, cut_library, fake_trash)
     run_scan(client)
     again = client.get(f"/api/videos/{vid}").json()
     assert again["fingerprint"] == after["fingerprint"] and again["status"] == "ok"
+    assert again["file_created_at"] == after["file_created_at"]
 
 
 @needs_ffmpeg

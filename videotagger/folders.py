@@ -177,11 +177,11 @@ def resolve_review(conn: sqlite3.Connection, video_id: int, missing_id: int) -> 
     conn.execute("DELETE FROM videos WHERE id = ?", (video_id,))
     conn.execute(
         "UPDATE videos SET folder_id = ?, path = ?, filename = ?, size_bytes = ?, mtime = ?, "
-        "duration_s = ?, width = ?, height = ?, container = ?, video_codec = ?, audio_codec = ?, "
-        "status = ?, last_seen_at = ? WHERE id = ?",
-        (new["folder_id"], new["path"], new["filename"], new["size_bytes"], new["mtime"], new["duration_s"],
-         new["width"], new["height"], new["container"], new["video_codec"], new["audio_codec"],
-         new["status"], now, missing_id),
+        "file_created_at = COALESCE(?, file_created_at), duration_s = ?, width = ?, height = ?, "
+        "container = ?, video_codec = ?, audio_codec = ?, status = ?, last_seen_at = ? WHERE id = ?",
+        (new["folder_id"], new["path"], new["filename"], new["size_bytes"], new["mtime"],
+         new["file_created_at"], new["duration_s"], new["width"], new["height"],
+         new["container"], new["video_codec"], new["audio_codec"], new["status"], now, missing_id),
     )
     conn.commit()
     return {"id": missing_id}

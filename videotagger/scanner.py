@@ -3,6 +3,7 @@
 Ablauf:
 1. Alle aktiven, erreichbaren Stammverzeichnisse rekursiv durchsuchen.
 2. Bekannte Pfade: Größe und Änderungsdatum vergleichen, bei Änderung neu erfassen.
+   Ein fehlendes oder abweichendes Erstelldatum wird ohne neue Analyse nachgetragen.
 3. Bekannte, nicht gefundene Videos erreichbarer Ordner als „fehlend“ markieren.
 4. Unbekannte Pfade: Fingerabdruck mit fehlenden Videos vergleichen. Genau ein
    Treffer = Pfad des bestehenden Eintrags aktualisieren (Tags bleiben). Sonst
@@ -20,7 +21,7 @@ from pathlib import Path
 from typing import Callable
 
 from . import database as db
-from .paths import folder_reachable, is_hidden, is_link, long_path, normkey
+from .paths import file_created, folder_reachable, is_hidden, is_link, long_path, normkey
 from .video import ProbeError, ProbeResult, fingerprint, probe
 
 log = logging.getLogger("videotagger.scanner")
@@ -59,11 +60,13 @@ class _Found:
     folder_id: int
     size: int
     mtime: str
+    created: str | None  # None: Dateisystem liefert kein Erstelldatum
 
 
-def walk_folder(root: str, extensions: set[str], cancel: threading.Event) -> list[tuple[str, int, float]]:
-    """Rekursive Suche ohne Verfolgung von Links, versteckte Einträge werden übersprungen."""
-    result: list[tuple[str, int, float]] = []
+def walk_folder(root: str, extensions: set[str], cancel: threading.Event) -> list[tuple[str, int, float, float | None]]:
+    """Rekursive Suche ohne Verfolgung von Links, versteckte Einträge werden übersprungen.
+    Liefert je Datei Pfad, Größe, Änderungs- und Erstelldatum."""
+    result: list[tuple[str, int, float, float | None]] = []
     stack = [root]
     while stack:
         if cancel.is_set():
@@ -85,7 +88,7 @@ def walk_folder(root: str, extensions: set[str], cancel: threading.Event) -> lis
                 elif entry.is_file(follow_symlinks=False):
                     if os.path.splitext(entry.name)[1].lower() in extensions:
                         st = entry.stat(follow_symlinks=False)
-                        result.append((full, st.st_size, st.st_mtime))
+                        result.append((full, st.st_size, st.st_mtime, file_created(full, st)))
             except OSError as exc:
                 log.warning("Eintrag nicht lesbar: %s (%s)", full, exc)
     return result
@@ -191,8 +194,9 @@ class Scanner:
                 log.info("Stammverzeichnis leer, vermutlich nicht eingehängt: %s", root)
                 continue
             p.current = root
-            for path, size, mtime in walk_folder(root, extensions, self._cancel):
-                found.append(_Found(path, folder["id"], size, db.ts_to_iso(mtime)))
+            for path, size, mtime, created in walk_folder(root, extensions, self._cancel):
+                found.append(_Found(path, folder["id"], size, db.ts_to_iso(mtime),
+                                    db.ts_to_iso(created) if created is not None else None))
                 p.found += 1
             scanned_folder_ids.append(folder["id"])
         self._check_cancel()
@@ -202,7 +206,7 @@ class Scanner:
         known: dict[str, dict] = {}
         marks = ",".join("?" * len(scanned_folder_ids)) or "NULL"
         for row in conn.execute(
-            f"SELECT id, path, size_bytes, mtime, status FROM videos "
+            f"SELECT id, path, size_bytes, mtime, file_created_at, status FROM videos "
             f"WHERE folder_id IN ({marks}) OR folder_id IS NULL",
             scanned_folder_ids,
         ):
@@ -234,6 +238,8 @@ class Scanner:
                 p.current = f.path
                 self._update_entry(conn, row["id"], f, now)
                 p.changed += 1
+            if f.created and f.created != row["file_created_at"]:
+                conn.execute("UPDATE videos SET file_created_at = ? WHERE id = ?", (f.created, row["id"]))
             p.processed += 1
             if i % BATCH == 0:
                 conn.commit()
@@ -267,9 +273,9 @@ class Scanner:
             if len(matches) == 1:
                 vid = matches[0]["id"]
                 conn.execute(
-                    "UPDATE videos SET path = ?, filename = ?, folder_id = ?, mtime = ?, status = 'ok', "
-                    "last_seen_at = ? WHERE id = ?",
-                    (f.path, os.path.basename(f.path), f.folder_id, f.mtime, now, vid),
+                    "UPDATE videos SET path = ?, filename = ?, folder_id = ?, mtime = ?, "
+                    "file_created_at = COALESCE(?, file_created_at), status = 'ok', last_seen_at = ? WHERE id = ?",
+                    (f.path, os.path.basename(f.path), f.folder_id, f.mtime, f.created, now, vid),
                 )
                 row = conn.execute(
                     "SELECT video_codec, audio_codec FROM videos WHERE id = ?", (vid,)
@@ -315,9 +321,9 @@ class Scanner:
 
     def _insert(self, conn, f: _Found, fp: str | None, r: ProbeResult, status: str, now: str) -> None:
         conn.execute(
-            "INSERT INTO videos (folder_id, path, filename, size_bytes, mtime, fingerprint, duration_s, "
+            "INSERT INTO videos (folder_id, path, filename, size_bytes, mtime, file_created_at, fingerprint, duration_s, "
             "width, height, container, video_codec, audio_codec, status, imported_at, last_seen_at) "
-            "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
-            (f.folder_id, f.path, os.path.basename(f.path), f.size, f.mtime, fp, r.duration_s, r.width,
-             r.height, r.container, r.video_codec, r.audio_codec, status, now, now),
+            "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
+            (f.folder_id, f.path, os.path.basename(f.path), f.size, f.mtime, f.created, fp, r.duration_s,
+             r.width, r.height, r.container, r.video_codec, r.audio_codec, status, now, now),
         )

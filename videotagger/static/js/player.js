@@ -678,6 +678,7 @@ function renderMeta(v) {
     [t("player.meta_container"), v.container || "–"],
     [t("player.meta_codecs"), [v.video_codec, v.audio_codec].filter(Boolean).join(" / ") || "–"],
     [t("player.meta_delivery"), deliveryName(v.delivery)],
+    [t("player.meta_created"), fmtDate(v.file_created_at)],
     [t("player.meta_imported"), fmtDate(v.imported_at)],
   ];
   $("#meta").innerHTML = rows.map(([k, val]) => `<dt>${esc(k)}</dt><dd>${esc(val)}</dd>`).join("");

@@ -10,6 +10,11 @@ AppImage und Windows-ZIP und `pyproject.toml` lesen sie von dort.
 
 Jeder Pull Request setzt seine eigene Version (`<Datum>_<Nummer des PRs>`) und trägt hier einen Abschnitt dafür ein.
 
+## 2026-12-27_55
+
+### Hinzugefügt
+- Datenbank: Der Scan speichert jetzt das Erstelldatum jeder Videodatei; der Player zeigt es in den Details als „Datei erstellt“, und in der SQL-Konsole steht es als Spalte `file_created_at` bereit. Vorhandene Videos bekommen es beim nächsten Scan.
+
 ## 2026-12-24_54
 
 ### Geändert

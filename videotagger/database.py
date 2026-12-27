@@ -90,6 +90,10 @@ MIGRATIONS: list[str] = [
     CREATE INDEX idx_videos_path_nocase     ON videos(path COLLATE NOCASE);
     CREATE INDEX idx_videos_filename_nocase ON videos(filename COLLATE NOCASE);
     """,
+    # Version 4: Erstelldatum der Datei (NULL = noch nicht erfasst oder vom Dateisystem nicht geliefert)
+    """
+    ALTER TABLE videos ADD COLUMN file_created_at TEXT;
+    """,
 ]
 
 SCHEMA_VERSION = len(MIGRATIONS)
