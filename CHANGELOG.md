@@ -10,6 +10,13 @@ AppImage und Windows-ZIP und `pyproject.toml` lesen sie von dort.
 
 Jeder Pull Request setzt seine eigene Version (`<Datum>_<Nummer des PRs>`) und trägt hier einen Abschnitt dafür ein.
 
+## 2026-12-27_56
+
+### Hinzugefügt
+- Dashboard: Die Liste zeigt das Erstelldatum der Datei und lässt sich danach sortieren; die Reihenfolge gilt auch für Vor/Zurück und „Speichern und nächstes“ im Player.
+- Suche: Treffer lassen sich nach dem Erstelldatum der Datei sortieren.
+- Export: Die CSV-Datei enthält das Erstelldatum in der neuen letzten Spalte `erstellt`.
+
 ## 2026-12-27_55
 
 ### Hinzugefügt

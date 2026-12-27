@@ -1,3 +1,5 @@
+import csv
+import io
 import sqlite3
 
 from videotagger import database as db
@@ -49,7 +51,9 @@ def test_rating_api_and_search(client, library_dir):
     assert client.put(f"/api/videos/{ids['film.mp4']}/rating", json={"rating": None}).json()["rating"] is None
     assert names(min_rating=4) == []
     r = client.get("/api/export/search.csv", params={"min_rating": 3})
-    assert r.headers["x-export-count"] == "1" and r.text.strip().endswith(";3")
+    assert r.headers["x-export-count"] == "1"
+    rows = list(csv.DictReader(io.StringIO(r.text.lstrip("\ufeff")), delimiter=";"))
+    assert [row["bewertung"] for row in rows] == ["3"]
 
 
 def test_player_shows_rating_between_tags_and_save_button():

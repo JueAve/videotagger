@@ -35,7 +35,7 @@ async function loadList() {
   if (page > totalPages) { page = totalPages; return loadList(); }
   const tbody = $("#list");
   if (!data.items.length) {
-    tbody.innerHTML = `<tr><td colspan="6" class="empty">${data.total === 0 ? te("dashboard.empty") : ""}</td></tr>`;
+    tbody.innerHTML = `<tr><td colspan="7" class="empty">${data.total === 0 ? te("dashboard.empty") : ""}</td></tr>`;
   } else {
     tbody.innerHTML = data.items.map(v => `
       <tr class="clickable" data-id="${v.id}">
@@ -44,6 +44,7 @@ async function loadList() {
         <td class="tags small">${v.tags ? esc(v.tags) : '<span class="muted">–</span>'}</td>
         <td class="rating-cell" title="${v.rating ? te("common.rating_of_5", { rating: v.rating }) : te("common.not_rated")}">${v.rating ? "★".repeat(v.rating) : '<span class="muted">–</span>'}</td>
         <td class="num">${fmtDuration(v.duration_s)}</td>
+        <td class="date">${fmtDate(v.file_created_at)}</td>
         <td class="date">${fmtDate(v.imported_at)}</td>
       </tr>`).join("");
   }
@@ -103,7 +104,7 @@ $("#sort").addEventListener("change", e => {
 document.querySelectorAll("th.sortable").forEach(th => th.addEventListener("click", () => {
   const cur = getSort();
   const sort = th.dataset.sort;
-  const dir = cur.sort === sort ? (cur.dir === "asc" ? "desc" : "asc") : (sort === "imported" ? "desc" : "asc");
+  const dir = cur.sort === sort ? (cur.dir === "asc" ? "desc" : "asc") : (["imported", "created"].includes(sort) ? "desc" : "asc");
   setSort(sort, dir);
   page = 1;
   loadList().catch(showError);
