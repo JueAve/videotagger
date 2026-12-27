@@ -54,6 +54,27 @@ def test_migration_from_version_2_keeps_data(tmp_path):
     conn.close()
 
 
+def test_migration_fills_missing_creation_date(tmp_path):
+    path = tmp_path / "videos.db"
+    conn = db.connect(path)
+    for idx in range(5):
+        conn.executescript(db.MIGRATIONS[idx])
+    conn.execute("PRAGMA user_version = 5")
+    conn.execute("INSERT INTO folders(id, path, added_at) VALUES (1, '/v', 'x')")
+    for name, created, mtime in (("echt", "2020", "2021"), ("ersatz", None, "2022"), ("neu", None, None)):
+        vid = _insert_video(conn, f"/v/{name}")
+        conn.execute("UPDATE videos SET file_created_at = ?, mtime = ? WHERE id = ?", (created, mtime, vid))
+    conn.commit()
+    conn.close()
+
+    db.init_db(path)
+    conn = db.connect(path)
+    rows = {r[0]: tuple(r)[1:] for r in conn.execute(
+        "SELECT filename, file_created_at, file_created_source FROM videos")}
+    assert rows == {"echt": ("2020", "file"), "ersatz": ("2022", "mtime"), "neu": (None, None)}
+    conn.close()
+
+
 def test_sorting_uses_index(tmp_path):
     path = tmp_path / "videos.db"
     db.init_db(path)

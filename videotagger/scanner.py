@@ -60,7 +60,8 @@ class _Found:
     folder_id: int
     size: int
     mtime: str
-    created: str | None  # None: Dateisystem liefert kein Erstelldatum
+    created: str
+    created_source: str  # „file“ oder „mtime“ (Ersatz, wenn das Dateisystem kein Erstelldatum liefert)
 
 
 def walk_folder(root: str, extensions: set[str], cancel: threading.Event) -> list[tuple[str, int, float, float | None]]:
@@ -196,7 +197,7 @@ class Scanner:
             p.current = root
             for path, size, mtime, created in walk_folder(root, extensions, self._cancel):
                 found.append(_Found(path, folder["id"], size, db.ts_to_iso(mtime),
-                                    db.ts_to_iso(created) if created is not None else None))
+                                    *db.created_or_mtime(created, mtime)))
                 p.found += 1
             scanned_folder_ids.append(folder["id"])
         self._check_cancel()
@@ -206,7 +207,7 @@ class Scanner:
         known: dict[str, dict] = {}
         marks = ",".join("?" * len(scanned_folder_ids)) or "NULL"
         for row in conn.execute(
-            f"SELECT id, path, size_bytes, mtime, file_created_at, status FROM videos "
+            f"SELECT id, path, size_bytes, mtime, file_created_at, file_created_source, status FROM videos "
             f"WHERE folder_id IN ({marks}) OR folder_id IS NULL",
             scanned_folder_ids,
         ):
@@ -238,8 +239,9 @@ class Scanner:
                 p.current = f.path
                 self._update_entry(conn, row["id"], f, now)
                 p.changed += 1
-            if f.created and f.created != row["file_created_at"]:
-                conn.execute("UPDATE videos SET file_created_at = ? WHERE id = ?", (f.created, row["id"]))
+            if (f.created, f.created_source) != (row["file_created_at"], row["file_created_source"]):
+                conn.execute(f"UPDATE videos SET {db.SET_CREATED} WHERE id = ?",
+                             (*db.created_params(f.created, f.created_source), row["id"]))
             p.processed += 1
             if i % BATCH == 0:
                 conn.commit()
@@ -274,8 +276,9 @@ class Scanner:
                 vid = matches[0]["id"]
                 conn.execute(
                     "UPDATE videos SET path = ?, filename = ?, folder_id = ?, mtime = ?, "
-                    "file_created_at = COALESCE(?, file_created_at), status = 'ok', last_seen_at = ? WHERE id = ?",
-                    (f.path, os.path.basename(f.path), f.folder_id, f.mtime, f.created, now, vid),
+                    f"{db.SET_CREATED}, status = 'ok', last_seen_at = ? WHERE id = ?",
+                    (f.path, os.path.basename(f.path), f.folder_id, f.mtime,
+                     *db.created_params(f.created, f.created_source), now, vid),
                 )
                 row = conn.execute(
                     "SELECT video_codec, audio_codec FROM videos WHERE id = ?", (vid,)
@@ -321,9 +324,11 @@ class Scanner:
 
     def _insert(self, conn, f: _Found, fp: str | None, r: ProbeResult, status: str, now: str) -> None:
         conn.execute(
-            "INSERT INTO videos (folder_id, path, filename, size_bytes, mtime, file_created_at, fingerprint, duration_s, "
-            "width, height, container, video_codec, audio_codec, status, imported_at, last_seen_at) "
-            "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
-            (f.folder_id, f.path, os.path.basename(f.path), f.size, f.mtime, f.created, fp, r.duration_s,
+            "INSERT INTO videos (folder_id, path, filename, size_bytes, mtime, file_created_at, "
+            "file_created_source, fingerprint, duration_s, width, height, container, video_codec, audio_codec, "
+            "status, imported_at, last_seen_at) "
+            "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
+            (f.folder_id, f.path, os.path.basename(f.path), f.size, f.mtime, f.created,
+             f.created_source, fp, r.duration_s,
              r.width, r.height, r.container, r.video_codec, r.audio_codec, status, now, now),
         )
