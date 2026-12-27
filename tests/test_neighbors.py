@@ -28,15 +28,16 @@ def test_neighbors_follow_sort_and_include_tagged(client, library_dir):
 
 @needs_ffmpeg
 def test_sort_by_creation_date(client, cfg, library_dir):
-    """Dashboard, Suche und Vor/Zurück in derselben Reihenfolge; ohne Erstelldatum zählt das Änderungsdatum."""
+    """Dashboard, Suche und Vor/Zurück in derselben Reihenfolge; ohne Datum gilt als ältestes."""
     client.post("/api/folders", json={"path": str(library_dir)})
     run_scan(client)
     conn = db.connect(cfg.database)
-    for name, created, mtime in (("film.mp4", "2022-01-01T00:00:00+00:00", "2010-01-01T00:00:00+00:00"),
-                                 ("serie.mkv", None, "2021-01-01T00:00:00+00:00"),
-                                 ("hevc.mkv", "2020-01-01T00:00:00+00:00", "2024-01-01T00:00:00+00:00"),
-                                 ("kaputt.mkv", None, None)):
-        conn.execute("UPDATE videos SET file_created_at = ?, mtime = ? WHERE filename = ?", (created, mtime, name))
+    for name, created, source in (("film.mp4", "2022-01-01T00:00:00+00:00", "file"),
+                                  ("serie.mkv", "2021-01-01T00:00:00+00:00", "mtime"),
+                                  ("hevc.mkv", "2020-01-01T00:00:00+00:00", "file"),
+                                  ("kaputt.mkv", None, None)):
+        conn.execute("UPDATE videos SET file_created_at = ?, file_created_source = ? WHERE filename = ?",
+                     (created, source, name))
     conn.commit()
     conn.close()
 
@@ -46,7 +47,7 @@ def test_sort_by_creation_date(client, cfg, library_dir):
         items = client.get("/api/videos/dashboard", params=p).json()["items"]
         assert [v["filename"] for v in items] == (order if direction == "asc" else order[::-1])
         serie = next(v for v in items if v["filename"] == "serie.mkv")
-        assert serie["file_created_at"] is None and serie["mtime"] == "2021-01-01T00:00:00+00:00"
+        assert serie["file_created_at"] == "2021-01-01T00:00:00+00:00" and serie["file_created_source"] == "mtime"
         ids = [v["id"] for v in items]
         assert [v["id"] for v in client.get("/api/search", params=p).json()["items"]] == ids
 

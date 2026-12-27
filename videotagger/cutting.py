@@ -181,10 +181,11 @@ def cut_video(conn: sqlite3.Connection, ffmpeg: str | None, ffprobe: str | None,
     except OSError:
         fp = None
     conn.execute(
-        "UPDATE videos SET size_bytes = ?, mtime = ?, file_created_at = COALESCE(?, file_created_at), "
+        "UPDATE videos SET size_bytes = ?, mtime = ?, "
+        f"{db.SET_CREATED}, "
         "fingerprint = ?, duration_s = ?, width = ?, height = ?, container = ?, "
         "video_codec = ?, audio_codec = ?, status = 'ok', last_seen_at = ? WHERE id = ?",
-        (st.st_size, db.ts_to_iso(st.st_mtime), db.ts_to_iso(created) if created is not None else None,
+        (st.st_size, db.ts_to_iso(st.st_mtime), *db.created_params(*db.created_or_mtime(created, st.st_mtime)),
          fp, new.duration_s, new.width, new.height, new.container,
          new.video_codec, new.audio_codec, db.now_iso(), video_id),
     )

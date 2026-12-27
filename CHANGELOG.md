@@ -10,6 +10,11 @@ AppImage und Windows-ZIP und `pyproject.toml` lesen sie von dort.
 
 Jeder Pull Request setzt seine eigene Version (`<Datum>_<Nummer des PRs>`) und trägt hier einen Abschnitt dafür ein.
 
+## 2026-12-27_60
+
+### Behoben
+- Datenbank: Liefert ein Laufwerk kein Erstelldatum (z. B. ein Cryptomator-Tresor unter Linux), steht in `file_created_at` jetzt das Änderungsdatum statt nichts, auch bei vorhandenen Videos und ohne neuen Scan; die neue Spalte `file_created_source` unterscheidet echte Erstelldaten (`file`) vom Ersatz (`mtime`).
+
 ## 2026-12-27_59
 
 ### Geändert

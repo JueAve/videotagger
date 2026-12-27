@@ -129,9 +129,10 @@ The scan also stores each file's creation date. The dashboard and the search can
 ("File created"), exported in the CSV column `erstellt`, and available in the SQL console as `videos.file_created_at` (UTC). It is the date kept by the file system:
 after copying a file to another drive or cutting it, this is usually the time of the copy or cut. Existing videos get the date on the next scan.
 
-Some drives do not provide a creation date on Linux, e.g. Cryptomator vaults and some network drives. Sorting then uses the modification date. The dashboard shows it
-in grey, the player adds "(date modified)". In the CSV export `erstellt` stays empty (the modification date is in `geaendert`), and in the SQL console
-`file_created_at` is `NULL`.
+Some drives do not provide a creation date on Linux, e.g. Cryptomator vaults and some network drives. VideoTagger then stores the modification date
+instead and sorts by it. The dashboard shows it in grey, the player adds "(date modified)". In the SQL console, `videos.file_created_source` tells where the date
+comes from: `file` (real creation date) or `mtime` (modification date as a substitute). In the CSV export `erstellt` then stays empty; the modification date is in
+`geaendert`.
 
 ## Files and configuration
 

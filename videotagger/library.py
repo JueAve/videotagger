@@ -16,9 +16,8 @@ SORTS = {
     "path": "v.path",
     "name": "v.filename",
     "imported": "v.imported_at",
-    # ohne Erstelldatum (z. B. Cryptomator unter Linux) zählt das Änderungsdatum;
-    # nie NULL, das ließe sich in _neighbor nicht vergleichen
-    "created": "COALESCE(v.file_created_at, v.mtime, '')",
+    # nie NULL (noch nicht gescannt), das ließe sich in _neighbor nicht vergleichen
+    "created": "COALESCE(v.file_created_at, '')",
 }
 
 
@@ -98,7 +97,7 @@ def filtered(conn: sqlite3.Connection, tagged: bool = False, rated: bool = False
     ).fetchone()[0]
     rows = conn.execute(
         f"""
-        SELECT v.id, v.filename, v.path, f.path AS folder, v.duration_s, v.imported_at, v.file_created_at, v.mtime,
+        SELECT v.id, v.filename, v.path, f.path AS folder, v.duration_s, v.imported_at, v.file_created_at, v.file_created_source,
                v.status, v.rating,
                (SELECT GROUP_CONCAT(name, ', ') FROM (
                    SELECT t.name FROM video_tags vt JOIN tags t ON t.id = vt.tag_id

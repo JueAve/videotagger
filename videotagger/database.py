@@ -104,6 +104,14 @@ MIGRATIONS: list[str] = [
         updated_at TEXT NOT NULL
     );
     """,
+    # Version 6: Herkunft des Erstelldatums. 'file' = vom Dateisystem, 'mtime' = Ersatz: Änderungsdatum,
+    # weil das Laufwerk kein Erstelldatum liefert (z. B. Cryptomator unter Linux)
+    """
+    ALTER TABLE videos ADD COLUMN file_created_source TEXT CHECK (file_created_source IN ('file', 'mtime'));
+    UPDATE videos SET file_created_source = 'file' WHERE file_created_at IS NOT NULL;
+    UPDATE videos SET file_created_at = mtime, file_created_source = 'mtime'
+    WHERE file_created_at IS NULL AND mtime IS NOT NULL;
+    """,
 ]
 
 SCHEMA_VERSION = len(MIGRATIONS)
@@ -116,6 +124,23 @@ def now_iso() -> str:
 
 def ts_to_iso(ts: float) -> str:
     return datetime.fromtimestamp(ts, timezone.utc).replace(microsecond=0).isoformat()
+
+
+# Erstelldatum samt Herkunft setzen, Parameter aus created_params(). Ein echtes Erstelldatum
+# wird nie durch das Ersatzdatum überschrieben.
+SET_CREATED = (
+    "file_created_at = CASE WHEN ? = 'file' OR file_created_source IS NOT 'file' THEN ? ELSE file_created_at END, "
+    "file_created_source = CASE WHEN file_created_source = 'file' THEN 'file' ELSE ? END"
+)
+
+
+def created_or_mtime(created: float | None, mtime: float) -> tuple[str, str]:
+    """Erstelldatum und Herkunft; ohne Erstelldatum das Änderungsdatum als Ersatz."""
+    return (ts_to_iso(mtime), "mtime") if created is None else (ts_to_iso(created), "file")
+
+
+def created_params(value: str | None, source: str | None) -> tuple:
+    return source, value, source
 
 
 def connect(db_path: Path | str, readonly: bool = False) -> sqlite3.Connection:

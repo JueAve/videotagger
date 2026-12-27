@@ -678,8 +678,8 @@ function renderMeta(v) {
     [t("player.meta_container"), v.container || "–"],
     [t("player.meta_codecs"), [v.video_codec, v.audio_codec].filter(Boolean).join(" / ") || "–"],
     [t("player.meta_delivery"), deliveryName(v.delivery)],
-    [t("player.meta_created"), v.file_created_at || !v.mtime
-      ? fmtDate(v.file_created_at) : t("player.created_fallback", { date: fmtDate(v.mtime) })],
+    [t("player.meta_created"), v.file_created_source === "mtime"
+      ? t("player.created_fallback", { date: fmtDate(v.file_created_at) }) : fmtDate(v.file_created_at)],
     [t("player.meta_imported"), fmtDate(v.imported_at)],
   ];
   $("#meta").innerHTML = rows.map(([k, val]) => `<dt>${esc(k)}</dt><dd>${esc(val)}</dd>`).join("");

@@ -198,14 +198,32 @@ def test_rescan_fills_in_creation_date(client, library_dir, monkeypatch):
     client.post("/api/folders", json={"path": str(library_dir)})
     run_scan(client)
     url = f"/api/videos/{_videos(client)['film.mp4']['id']}"
-    assert client.get(url).json()["file_created_at"] is None
+    # Laufwerk ohne Erstelldatum (z. B. Cryptomator): Änderungsdatum als gekennzeichneter Ersatz
+    v = client.get(url).json()
+    assert v["mtime"] and (v["file_created_at"], v["file_created_source"]) == (v["mtime"], "mtime")
 
     _set_created(monkeypatch, 1577934245.0)
     status = run_scan(client)
     assert status["changed"] == 0 and status["new"] == 0
     assert client.get(url).json()["file_created_at"] == "2020-01-02T03:04:05+00:00"
+    assert client.get(url).json()["file_created_source"] == "file"
 
     # Laufwerk liefert vorübergehend kein Datum: das gespeicherte bleibt
     _set_created(monkeypatch, None)
     run_scan(client)
     assert client.get(url).json()["file_created_at"] == "2020-01-02T03:04:05+00:00"
+    assert client.get(url).json()["file_created_source"] == "file"
+
+
+def test_substitute_date_follows_modification_date(client, library_dir, monkeypatch):
+    _set_created(monkeypatch, None)
+    client.post("/api/folders", json={"path": str(library_dir)})
+    run_scan(client)
+    vid = _videos(client)["film.mp4"]["id"]
+    os.utime(library_dir / "a" / "film.mp4", (1577934245, 1577934245))
+    assert run_scan(client)["changed"] == 1
+    v = client.get(f"/api/videos/{vid}").json()
+    assert (v["file_created_at"], v["file_created_source"]) == ("2020-01-02T03:04:05+00:00", "mtime")
+    # genau die Abfrage, die vorher leer blieb
+    r = client.post("/api/sql", json={"query": "SELECT filename FROM videos WHERE file_created_at IS NOT NULL"})
+    assert r.status_code == 200 and len(r.json()["rows"]) == 4
