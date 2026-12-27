@@ -121,10 +121,13 @@ missing files are skipped.
 Each video gets a fingerprint (size + SHA-256 of the first and last 4 MiB), so renamed or moved files keep their tags. Root folders that cannot be reached
 (e.g. unmounted drives) are skipped during a scan, and their videos are not marked as missing.
 
-The scan also stores each file's creation date. The dashboard and the search can sort by it; videos without a creation date count as the oldest. It is also shown in
-the dashboard list and in the player's details ("File created"), exported in the CSV column `erstellt`, and available in the SQL console as `videos.file_created_at` (UTC).
-It is the date kept by the file system: after copying a file to another drive or cutting it, this is usually the time of the copy or cut. If a drive does not
-provide a creation date (e.g. some network drives on Linux), "–" is shown instead. Existing videos get the date on the next scan.
+The scan also stores each file's creation date. The dashboard and the search can sort by it. It is also shown in the dashboard list and in the player's details
+("File created"), exported in the CSV column `erstellt`, and available in the SQL console as `videos.file_created_at` (UTC). It is the date kept by the file system:
+after copying a file to another drive or cutting it, this is usually the time of the copy or cut. Existing videos get the date on the next scan.
+
+Some drives do not provide a creation date on Linux, e.g. Cryptomator vaults and some network drives. Sorting then uses the modification date. The dashboard shows it
+in grey, the player adds "(date modified)". In the CSV export `erstellt` stays empty (the modification date is in `geaendert`), and in the SQL console
+`file_created_at` is `NULL`.
 
 ## Files and configuration
 

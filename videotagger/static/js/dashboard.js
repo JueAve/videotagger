@@ -44,7 +44,8 @@ async function loadList() {
         <td class="tags small">${v.tags ? esc(v.tags) : '<span class="muted">–</span>'}</td>
         <td class="rating-cell" title="${v.rating ? te("common.rating_of_5", { rating: v.rating }) : te("common.not_rated")}">${v.rating ? "★".repeat(v.rating) : '<span class="muted">–</span>'}</td>
         <td class="num">${fmtDuration(v.duration_s)}</td>
-        <td class="date">${fmtDate(v.file_created_at)}</td>
+        ${v.file_created_at || !v.mtime ? `<td class="date">${fmtDate(v.file_created_at)}</td>`
+          : `<td class="date muted" title="${te("common.created_fallback_title")}">${fmtDate(v.mtime)}</td>`}
         <td class="date">${fmtDate(v.imported_at)}</td>
       </tr>`).join("");
   }
