@@ -22,7 +22,7 @@
 5. **Suche**: Tags mit `UND`, `ODER`, `NICHT` und Klammern kombinieren, dazu Filter für Dateiname, Tag-Status, Ordner und fehlende Videos.
    Filter und Sortierung auch nach Bewertung. Mit „Löschen“ am Ende einer Trefferzeile wird nach Rückfrage nur der Eintrag eines Videos
    aus der Datenbank entfernt (mit Tags und Bewertung); die Datei bleibt unverändert liegen und wird beim nächsten Scan wieder als neues,
-   ungetaggtes Video aufgenommen. Die Datei selbst löscht der Knopf im Player (Papierkorb). Daneben eine **SQL-Konsole** für freie Abfragen. Erlaubt ist nur SELECT (auch mit WITH); INSERT, UPDATE, DELETE, DROP, PRAGMA und andere ändernde Befehle werden abgewiesen.
+   ungetaggtes Video aufgenommen. Die Datei selbst löscht der Knopf im Player (Papierkorb). Daneben eine **SQL-Konsole** für freie Abfragen. Erlaubt ist nur SELECT (auch mit WITH); INSERT, UPDATE, DELETE, DROP, PRAGMA und andere ändernde Befehle werden abgewiesen. Angezeigt werden alle Ergebniszeilen, ohne feste Obergrenze. Nach 10 Sekunden bricht eine Abfrage ab, und extrem große Ergebnisse (ab etwa 400.000 Zeilen, bei viel Text früher) werden mit einer Meldung abgewiesen statt gekürzt.
    Eine erfolgreich ausgeführte Abfrage lässt sich mit „Speichern…“ unter einem Namen in der Datenbank ablegen. Gespeicherte Abfragen stehen unter dem
    Eingabefeld: Ein Klick lädt die Abfrage und führt sie aus, „×“ löscht sie nach Rückfrage. Wer sie ändern will, führt die geänderte Fassung aus und
    speichert sie unter demselben Namen; vor dem Ersetzen wird gefragt.

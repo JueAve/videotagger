@@ -554,7 +554,8 @@ def create_app(cfg: Config) -> FastAPI:
 
     @app.post("/api/sql")
     def post_sql(body: SqlIn):
-        return sqlconsole.run_query(cfg.database, body.query)
+        # Direkt als JSON: Der Umweg über FastAPIs Umwandlung dauert bei großen Ergebnissen zu lange
+        return JSONResponse(sqlconsole.run_query(cfg.database, body.query))
 
     @app.get("/api/sql/saved")
     def get_saved_queries(conn=Conn):
