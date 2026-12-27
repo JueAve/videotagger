@@ -146,6 +146,13 @@ class SqlIn(BaseModel):
     query: str
 
 
+class SqlSaveIn(BaseModel):
+    name: str
+    query: str
+    # True: eine vorhandene Abfrage gleichen Namens ersetzen
+    overwrite: bool = False
+
+
 class SqlExportIn(BaseModel):
     query: str
     format: str = "m3u"
@@ -548,6 +555,18 @@ def create_app(cfg: Config) -> FastAPI:
     @app.post("/api/sql")
     def post_sql(body: SqlIn):
         return sqlconsole.run_query(cfg.database, body.query)
+
+    @app.get("/api/sql/saved")
+    def get_saved_queries(conn=Conn):
+        return sqlconsole.list_saved(conn)
+
+    @app.post("/api/sql/saved")
+    def post_saved_query(body: SqlSaveIn, conn=Conn):
+        return sqlconsole.save_query(conn, cfg.database, body.name, body.query, body.overwrite)
+
+    @app.delete("/api/sql/saved/{query_id}")
+    def delete_saved_query(query_id: int, conn=Conn):
+        return sqlconsole.delete_saved(conn, query_id)
 
     # ----- Frontend -------------------------------------------------------------
     @app.get("/api/i18n.js")

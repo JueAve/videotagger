@@ -325,6 +325,20 @@
     "truncated": "Ausgabe auf 1.000 Zeilen begrenzt",
     "exported_one": "{{count, number}} Video exportiert",
     "exported_other": "{{count, number}} Videos exportiert",
+    "save": "Speichern…",
+    "save_title": "Abfrage unter einem Namen speichern",
+    "save_disabled_title": "Speichern geht erst, wenn die Abfrage so wie eingegeben erfolgreich ausgeführt wurde.",
+    "saved_queries": "Gespeicherte Abfragen:",
+    "save_heading": "Abfrage speichern",
+    "save_text": "Name der Abfrage:",
+    "overwrite_heading": "Abfrage ersetzen?",
+    "overwrite_text": "Es gibt bereits eine gespeicherte Abfrage „{{name}}“. Soll sie durch die aktuelle ersetzt werden?",
+    "overwrite_ok": "Ersetzen",
+    "query_saved": "Abfrage „{{name}}“ gespeichert",
+    "delete_title": "Gespeicherte Abfrage löschen",
+    "delete_heading": "Gespeicherte Abfrage löschen?",
+    "delete_text": "Die Abfrage „{{name}}“ wird gelöscht. Videos und Tags bleiben unverändert.",
+    "query_deleted": "Abfrage „{{name}}“ gelöscht",
     "example_longest": "Längste Videos",
     "example_tags": "Tags nach Häufigkeit",
     "example_codecs": "Videos nach Codec",
@@ -619,6 +633,9 @@
     "one_query": "Bitte nur eine Abfrage auf einmal ausführen.",
     "timeout": "Abfrage nach {{seconds}} Sekunden abgebrochen.",
     "bytes": "<{{size}} Bytes>",
-    "id_column": "Für den Export braucht das Ergebnis eine Spalte „id“ aus der Tabelle videos."
+    "id_column": "Für den Export braucht das Ergebnis eine Spalte „id“ aus der Tabelle videos.",
+    "name_length": "Der Name der Abfrage muss 1 bis {{max}} Zeichen lang sein.",
+    "name_exists": "Eine gespeicherte Abfrage „{{name}}“ existiert bereits.",
+    "saved_not_found": "Gespeicherte Abfrage nicht gefunden."
   }
 }

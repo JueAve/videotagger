@@ -325,6 +325,20 @@
     "truncated": "output limited to 1,000 rows",
     "exported_one": "{{count, number}} video exported",
     "exported_other": "{{count, number}} videos exported",
+    "save": "Save…",
+    "save_title": "Save the query under a name",
+    "save_disabled_title": "You can save the query once it has run successfully exactly as entered.",
+    "saved_queries": "Saved queries:",
+    "save_heading": "Save query",
+    "save_text": "Name of the query:",
+    "overwrite_heading": "Replace query?",
+    "overwrite_text": "There is already a saved query “{{name}}”. Replace it with the current one?",
+    "overwrite_ok": "Replace",
+    "query_saved": "Query “{{name}}” saved",
+    "delete_title": "Delete saved query",
+    "delete_heading": "Delete saved query?",
+    "delete_text": "The query “{{name}}” will be deleted. Videos and tags are not changed.",
+    "query_deleted": "Query “{{name}}” deleted",
     "example_longest": "Longest videos",
     "example_tags": "Tags by frequency",
     "example_codecs": "Videos by codec",
@@ -619,6 +633,9 @@
     "one_query": "Please run only one query at a time.",
     "timeout": "Query cancelled after {{seconds}} seconds.",
     "bytes": "<{{size}} bytes>",
-    "id_column": "For the export, the result needs a column “id” from the videos table."
+    "id_column": "For the export, the result needs a column “id” from the videos table.",
+    "name_length": "The query name must be 1 to {{max}} characters long.",
+    "name_exists": "A saved query “{{name}}” already exists.",
+    "saved_not_found": "Saved query not found."
   }
 }

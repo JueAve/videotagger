@@ -339,6 +339,20 @@
     "exported_one": "{{count, number}} vidéo exportée",
     "exported_many": "{{count, number}} de vidéos exportées",
     "exported_other": "{{count, number}} vidéos exportées",
+    "save": "Enregistrer…",
+    "save_title": "Enregistrer la requête sous un nom",
+    "save_disabled_title": "La requête peut être enregistrée une fois exécutée avec succès telle que saisie.",
+    "saved_queries": "Requêtes enregistrées :",
+    "save_heading": "Enregistrer la requête",
+    "save_text": "Nom de la requête :",
+    "overwrite_heading": "Remplacer la requête ?",
+    "overwrite_text": "Une requête enregistrée « {{name}} » existe déjà. La remplacer par la requête actuelle ?",
+    "overwrite_ok": "Remplacer",
+    "query_saved": "Requête « {{name}} » enregistrée",
+    "delete_title": "Supprimer la requête enregistrée",
+    "delete_heading": "Supprimer la requête enregistrée ?",
+    "delete_text": "La requête « {{name}} » sera supprimée. Les vidéos et les tags restent inchangés.",
+    "query_deleted": "Requête « {{name}} » supprimée",
     "example_longest": "Vidéos les plus longues",
     "example_tags": "Tags par fréquence",
     "example_codecs": "Vidéos par codec",
@@ -647,6 +661,9 @@
     "one_query": "Veuillez n’exécuter qu’une requête à la fois.",
     "timeout": "Requête interrompue après {{seconds}} secondes.",
     "bytes": "<{{size}} octets>",
-    "id_column": "Pour l’export, le résultat doit contenir une colonne « id » de la table videos."
+    "id_column": "Pour l’export, le résultat doit contenir une colonne « id » de la table videos.",
+    "name_length": "Le nom de la requête doit comporter de 1 à {{max}} caractères.",
+    "name_exists": "Une requête enregistrée « {{name}} » existe déjà.",
+    "saved_not_found": "Requête enregistrée introuvable."
   }
 }

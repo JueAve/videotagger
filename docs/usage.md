@@ -21,6 +21,8 @@
    "Delete" at the end of a result row asks first and then removes only the database entry (with its tags and rating). The file stays where it is, and the next
    scan adds it again as a new, untagged video. To delete the file itself, use the button in the player.
    The **SQL console** next to the tag search runs your own queries. Only SELECT (including WITH) is allowed; anything that changes data is rejected.
+   Once a query has run successfully, "Save…" stores it in the database under a name. Saved queries appear below the input field: click one to load and run it,
+   or click "×" to delete it (asks first). To change one, run the edited version and save it under the same name; you are asked before it is replaced.
 
 The moon/sun icon at the top right switches between light and dark mode. Until you choose one, VideoTagger follows your system setting.
 

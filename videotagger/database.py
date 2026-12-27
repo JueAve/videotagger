@@ -94,6 +94,16 @@ MIGRATIONS: list[str] = [
     """
     ALTER TABLE videos ADD COLUMN file_created_at TEXT;
     """,
+    # Version 5: gespeicherte Abfragen der SQL-Konsole
+    """
+    CREATE TABLE saved_queries (
+        id         INTEGER PRIMARY KEY,
+        name       TEXT NOT NULL UNIQUE COLLATE NOCASE,
+        query      TEXT NOT NULL,
+        created_at TEXT NOT NULL,
+        updated_at TEXT NOT NULL
+    );
+    """,
 ]
 
 SCHEMA_VERSION = len(MIGRATIONS)
