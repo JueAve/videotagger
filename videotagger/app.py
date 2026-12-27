@@ -104,6 +104,9 @@ class VideoDelete(BaseModel):
     tab: str = "default"
     # True: nur den Datenbankeintrag entfernen, die Datei bleibt unverändert liegen
     keep_file: bool = False
+    # True: Datei endgültig löschen, wie in der Rückfrage bestätigt. Wirkt nur, wenn es auch in den
+    # Einstellungen eingeschaltet ist, sonst kommt die Datei in den Papierkorb
+    permanent: bool = False
 
 
 class ReviewIn(BaseModel):
@@ -121,6 +124,8 @@ class SettingsIn(BaseModel):
     scan_on_start: bool | None = None
     cut_backup: bool | None = None
     cut_trash: bool | None = None
+    # Wird nicht gespeichert, gilt nur bis zum Beenden von VideoTagger
+    delete_permanently: bool | None = None
     theme: str | None = None
     # „auto“ oder eine installierte Sprache (Datei in locales/)
     language: str | None = None
@@ -200,6 +205,9 @@ def create_app(cfg: Config) -> FastAPI:
     app.state.cfg = cfg
     app.state.scanner = scanner
     app.state.streams = streams
+    # Löschen ohne Papierkorb: aus Sicherheitsgründen nur im Speicher, nie in der Datenbank.
+    # Nach jedem Start gilt wieder der Papierkorb.
+    app.state.delete_permanently = False
 
     def get_conn() -> Iterator[sqlite3.Connection]:
         conn = db.connect(cfg.database)
@@ -247,6 +255,7 @@ def create_app(cfg: Config) -> FastAPI:
     def get_settings(conn=Conn):
         result = {k: db.get_setting(conn, k) for k in db.DEFAULT_SETTINGS}
         result["dashboard_filter"] = _dashboard_filter(conn)
+        result["delete_permanently"] = app.state.delete_permanently
         return result
 
     def _dashboard_filter(conn) -> dict:
@@ -293,6 +302,9 @@ def create_app(cfg: Config) -> FastAPI:
         conn.commit()
         if body.language is not None:
             app.state.language = body.language
+        if body.delete_permanently is not None:
+            app.state.delete_permanently = body.delete_permanently
+            log.info("Löschen im Player: %s", "endgültig" if body.delete_permanently else "in den Papierkorb")
         return get_settings(conn)
 
     # ----- Ordner -------------------------------------------------------------
@@ -406,7 +418,8 @@ def create_app(cfg: Config) -> FastAPI:
     def delete_video(video_id: int, body: VideoDelete, conn=Conn):
         # Laufende Wiedergabe dieses Tabs beenden, damit die Datei nicht mehr geöffnet ist
         streams.stop_tab(body.tab[:64])
-        return library.delete_video(conn, video_id, keep_file=body.keep_file)
+        return library.delete_video(conn, video_id, keep_file=body.keep_file,
+                                    permanent=body.permanent and app.state.delete_permanently)
 
     cut_lock = threading.Lock()
 

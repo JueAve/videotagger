@@ -357,10 +357,14 @@ $("#btn-next").addEventListener("click", () => step("next").catch(showError));
 
 async function deleteVideo() {
   if (!info) return;
-  const name = info.filename;
-  if (!(await confirmBox(t("player.delete_confirm_title"),
-    t("player.delete_confirm_text", { name }), t("player.delete_confirm_ok"), true))) return;
   const id = videoId;
+  const name = info.filename;
+  // Bei jedem Löschen frisch abfragen: Die Wahl kann in einem anderen Tab oder durch einen Neustart geändert sein
+  const permanent = (await api("GET", "/api/settings")).delete_permanently === true;
+  if (!info || id !== videoId || document.querySelector("dialog[open]")) return;
+  if (!(await confirmBox(t("player.delete_confirm_title"),
+    t(permanent ? "player.delete_confirm_permanent_text" : "player.delete_confirm_text", { name }),
+    t(permanent ? "player.delete_confirm_permanent_ok" : "player.delete_confirm_ok"), true))) return;
   // Nachfolger vorher bestimmen: nach dem Löschen fehlt die Position in der Sortierung
   const next = await nextId();
   // Wiedergabe beenden, damit die Datei nicht mehr geöffnet ist (wichtig unter Windows)
@@ -368,8 +372,8 @@ async function deleteVideo() {
   video.removeAttribute("src");
   video.load();
   try {
-    const r = await api("DELETE", `/api/videos/${id}`, { tab: tabId });
-    toast(t(r.trashed ? "player.deleted_trashed" : "player.deleted_no_file", { name }));
+    const r = await api("DELETE", `/api/videos/${id}`, { tab: tabId, permanent });
+    toast(t(r.deleted ? "player.deleted_permanently" : r.trashed ? "player.deleted_trashed" : "player.deleted_no_file", { name }));
     info = null;
     assigned = [];
     savedIds = "";

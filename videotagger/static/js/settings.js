@@ -54,6 +54,10 @@ async function loadReview() {
     </div>`).join("");
 }
 
+function showDeleteMode(permanent) {
+  $(`input[name=delete-mode][value=${permanent ? "permanent" : "trash"}]`).checked = true;
+}
+
 async function loadSettings() {
   const s = await api("GET", "/api/settings");
   // Eine gespeicherte Sprache, deren Datei nicht mehr installiert ist, verhält sich wie „auto“
@@ -63,6 +67,7 @@ async function loadSettings() {
   $("#cut-backup").checked = !!s.cut_backup;
   $("#cut-trash").checked = s.cut_trash !== false;
   $("#cut-trash").disabled = !!s.cut_backup;
+  showDeleteMode(s.delete_permanently);
   const sys = await api("GET", "/api/system");
   const rows = [
     [t("settings.version"), sys.version],
@@ -201,6 +206,15 @@ $("#cut-trash").addEventListener("change", async e => {
     await api("PUT", "/api/settings", { cut_trash: e.target.checked });
     toast(t(e.target.checked ? "settings.cut_trash_on" : "settings.cut_trash_off"));
   } catch (err) { e.target.checked = !e.target.checked; showError(err); }
+});
+
+// Endgültig löschen gilt nur bis zum Beenden von VideoTagger, der Server speichert es nicht
+$("#delete-panel").addEventListener("change", async e => {
+  const permanent = e.target.value === "permanent";
+  try {
+    await api("PUT", "/api/settings", { delete_permanently: permanent });
+    toast(t(permanent ? "settings.delete_permanent_on" : "settings.delete_trash_on"));
+  } catch (err) { showDeleteMode(!permanent); showError(err); }
 });
 
 renderNav("settings");

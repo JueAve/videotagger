@@ -6,10 +6,12 @@ unter Linux und Windows. Läuft nur auf `127.0.0.1:8421`. Bedienung und Funktion
 
 ## Grundregeln
 
-- **Videodateien werden nie verändert oder endgültig gelöscht.** Löschen heißt: Datenbankeintrag entfernen und Datei
+- **Videodateien werden nie ungefragt verändert oder endgültig gelöscht.** Löschen heißt: Datenbankeintrag entfernen und Datei
   über `trash.py` (send2trash) in den Papierkorb. Kein `os.remove`/`unlink` auf Videos.
-  Einzige Ausnahme ist der Schnitteditor (`cutting.py`), und nur auf ausdrückliche Bestätigung im Player: Er schreibt das
-  Ergebnis erst in eine Zwischendatei und legt das Original danach in den Papierkorb oder als `<Name>.bak` daneben.
+  Zwei Ausnahmen. Erstens „Video löschen“ im Player, wenn in den Einstellungen `delete_permanently` eingeschaltet ist und die
+  Rückfrage das endgültige Löschen nennt (`trash.delete_permanently`). Diese Einstellung steht nur im Speicher (`app.state`), nie in der
+  Datenbank, und ist nach jedem Start aus; nicht in `DEFAULT_SETTINGS` aufnehmen. Zweitens der Schnitteditor
+  (`cutting.py`), und nur auf ausdrückliche Bestätigung im Player: Er schreibt das Ergebnis erst in eine Zwischendatei und legt das Original danach in den Papierkorb oder als `<Name>.bak` daneben.
   Nur wenn der Nutzer beides abschaltet (Einstellungen `cut_backup` aus, `cut_trash` aus), überschreibt das Ergebnis das
   Original per `os.replace` und es ist endgültig weg. Standard bleibt der Papierkorb.
 - **Keine Texte im Code**: Alles, was Nutzer in der Oberfläche sehen (auch Fehlermeldungen), steht als Schlüssel in

@@ -36,7 +36,7 @@ def test_delete_moves_file_and_removes_row(client, library_dir, fake_trash):
 
     r = client.request("DELETE", f"/api/videos/{vid}", json={"tab": "t1"})
     assert r.status_code == 200, r.text
-    assert r.json() == {"id": vid, "filename": "serie.mkv", "trashed": True}
+    assert r.json() == {"id": vid, "filename": "serie.mkv", "trashed": True, "deleted": False}
     assert not (library_dir / "a" / "serie.mkv").exists()
     assert [p.name for p in fake_trash] == ["serie.mkv"]
     assert client.get(f"/api/videos/{vid}").status_code == 404
@@ -70,7 +70,7 @@ def test_delete_missing_file_only_removes_row(client, tmp_path, fake_trash):
     conn.execute("INSERT INTO videos(id, folder_id, path, filename, size_bytes, imported_at, status) "
                  "VALUES (7, 1, ?, 'weg.mkv', 1, 'x', 'missing')", (str(tmp_path / "weg.mkv"),))
     conn.commit()
-    assert library.delete_video(conn, 7) == {"id": 7, "filename": "weg.mkv", "trashed": False}
+    assert library.delete_video(conn, 7) == {"id": 7, "filename": "weg.mkv", "trashed": False, "deleted": False}
     assert fake_trash == []
 
 
@@ -135,3 +135,72 @@ def test_delete_from_search_keeps_file(client, library_dir, fake_trash):
     run_scan(client)
     again = client.get("/api/search", params={"name": hit["filename"]}).json()["items"]
     assert [v["tags"] for v in again] == [[]]
+
+
+def _add_video(client, path) -> int:
+    from videotagger import database as db
+
+    path.write_bytes(b"123")
+    conn = db.connect(client.app.state.cfg.database)
+    conn.execute("INSERT OR IGNORE INTO folders(id, path, enabled, added_at) VALUES (1, ?, 1, 'x')", (str(path.parent),))
+    vid = conn.execute("INSERT INTO videos(folder_id, path, filename, size_bytes, imported_at) "
+                       "VALUES (1, ?, ?, 3, 'x')", (str(path), path.name)).lastrowid
+    conn.commit()
+    conn.close()
+    return vid
+
+
+def test_delete_permanently_when_enabled(client, tmp_path, fake_trash):
+    f = tmp_path / "weg.mkv"
+    vid = _add_video(client, f)
+    assert client.get("/api/settings").json()["delete_permanently"] is False
+    assert client.put("/api/settings", json={"delete_permanently": True}).json()["delete_permanently"] is True
+    r = client.request("DELETE", f"/api/videos/{vid}", json={"permanent": True})
+    assert r.json() == {"id": vid, "filename": "weg.mkv", "trashed": False, "deleted": True}
+    assert not f.exists() and fake_trash == []
+    assert client.get(f"/api/videos/{vid}").status_code == 404
+
+
+@pytest.mark.parametrize("enabled, confirmed", [(False, True), (True, False)])
+def test_delete_permanently_needs_setting_and_confirmation(client, tmp_path, fake_trash, enabled, confirmed):
+    """Ist es nur eingeschaltet oder nur bestätigt (z. B. Neustart dazwischen), gilt der Papierkorb."""
+    vid = _add_video(client, tmp_path / "film.mkv")
+    client.put("/api/settings", json={"delete_permanently": enabled})
+    r = client.request("DELETE", f"/api/videos/{vid}", json={"permanent": confirmed})
+    assert r.json()["trashed"] is True and r.json()["deleted"] is False
+    assert [p.name for p in fake_trash] == ["film.mkv"]
+
+
+def test_delete_permanently_is_never_stored(client, cfg):
+    """Nach einem Neustart mit derselben Datenbank gilt wieder der Papierkorb."""
+    from contextlib import closing
+
+    from fastapi.testclient import TestClient
+
+    from conftest import BASE, HEADERS
+    from videotagger import database as db
+    from videotagger.app import create_app
+
+    client.put("/api/settings", json={"delete_permanently": True})
+    # Andere Einstellungen ändern die Wahl nicht
+    assert client.put("/api/settings", json={"theme": "dark"}).json()["delete_permanently"] is True
+    with closing(db.connect(cfg.database)) as conn:
+        assert "delete_permanently" not in [r[0] for r in conn.execute("SELECT key FROM settings")]
+    with TestClient(create_app(cfg), base_url=BASE, headers=HEADERS) as restarted:
+        assert restarted.get("/api/settings").json()["delete_permanently"] is False
+
+
+def test_delete_permanently_failure_keeps_everything(client, tmp_path, fake_trash, monkeypatch):
+    f = tmp_path / "film.mkv"
+    vid = _add_video(client, f)
+    client.put("/api/settings", json={"delete_permanently": True})
+
+    def refuse(path):
+        raise PermissionError(13, "Permission denied")
+
+    monkeypatch.setattr(trash.os, "remove", refuse)
+    monkeypatch.setattr(trash.time, "sleep", lambda s: None)
+    r = client.request("DELETE", f"/api/videos/{vid}", json={"permanent": True})
+    assert r.status_code == 409 and r.json()["code"] == "errors.delete_denied"
+    assert f.exists() and fake_trash == []
+    assert client.get(f"/api/videos/{vid}").status_code == 200
