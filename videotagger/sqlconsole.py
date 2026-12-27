@@ -10,7 +10,8 @@ Schutz gegen Änderungen und SQL-Injection in drei Stufen:
    braucht (Lesen, Funktionen, Rekursion); alles andere wird verweigert.
 3. Die Verbindung ist im Nur-Lese-Modus (mode=ro) geöffnet.
 
-Höchstens 1.000 Ergebniszeilen, Abbruch nach 10 Sekunden.
+Keine feste Zeilengrenze, Abbruch nach 10 Sekunden. Nur Ergebnisse, die den Speicher
+von Server oder Browser sprengen würden, werden mit einer Meldung abgewiesen.
 """
 from __future__ import annotations
 
@@ -22,9 +23,13 @@ from typing import Callable
 from . import database as db, i18n
 from .errors import AppError
 
-MAX_ROWS = 1000
 TIMEOUT_S = 10.0
 MAX_CELL = 2000
+# Notbremse für versehentlich riesige Ergebnisse (z. B. FROM videos, videos): Textzeichen insgesamt,
+# dazu ein Grundbetrag je Zeile. Entspricht höchstens 400.000 Zeilen; mehr kann auch der Browser
+# nicht in einer scrollbaren Tabelle darstellen (begrenzte Elementhöhe).
+MAX_RESULT_SIZE = 100_000_000
+ROW_SIZE = 250
 
 # Allowlist: SQLite fragt für jede Teiloperation einer Anweisung nach. Eine
 # SELECT-Abfrage braucht nur diese Aktionen, alles andere wird verweigert.
@@ -153,6 +158,19 @@ def _cell(value):
     return value
 
 
+def _fetch(cur: sqlite3.Cursor, convert: Callable[[tuple], list]) -> list[list]:
+    """Alle Zeilen, jeweils mit ``convert`` umgewandelt. Zu große Ergebnisse sind ein Fehler, damit
+    nie unbemerkt Zeilen fehlen."""
+    rows, size = [], 0
+    for raw in cur:
+        row = convert(raw)
+        size += ROW_SIZE + sum(len(v) for v in row if isinstance(v, str))
+        if size > MAX_RESULT_SIZE:
+            raise AppError(413, "sql_errors.too_large")
+        rows.append(row)
+    return rows
+
+
 def run_query(db_path: Path, query: str) -> dict:
     query = check_query(query)
     conn, timed_out = _open(db_path)
@@ -160,19 +178,16 @@ def run_query(db_path: Path, query: str) -> dict:
         started = time.monotonic()
         try:
             cur = conn.execute(query)
-            rows = cur.fetchmany(MAX_ROWS + 1)
+            rows = _fetch(cur, lambda r: [_cell(v) for v in r])
         except (sqlite3.Error, sqlite3.Warning) as exc:
             if timed_out():
                 raise AppError(408, "sql_errors.timeout", {"seconds": int(TIMEOUT_S)}) from exc
             raise _sql_error(exc) from exc
         columns = [d[0] for d in cur.description] if cur.description else []
-        truncated = len(rows) > MAX_ROWS
-        rows = rows[:MAX_ROWS]
         return {
             "columns": columns,
-            "rows": [[_cell(v) for v in r] for r in rows],
+            "rows": rows,
             "row_count": len(rows),
-            "truncated": truncated,
             "elapsed_ms": round((time.monotonic() - started) * 1000, 1),
         }
     finally:
@@ -192,9 +207,6 @@ def schema(conn: sqlite3.Connection) -> list[dict]:
     return tables
 
 
-EXPORT_MAX_ROWS = 100_000
-
-
 def video_ids(db_path: Path, query: str) -> list[int]:
     """IDs aus der Spalte „id“ einer Abfrage, für den Export wie Suchergebnisse."""
     query = check_query(query)
@@ -206,7 +218,7 @@ def video_ids(db_path: Path, query: str) -> list[int]:
             if "id" not in columns:
                 raise AppError(400, "sql_errors.id_column")
             idx = columns.index("id")
-            return [r[idx] for r in cur.fetchmany(EXPORT_MAX_ROWS) if isinstance(r[idx], int)]
+            return [i for (i,) in _fetch(cur, lambda r: [r[idx]]) if isinstance(i, int)]
         except (sqlite3.Error, sqlite3.Warning) as exc:
             if timed_out():
                 raise AppError(408, "sql_errors.timeout", {"seconds": int(TIMEOUT_S)}) from exc

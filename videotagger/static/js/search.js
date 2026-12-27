@@ -311,6 +311,53 @@ async function deleteSavedQuery(saved) {
   await loadSavedQueries();
 }
 
+// Bis SQL_ALL Zeilen steht das ganze Ergebnis in der Tabelle. Darüber stehen nur die Zeilen rund um den
+// sichtbaren Ausschnitt im DOM, Platzhalter darüber und darunter halten die Höhe der Bildlaufleiste.
+const SQL_ALL = 1000;
+const SQL_MARGIN = 100;  // zusätzliche Zeilen ober- und unterhalb des Ausschnitts
+let sqlRows = [];
+let sqlRowHeight = 0;
+let sqlRange = [0, 0];   // gezeichnete Zeilen [von, bis)
+
+const sqlRowHtml = row => `<tr>${row.map(v => v === null
+  ? '<td class="null">NULL</td>'
+  : `<td title="${esc(v)}">${esc(v)}</td>`).join("")}</tr>`;
+
+function clearSqlResult() {
+  sqlRows = [];
+  $("#sql-result").innerHTML = "";
+}
+
+function showSqlResult(r) {
+  const table = $("#sql-result");
+  sqlRows = r.rows;
+  table.innerHTML = `<thead><tr>${r.columns.map(c => `<th>${esc(c)}</th>`).join("")}</tr></thead>` +
+    `<tbody>${sqlRows.slice(0, SQL_ALL).map(sqlRowHtml).join("")}</tbody>`;
+  table.parentElement.scrollTop = 0;
+  if (sqlRows.length <= SQL_ALL) return;
+  sqlRowHeight = table.tBodies[0].getBoundingClientRect().height / SQL_ALL;
+  drawSqlRows(true);
+}
+
+function drawSqlRows(force = false) {
+  if (sqlRows.length <= SQL_ALL) return;
+  const table = $("#sql-result");
+  const box = table.parentElement;
+  const total = sqlRows.length;
+  const first = Math.min(total - 1, Math.floor(box.scrollTop / sqlRowHeight));
+  const last = Math.min(total, first + Math.ceil(box.clientHeight / sqlRowHeight) + 1);
+  if (!force && first >= sqlRange[0] && last <= sqlRange[1]) return;
+  // Spalten nie schmaler werden lassen, sonst springen sie beim Scrollen
+  for (const th of table.tHead.rows[0].cells) th.style.minWidth = `${th.getBoundingClientRect().width}px`;
+  const from = Math.max(0, first - SQL_MARGIN);
+  const to = Math.min(total, last + SQL_MARGIN);
+  const spacer = n => n ? `<tbody class="spacer"><tr><td colspan="${sqlRows[0].length}" style="height:${n * sqlRowHeight}px"></td></tr></tbody>` : "";
+  for (const body of [...table.tBodies]) body.remove();
+  table.insertAdjacentHTML("beforeend",
+    `${spacer(from)}<tbody>${sqlRows.slice(from, to).map(sqlRowHtml).join("")}</tbody>${spacer(total - to)}`);
+  sqlRange = [from, to];
+}
+
 async function runSql() {
   const query = $("#sql").value;
   if (!query.trim()) return;
@@ -319,22 +366,17 @@ async function runSql() {
   try {
     const r = await api("POST", "/api/sql", { query });
     lastOkQuery = query.trim();
-    const table = $("#sql-result");
     $("#sql-export").classList.toggle("hidden", !r.columns.some(c => c.toLowerCase() === "id"));
     if (!r.columns.length) {
-      table.innerHTML = "";
+      clearSqlResult();
       $("#sql-info").textContent = t("sql.no_columns", { ms: r.elapsed_ms });
       return;
     }
-    table.innerHTML = `<thead><tr>${r.columns.map(c => `<th>${esc(c)}</th>`).join("")}</tr></thead><tbody>` +
-      r.rows.map(row => `<tr>${row.map(v => v === null
-        ? '<td class="null">NULL</td>'
-        : `<td title="${esc(v)}">${esc(v)}</td>`).join("")}</tr>`).join("") + "</tbody>";
-    $("#sql-info").textContent = t("sql.result", { count: r.row_count, ms: r.elapsed_ms }) +
-      (r.truncated ? ` · ${t("sql.truncated")}` : "");
+    showSqlResult(r);
+    $("#sql-info").textContent = t("sql.result", { count: r.row_count, ms: r.elapsed_ms });
   } catch (e) {
     lastOkQuery = null;
-    $("#sql-result").innerHTML = "";
+    clearSqlResult();
     $("#sql-export").classList.add("hidden");
     $("#sql-info").textContent = e.message;
   } finally {
@@ -418,6 +460,8 @@ $("#results").addEventListener("click", e => {
 });
 
 $("#run-sql").addEventListener("click", runSql);
+$("#sql-result").parentElement.addEventListener("scroll", () => drawSqlRows());
+window.addEventListener("resize", () => drawSqlRows());
 $("#save-sql").addEventListener("click", () => saveSql().catch(showError));
 $("#sql").addEventListener("input", updateSaveButton);
 updateSaveButton();

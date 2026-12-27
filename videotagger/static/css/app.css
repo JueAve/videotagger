@@ -382,6 +382,7 @@ dialog .buttons { display: flex; gap: 8px; justify-content: flex-end; flex-wrap:
 .schema code:hover { color: var(--accent); background: var(--accent-soft); }
 .table-scroll { overflow: auto; max-height: 60vh; border-radius: var(--radius-sm); }
 #sql-result td { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 13px; white-space: nowrap; max-width: 480px; overflow: hidden; text-overflow: ellipsis; }
+#sql-result .spacer td { padding: 0; border: 0; }
 #sql-result td.null { color: var(--muted); font-style: italic; }
 #sql-result th { position: sticky; top: 0; background: var(--panel-2); z-index: 1; }
 a.button { display: inline-block; text-decoration: none; color: var(--text); }

@@ -5,7 +5,7 @@ from videotagger.errors import AppError
 import sqlite3
 
 from videotagger import sqlconsole
-from videotagger.sqlconsole import MAX_ROWS, run_query, schema, video_ids
+from videotagger.sqlconsole import run_query, schema, video_ids
 
 
 @pytest.fixture
@@ -21,7 +21,7 @@ def path(tmp_path):
 
 def test_select(path):
     r = run_query(path, "SELECT id, name FROM tags")
-    assert r["columns"] == ["id", "name"] and r["rows"] == [[1, "A"]] and not r["truncated"]
+    assert r["columns"] == ["id", "name"] and r["rows"] == [[1, "A"]] and r["row_count"] == 1
 
 
 @pytest.mark.parametrize("query", [
@@ -68,9 +68,26 @@ def test_multiple_statements_rejected(path):
     assert "eine Abfrage" in e.value.message
 
 
-def test_row_limit(path):
-    r = run_query(path, "WITH RECURSIVE n(x) AS (SELECT 1 UNION ALL SELECT x+1 FROM n LIMIT 5000) SELECT x FROM n")
-    assert r["row_count"] == MAX_ROWS and r["truncated"]
+def _numbers(count):
+    return f"WITH RECURSIVE n(id) AS (SELECT 1 UNION ALL SELECT id+1 FROM n LIMIT {count}) SELECT id FROM n"
+
+
+def test_no_row_limit(client):
+    r = client.post("/api/sql", json={"query": _numbers(25_000)}).json()
+    assert r["row_count"] == 25_000 and r["rows"] == [[i] for i in range(1, 25_001)]
+
+
+def test_export_has_no_row_limit(path):
+    assert len(video_ids(path, _numbers(120_000))) == 120_000
+
+
+@pytest.mark.parametrize("run", [run_query, video_ids])
+def test_huge_result_is_an_error_not_cut_off(path, monkeypatch, run):
+    monkeypatch.setattr(sqlconsole, "MAX_RESULT_SIZE", 100 * sqlconsole.ROW_SIZE)
+    run(path, _numbers(100))
+    with pytest.raises(AppError) as e:
+        run(path, _numbers(101))
+    assert e.value.status == 413 and e.value.key == "sql_errors.too_large"
 
 
 def test_timeout(path, monkeypatch):

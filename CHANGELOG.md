@@ -10,6 +10,12 @@ AppImage und Windows-ZIP und `pyproject.toml` lesen sie von dort.
 
 Jeder Pull Request setzt seine eigene Version (`<Datum>_<Nummer des PRs>`) und trägt hier einen Abschnitt dafür ein.
 
+## 2026-12-27_59
+
+### Geändert
+- SQL-Konsole: Ergebnisse sind nicht mehr auf 1.000 Zeilen begrenzt, auch lange Listen werden vollständig angezeigt und lassen sich flüssig durchblättern.
+- SQL-Konsole: Der Export übernimmt alle Videos des Ergebnisses statt höchstens 100.000 Zeilen; nur extrem große Ergebnisse werden mit einer Meldung abgewiesen.
+
 ## 2026-12-27_58
 
 ### Hinzugefügt
