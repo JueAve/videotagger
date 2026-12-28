@@ -360,6 +360,7 @@
     "example_codecs": "Vidéos par codec",
     "example_folder_size": "Taille par dossier (Go)",
     "example_single_tag": "Vidéos avec un seul tag",
+    "example_only_tag": "Vidéos avec uniquement le tag 'ABC'",
     "example_best": "Meilleures notes",
     "example_description": "Vidéos avec la description de tag 'ABC'",
     "example_all_tags": "Tous les tags avec description",

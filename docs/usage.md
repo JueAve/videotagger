@@ -23,6 +23,8 @@
    The **SQL console** next to the tag search runs your own queries. Only SELECT (including WITH) is allowed; anything that changes data is rejected.
    All result rows are shown, with no fixed limit. A query is cancelled after 10 seconds, and extremely large results (from about 400,000 rows, fewer with
    a lot of text) are rejected with a message instead of being cut off.
+   The view `v_onlytag` contains all videos with exactly one tag: `SELECT * FROM v_onlytag WHERE tag = 'ABC'` returns the videos that have the tag "ABC" and
+   no other (upper and lower case do not matter). The query is also listed under "Example queries…".
    Once a query has run successfully, "Save…" stores it in the database under a name. Saved queries appear below the input field: click one to load and run it,
    or click "×" to delete it (asks first). To change one, run the edited version and save it under the same name; you are asked before it is replaced.
 

@@ -360,6 +360,7 @@
     "example_codecs": "Vídeos por códec",
     "example_folder_size": "Tamaño por carpeta (GB)",
     "example_single_tag": "Vídeos con una sola etiqueta",
+    "example_only_tag": "Vídeos solo con la etiqueta 'ABC'",
     "example_best": "Mejores valoraciones",
     "example_description": "Vídeos con la descripción de etiqueta 'ABC'",
     "example_all_tags": "Todas las etiquetas con descripción",
