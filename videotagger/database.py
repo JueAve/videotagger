@@ -119,6 +119,18 @@ MIGRATIONS: list[str] = [
     ALTER TABLE videos DROP COLUMN file_created_source;
     ALTER TABLE videos RENAME COLUMN mtime TO file_last_change_at;
     """,
+    # Version 8: View für die SQL-Konsole: Videos mit genau einem Tag. tags.name direkt durchreichen (kein
+    # MAX() o. Ä.), damit der Vergleich mit tag wie bei tags.name Groß-/Kleinschreibung ignoriert.
+    """
+    CREATE VIEW v_onlytag AS
+    SELECT v.id, v.filename, t.name AS tag, v.rating, v.status, v.path
+    FROM tags t
+    JOIN video_tags vt ON vt.tag_id = t.id
+    JOIN videos v ON v.id = vt.video_id
+    WHERE NOT EXISTS (
+        SELECT 1 FROM video_tags other WHERE other.video_id = vt.video_id AND other.tag_id <> vt.tag_id
+    );
+    """,
 ]
 
 SCHEMA_VERSION = len(MIGRATIONS)

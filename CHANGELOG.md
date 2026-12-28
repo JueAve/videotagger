@@ -10,6 +10,11 @@ AppImage und Windows-ZIP und `pyproject.toml` lesen sie von dort.
 
 Jeder Pull Request setzt seine eigene Version (`<Datum>_<Nummer des PRs>`) und trägt hier einen Abschnitt dafür ein.
 
+## 2026-12-28_64
+
+### Hinzugefügt
+- SQL-Konsole: Der neue View `v_onlytag` liefert Videos mit genau einem Tag, z. B. `SELECT * FROM v_onlytag WHERE tag = 'ABC'`; die Abfrage steht auch in den Beispielabfragen („Videos nur mit Tag 'ABC'“).
+
 ## 2026-12-27_63
 
 ### Hinzugefügt

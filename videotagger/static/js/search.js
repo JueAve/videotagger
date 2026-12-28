@@ -263,6 +263,7 @@ const EXAMPLES = [
   [t("sql.example_codecs"), "SELECT video_codec, audio_codec, COUNT(*) AS videos\nFROM videos\nGROUP BY video_codec, audio_codec\nORDER BY videos DESC"],
   [t("sql.example_folder_size"), "SELECT f.path, COUNT(v.id) AS videos, round(SUM(v.size_bytes) / 1e9, 1) AS gb\nFROM folders f LEFT JOIN videos v ON v.folder_id = f.id\nGROUP BY f.id"],
   [t("sql.example_single_tag"), "SELECT v.id, v.filename, t.name AS tag\nFROM videos v\nJOIN video_tags vt ON vt.video_id = v.id\nJOIN tags t ON t.id = vt.tag_id\nGROUP BY v.id\nHAVING COUNT(*) = 1"],
+  [t("sql.example_only_tag"), "SELECT *\nFROM v_onlytag\nWHERE tag = 'ABC'\nORDER BY filename"],
   [t("sql.example_best"), "SELECT id, filename, rating\nFROM videos\nWHERE rating IS NOT NULL\nORDER BY rating DESC, filename"],
   [t("sql.example_description"), "SELECT DISTINCT v.id, v.filename, t.name AS tag, t.description\nFROM videos v\nJOIN video_tags vt ON vt.video_id = v.id\nJOIN tags t ON t.id = vt.tag_id\nWHERE t.description LIKE '%ABC%'\nORDER BY v.filename"],
   [t("sql.example_all_tags"), "SELECT id, name, description\nFROM tags\nORDER BY name"],

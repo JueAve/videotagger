@@ -1,3 +1,7 @@
+import json
+import re
+from pathlib import Path
+
 import pytest
 
 from videotagger import database as db
@@ -144,6 +148,34 @@ def test_schema(path):
     c = db.connect(path)
     names = {t["name"] for t in schema(c)}
     assert {"videos", "tags", "video_tags", "folders", "settings"} <= names
+
+
+def test_view_onlytag(path):
+    c = db.connect(path)
+    c.executemany("INSERT INTO tags(id, name, created_at) VALUES (?, ?, 'x')", [(10, "ABC"), (11, "XYZ")])
+    c.executemany(
+        "INSERT INTO videos(id, path, filename, size_bytes, imported_at) VALUES (?, ?, ?, 1, 'x')",
+        [(i, f"/v/{i}.mp4", f"{i}.mp4") for i in (1, 2, 3, 4)])
+    # 1: nur ABC, 2: ABC und XYZ, 3: nur XYZ, 4: ohne Tag
+    c.executemany("INSERT INTO video_tags(video_id, tag_id, added_at) VALUES (?, ?, 'x')",
+                  [(1, 10), (2, 10), (2, 11), (3, 11)])
+    c.commit()
+    assert "v_onlytag" in {t["name"] for t in schema(c)}
+    c.close()
+    result = run_query(path, "select * from v_onlytag where tag='ABC'")
+    assert result["columns"] == ["id", "filename", "tag", "rating", "status", "path"]
+    assert [r[:3] for r in result["rows"]] == [[1, "1.mp4", "ABC"]]
+    # Groß-/Kleinschreibung egal, Export über die Spalte id möglich
+    assert video_ids(path, "SELECT * FROM v_onlytag WHERE tag = 'abc'") == [1]
+    assert sorted(video_ids(path, "SELECT * FROM v_onlytag")) == [1, 3]
+
+
+def test_example_queries_run(path):
+    js = (Path(sqlconsole.__file__).parent / "static" / "js" / "search.js").read_text(encoding="utf-8")
+    queries = [json.loads(q) for q in re.findall(r'^  \[t\("sql\.example_\w+"\), (".*")\],?$', js, re.M)]
+    assert any("v_onlytag" in q for q in queries)
+    for query in queries:
+        run_query(path, query)
 
 
 # ----- Gespeicherte Abfragen --------------------------------------------------

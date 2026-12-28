@@ -346,6 +346,7 @@
     "example_codecs": "Videos by codec",
     "example_folder_size": "Size per folder (GB)",
     "example_single_tag": "Videos with only one tag",
+    "example_only_tag": "Videos with only the tag 'ABC'",
     "example_best": "Best ratings",
     "example_description": "Videos with tag description 'ABC'",
     "example_all_tags": "All tags with description",
