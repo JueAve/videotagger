@@ -159,6 +159,7 @@ einige Netzlaufwerke; dann bleibt es leer. Dashboard und Suche können nach dem 
 |---|---|---|
 | Konfiguration | `~/.config/videotagger/config.json` | `%APPDATA%\VideoTagger\config.json` |
 | Datenbank | `~/.local/share/videotagger/videos.db` | `%LOCALAPPDATA%\VideoTagger\videos.db` |
+| Sicherungen der Datenbank | `~/.local/share/videotagger/backups/` | `%LOCALAPPDATA%\VideoTagger\backups\` |
 | Log-Datei | `~/.local/state/videotagger/videotagger.log` | `%LOCALAPPDATA%\VideoTagger\Logs\videotagger.log` |
 
 `config.json` enthält nur Port, Datenbankpfad und optional den FFmpeg-Pfad (Ordner oder Pfad zu `ffmpeg`):
@@ -172,3 +173,13 @@ oder einmalig mit `--port` starten, z. B. `python -m videotagger --port 8422` bz
 
 Ordner, Dateiendungen und alle anderen Einstellungen werden in der Anwendung gepflegt und in der Datenbank gespeichert
 (Ausnahme: endgültiges Löschen, das nach jedem Start neu eingeschaltet werden muss).
+
+### Datenbank sichern und wiederherstellen
+
+Solange VideoTagger läuft, sichert es die Datenbank jede Stunde in den Ordner `backups` neben der Datenbank, z. B. als
+`videos_2026-12-29_17-00-00.db`. Eine neue Sicherung entsteht nur, wenn sich der Inhalt (Hash) seit der letzten geändert hat. Liegt die
+letzte Sicherung beim Start mindestens eine Stunde zurück, wird sofort geprüft. Es bleiben höchstens 25 Sicherungen, danach wird die
+älteste gelöscht. Gesichert wird nur die Datenbank (Tags, Bewertungen, Einstellungen), nicht die Videos.
+
+Zum Wiederherstellen VideoTagger beenden, `videos.db` sowie, falls vorhanden, `videos.db-wal` und `videos.db-shm` an einen anderen Ort
+verschieben, die gewünschte Sicherung an die Stelle von `videos.db` kopieren und VideoTagger wieder starten.
