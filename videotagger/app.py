@@ -515,18 +515,17 @@ def create_app(cfg: Config) -> FastAPI:
         return searching.check(conn, q)
 
     # ----- Export ---------------------------------------------------------------
-    def _download(rows: list[dict], fmt: str, q: str = "") -> Response:
-        if fmt == "m3u":
-            body, media = playlist.to_m3u(rows), "audio/x-mpegurl; charset=utf-8"
-        elif fmt == "csv":
-            body, media = playlist.to_csv(rows), "text/csv; charset=utf-8"
-        else:
-            raise AppError(400, "errors.export_format_unknown", {"format": fmt})
-        name = playlist.export_filename(fmt, q)
-        return Response(body, media_type=media, headers={
-            "Content-Disposition": playlist.content_disposition(name),
-            "X-Export-Count": str(len(rows)),
+    def _file(body: bytes, count: int, fmt: str, q: str = "") -> Response:
+        media = {"m3u": "audio/x-mpegurl", "csv": "text/csv"}[fmt]
+        return Response(body, media_type=f"{media}; charset=utf-8", headers={
+            "Content-Disposition": playlist.content_disposition(playlist.export_filename(fmt, q)),
+            "X-Export-Count": str(count),
         })
+
+    def _download(rows: list[dict], fmt: str, q: str = "") -> Response:
+        if fmt not in ("m3u", "csv"):
+            raise AppError(400, "errors.export_format_unknown", {"format": fmt})
+        return _file(playlist.to_m3u(rows) if fmt == "m3u" else playlist.to_csv(rows), len(rows), fmt, q)
 
     @app.get("/api/export/search.{fmt}")
     def export_search(
@@ -547,7 +546,11 @@ def create_app(cfg: Config) -> FastAPI:
 
     @app.post("/api/export/sql")
     def export_sql(body: SqlExportIn, conn=Conn):
-        ids = sqlconsole.video_ids(cfg.database, body.query)
+        ids, columns, rows = sqlconsole.export_query(cfg.database, body.query)
+        if not ids and body.format == "csv":  # z. B. Videos je Tag: die Tabelle selbst
+            return _file(playlist.table_to_csv(columns, rows), len(rows), "csv")
+        if not ids and body.format == "m3u":
+            raise AppError(400, "sql_errors.no_videos")
         return _download(playlist.rows_for_ids(conn, ids), body.format)
 
     # ----- CSV-Import -----------------------------------------------------------

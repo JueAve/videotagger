@@ -282,28 +282,41 @@ def _row_videos(conn: sqlite3.Connection, query: str, columns: list[str], rows: 
     return None
 
 
-def run_query(db_path: Path, query: str) -> dict:
+def _run(db_path: Path, query: str, convert: Callable[[tuple], list]) -> tuple[list[str], list[list], list | None]:
+    """Führt die Abfrage aus: Spalten, mit ``convert`` umgewandelte Zeilen und Video-ID je Zeile (siehe _row_videos)."""
     query = check_query(query)
     conn, timed_out = _open(db_path)
     try:
-        started = time.monotonic()
         try:
             cur = conn.execute(query)
-            rows = _fetch(cur, lambda r: [_cell(v) for v in r])
+            rows = _fetch(cur, convert)
         except (sqlite3.Error, sqlite3.Warning) as exc:
             if timed_out():
                 raise AppError(408, "sql_errors.timeout", {"seconds": int(TIMEOUT_S)}) from exc
             raise _sql_error(exc) from exc
         columns = [d[0] for d in cur.description] if cur.description else []
-        return {
-            "columns": columns,
-            "video_ids": _row_videos(conn, query, columns, rows),
-            "rows": rows,
-            "row_count": len(rows),
-            "elapsed_ms": round((time.monotonic() - started) * 1000, 1),
-        }
+        return columns, rows, _row_videos(conn, query, columns, rows)
     finally:
         conn.close()
+
+
+def run_query(db_path: Path, query: str) -> dict:
+    started = time.monotonic()
+    columns, rows, ids = _run(db_path, query, lambda r: [_cell(v) for v in r])
+    return {
+        "columns": columns,
+        "video_ids": ids,
+        "rows": rows,
+        "row_count": len(rows),
+        "elapsed_ms": round((time.monotonic() - started) * 1000, 1),
+    }
+
+
+def export_query(db_path: Path, query: str) -> tuple[list[int], list[str], list[list]]:
+    """Ergebnis für den Export: IDs der enthaltenen Videos (dieselben wie beim Ankreuzen), Spalten und
+    Zeilen mit ungekürzten Texten. Ohne Videos ist die Liste der IDs leer."""
+    columns, rows, ids = _run(db_path, query, lambda r: [_cell(v) if isinstance(v, bytes) else v for v in r])
+    return [i for i in ids or [] if i is not None], columns, rows
 
 
 def schema(conn: sqlite3.Connection) -> list[dict]:
@@ -317,26 +330,6 @@ def schema(conn: sqlite3.Connection) -> list[dict]:
         ]
         tables.append({"name": row["name"], "columns": cols})
     return tables
-
-
-def video_ids(db_path: Path, query: str) -> list[int]:
-    """IDs aus der Spalte „id“ einer Abfrage, für den Export wie Suchergebnisse."""
-    query = check_query(query)
-    conn, timed_out = _open(db_path)
-    try:
-        try:
-            cur = conn.execute(query)
-            columns = [d[0].lower() for d in cur.description] if cur.description else []
-            if "id" not in columns:
-                raise AppError(400, "sql_errors.id_column")
-            idx = columns.index("id")
-            return [i for (i,) in _fetch(cur, lambda r: [r[idx]]) if isinstance(i, int)]
-        except (sqlite3.Error, sqlite3.Warning) as exc:
-            if timed_out():
-                raise AppError(408, "sql_errors.timeout", {"seconds": int(TIMEOUT_S)}) from exc
-            raise _sql_error(exc) from exc
-    finally:
-        conn.close()
 
 
 # ----- Gespeicherte Abfragen --------------------------------------------------
