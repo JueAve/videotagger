@@ -17,6 +17,7 @@ from pydantic import BaseModel, Field
 
 from . import __version__, csvimport, cutting, database as db, folders, i18n, library, playlist, search as searching, sqlconsole, tagging
 from .config import Config
+from .dbbackup import BackupScheduler
 from .errors import AppError
 from .paths import long_path
 from .scanner import Scanner
@@ -176,6 +177,7 @@ def create_app(cfg: Config) -> FastAPI:
     db.init_db(cfg.database)
     scanner = Scanner(cfg.database, lambda: cfg.ffprobe)
     streams = StreamRegistry()
+    backups = BackupScheduler(cfg.database)
 
     @asynccontextmanager
     async def lifespan(_app: FastAPI):
@@ -190,7 +192,9 @@ def create_app(cfg: Config) -> FastAPI:
                 scanner.start()
         finally:
             conn.close()
+        backups.start()
         yield
+        backups.stop()
         scanner.cancel()
         streams.stop_all()
 

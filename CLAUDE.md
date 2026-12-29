@@ -44,6 +44,7 @@ Kein Build-Schritt fürs Frontend, kein Linter konfiguriert. Python ≥ 3.11.
 | `videotagger/__main__.py` | Start, Port-Prüfung, Browser öffnen, Beenden |
 | `videotagger/app.py` | `create_app(cfg)`: alle Routen `/api/...`, Pydantic-Modelle, statische Dateien |
 | `videotagger/database.py` | Verbindung, Schema, Migrationen, Einstellungen |
+| `videotagger/dbbackup.py` | Stündliche Sicherung der Datenbank nach `backups/` (nur bei geändertem Hash, höchstens 25) |
 | `videotagger/security.py` | Middleware: nur localhost, Schreibzugriffe nur als JSON vom eigenen Origin |
 | `scanner.py`, `video.py`, `streaming.py` | Hintergrund-Scan, FFprobe, Direkt/Remux/Transkodierung über FFmpeg |
 | `library.py`, `tagging.py`, `search.py` | Dashboard/Player-Abfragen, Tags, Suchsprache (UND/ODER/NICHT, `bewertung:`) |

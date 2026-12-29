@@ -151,6 +151,7 @@ missing, the modification date is used for sorting, and the dashboard shows it i
 |---|---|---|
 | Configuration | `~/.config/videotagger/config.json` | `%APPDATA%\VideoTagger\config.json` |
 | Database | `~/.local/share/videotagger/videos.db` | `%LOCALAPPDATA%\VideoTagger\videos.db` |
+| Database backups | `~/.local/share/videotagger/backups/` | `%LOCALAPPDATA%\VideoTagger\backups\` |
 | Log file | `~/.local/state/videotagger/videotagger.log` | `%LOCALAPPDATA%\VideoTagger\Logs\videotagger.log` |
 
 `config.json` only holds the port, the database path and optionally the FFmpeg path (a folder or the path to `ffmpeg`):
@@ -164,3 +165,13 @@ e.g. `python -m videotagger --port 8422` or `./start.sh --port 8422`.
 
 Folders, file extensions and all other settings are managed in the application and stored in the database
 (except permanent deletion, which has to be turned on again after every start).
+
+### Backing up and restoring the database
+
+While VideoTagger is running, it backs up the database every hour to the `backups` folder next to the database, e.g. as
+`videos_2026-12-29_17-00-00.db`. A new backup is only created if the content (hash) has changed since the last one. If the last backup is
+at least an hour old at startup, the check runs right away. At most 25 backups are kept, after that the oldest one is deleted.
+Only the database is backed up (tags, ratings, settings), not the videos.
+
+To restore a backup, quit VideoTagger, move `videos.db` and, if present, `videos.db-wal` and `videos.db-shm` somewhere else, copy the
+backup you want to where `videos.db` was, and start VideoTagger again.

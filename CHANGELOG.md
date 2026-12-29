@@ -10,6 +10,11 @@ AppImage und Windows-ZIP und `pyproject.toml` lesen sie von dort.
 
 Jeder Pull Request setzt seine eigene Version (`<Datum>_<Nummer des PRs>`) und trägt hier einen Abschnitt dafür ein.
 
+## 2026-12-29_66
+
+### Hinzugefügt
+- Datenbank: VideoTagger sichert die Datenbank im laufenden Betrieb jede Stunde in den Ordner `backups` neben der Datenbank, sofern sich ihr Inhalt (Hash) seit der letzten Sicherung geändert hat; es bleiben höchstens 25 Sicherungen, danach wird die älteste gelöscht.
+
 ## 2026-12-29_65
 
 ### Hinzugefügt
