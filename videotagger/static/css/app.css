@@ -449,7 +449,7 @@ td.sel label { display: block; padding: 4px 0; cursor: pointer; }
 th.sel input, td.sel input { width: 16px; height: 16px; cursor: pointer; vertical-align: middle; }
 tbody tr.selected { background: var(--accent-soft); }
 /* SQL-Ergebnis: Checkboxen bleiben beim Scrollen nach rechts sichtbar (deckend, sonst scheint der Text durch) */
-#sql-result td.sel, #sql-result th.sel { position: sticky; left: 0; }
+#sql-result td.sel, #sql-result th.sel { position: sticky; left: 0; padding-right: 10px; }
 #sql-result td.sel { background: var(--panel); }
 #sql-result tr.selected td.sel { background: linear-gradient(var(--accent-soft), var(--accent-soft)), var(--panel); }
 #sql-result th.sel { z-index: 2; }
