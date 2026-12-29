@@ -334,7 +334,7 @@ function clearSqlResult() {
   sqlBulk.clear();
 }
 
-function showSqlResult(r, scrollTop = 0) {
+function showSqlResult(r, scroll) {
   const table = $("#sql-result");
   sqlRows = r.rows;
   sqlIds = r.video_ids;
@@ -347,7 +347,8 @@ function showSqlResult(r, scrollTop = 0) {
     table.parentElement.scrollTop = 0;
     drawSqlRows(true);
   }
-  table.parentElement.scrollTop = scrollTop;
+  table.parentElement.scrollTop = scroll.top;
+  table.parentElement.scrollLeft = scroll.left;
 }
 
 function drawSqlRows(force = false) {
@@ -370,7 +371,8 @@ function drawSqlRows(force = false) {
   if (sqlIds) sqlBulk.decorate();
 }
 
-async function runSql(query = $("#sql").value, scrollTop = 0) {
+// scroll: Bildlaufposition, die nach dem Taggen erhalten bleibt; eine neue Abfrage beginnt oben links
+async function runSql(query = $("#sql").value, scroll = { top: 0, left: 0 }) {
   if (!query.trim()) return;
   $("#run-sql").disabled = true;
   $("#sql-info").textContent = t("sql.running");
@@ -383,7 +385,7 @@ async function runSql(query = $("#sql").value, scrollTop = 0) {
       $("#sql-info").textContent = t("sql.no_columns", { ms: r.elapsed_ms });
       return;
     }
-    showSqlResult(r, scrollTop);
+    showSqlResult(r, scroll);
     $("#sql-info").textContent = t("sql.result", { count: r.row_count, ms: r.elapsed_ms }) +
       (r.row_count && !r.video_ids ? ` · ${t("sql.no_select")}` : "");
   } catch (e) {
@@ -527,7 +529,8 @@ async function init() {
     ids: () => sqlIds || [],
     // Die angezeigte Abfrage erneut ausführen, auch wenn im Eingabefeld inzwischen etwas anderes steht
     onDone: () => {
-      runSql(lastOkQuery, $("#sql-result").parentElement.scrollTop);
+      const box = $("#sql-result").parentElement;
+      runSql(lastOkQuery, { top: box.scrollTop, left: box.scrollLeft });
       reloadAfterTagging();
     },
   });
