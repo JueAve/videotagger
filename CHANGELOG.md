@@ -15,6 +15,12 @@ Jeder Pull Request setzt seine eigene Version (`<Datum>_<Nummer des PRs>`) und t
 ### Geändert
 - Einstellungen und Player: Was beim Schneiden mit dem Original geschieht, wählt man jetzt über Radiobuttons (Papierkorb, Sicherheitskopie oder endgültig löschen) statt über zwei voneinander abhängige Haken; die bisherige Wahl bleibt erhalten.
 
+## 2026-12-29_72
+
+### Geändert
+- Suche: Die Tag-Suche zeigt jetzt bis zu 5000 Treffer pro Seite statt 50; so viele Videos lassen sich dort auch auf einmal auswählen und taggen.
+- Suche: Beim Blättern beginnt die neue Seite oben bei den ersten Treffern.
+
 ## 2026-12-29_71
 
 ### Geändert

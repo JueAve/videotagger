@@ -372,10 +372,13 @@ def order_by(p: SearchParams) -> str:
     return f"{col} {d}, v.id {d}"
 
 
+# Treffer pro Seite. Fester Wert statt der Einstellung page_size, die nur für Dashboard und fehlende Videos gilt.
+PAGE_SIZE = 5000
+
 FROM = "FROM videos v LEFT JOIN folders f ON f.id = v.folder_id"
 
 
-def search(conn: sqlite3.Connection, p: SearchParams, page: int = 1, page_size: int = 50) -> dict:
+def search(conn: sqlite3.Connection, p: SearchParams, page: int = 1, page_size: int = PAGE_SIZE) -> dict:
     where, params, unknown = build_where(conn, p)
     total = conn.execute(f"SELECT COUNT(*) {FROM} WHERE {where}", params).fetchone()[0]
     page = max(page, 1)

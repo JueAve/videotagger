@@ -1,4 +1,6 @@
 """Abnahme Phase 2: alle Beispiele aus 7.1 liefern das erwartete Ergebnis."""
+from contextlib import closing
+
 import pytest
 
 from videotagger import database as db
@@ -186,3 +188,23 @@ def test_rating_filter_param(rated):
     assert ids(rated, "", rating="keine") == {6, 7, 8}
     with pytest.raises(AppError):
         ids(rated, "", rating="7")
+
+
+def test_page_size_5000(cfg, client):
+    """Die Suche zeigt 5000 Treffer pro Seite, auch wenn page_size mit einem anderen Wert gespeichert ist."""
+    with closing(db.connect(cfg.database)) as c:
+        db.set_setting(c, "page_size", 50)
+        c.execute("INSERT INTO folders(id, path, enabled, added_at) VALUES (1, '/v', 1, 'x')")
+        c.executemany("INSERT INTO videos(id, folder_id, path, filename, size_bytes, status, imported_at) "
+                      "VALUES (?, 1, ?, ?, 1, 'ok', 'x')",
+                      [(i, f"/v/{i:05}.mkv", f"{i:05}.mkv") for i in range(1, 5004)])
+        c.execute("INSERT INTO tags(id, name, created_at) VALUES (1, 'A', 'x')")
+        c.executemany("INSERT INTO video_tags VALUES (?, 1, 'x')", [(i,) for i in range(1, 5004)])
+        c.commit()
+    first = client.get("/api/search", params={"q": "A"}).json()
+    assert (first["total"], first["page_size"], len(first["items"])) == (5003, 5000, 5000)
+    assert first["items"][-1]["tags"] == ["A"]
+    second = client.get("/api/search", params={"q": "A", "page": 2}).json()
+    assert [i["id"] for i in second["items"]] == [5001, 5002, 5003]
+    # Das Dashboard blättert weiter in kleinen Seiten
+    assert len(client.get("/api/videos/dashboard", params={"tagged": True}).json()["items"]) == 50
