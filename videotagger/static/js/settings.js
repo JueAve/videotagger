@@ -64,9 +64,7 @@ async function loadSettings() {
   $("#language").value = VT_I18N.languages.some(l => l.code === s.language) ? s.language : "auto";
   $("#extensions").value = s.extensions.join(", ");
   $("#scan-on-start").checked = !!s.scan_on_start;
-  $("#cut-backup").checked = !!s.cut_backup;
-  $("#cut-trash").checked = s.cut_trash !== false;
-  $("#cut-trash").disabled = !!s.cut_backup;
+  showCutOriginal(s);
   showDeleteMode(s.delete_permanently);
   const sys = await api("GET", "/api/system");
   const rows = [
@@ -193,20 +191,7 @@ $("#scan-on-start").addEventListener("change", async e => {
   } catch (err) { e.target.checked = !e.target.checked; showError(err); }
 });
 
-$("#cut-backup").addEventListener("change", async e => {
-  $("#cut-trash").disabled = e.target.checked;
-  try {
-    await api("PUT", "/api/settings", { cut_backup: e.target.checked });
-    toast(t(e.target.checked ? "settings.cut_backup_on" : "settings.cut_backup_off"));
-  } catch (err) { e.target.checked = !e.target.checked; $("#cut-trash").disabled = e.target.checked; showError(err); }
-});
-
-$("#cut-trash").addEventListener("change", async e => {
-  try {
-    await api("PUT", "/api/settings", { cut_trash: e.target.checked });
-    toast(t(e.target.checked ? "settings.cut_trash_on" : "settings.cut_trash_off"));
-  } catch (err) { e.target.checked = !e.target.checked; showError(err); }
-});
+onCutOriginalChange(choice => toast(t(`settings.cut_${choice}_on`)));
 
 // Endgültig löschen gilt nur bis zum Beenden von VideoTagger, der Server speichert es nicht
 $("#delete-panel").addEventListener("change", async e => {

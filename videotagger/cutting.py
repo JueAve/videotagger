@@ -4,7 +4,7 @@ Geschnitten wird ohne Neukodierung (wie Avidemux im Kopiermodus). Jeder behalten
 beginnt deshalb am Keyframe vor dem gewählten Startpunkt. Das Ergebnis entsteht zuerst als
 versteckte Zwischendatei im selben Ordner. Erst wenn FFmpeg fehlerfrei fertig ist, wird das
 Original ersetzt: Es landet im Papierkorb oder, mit Sicherheitskopie, als „<Name>.bak“ neben
-der neuen Datei. Nur wenn beides abgeschaltet ist (Einstellungen „cut_backup“ und „cut_trash“),
+der neuen Datei. Nur wenn beides aus ist („Endgültig löschen“: Einstellungen „cut_backup“ und „cut_trash“ aus),
 überschreibt das Ergebnis das Original in einem Schritt (atomares Umbenennen) und es ist endgültig weg.
 """
 from __future__ import annotations

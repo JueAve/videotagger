@@ -71,7 +71,7 @@ landet sie im Papierkorb im Home-Verzeichnis; bei großen Dateien dauert das Kop
 **Ohne Papierkorb löschen**: Unter **Einstellungen → Löschen** lässt sich „Sofort endgültig löschen, ohne Papierkorb“ wählen. „Video löschen“
 löscht die Datei dann sofort und unwiederbringlich, auch auf Laufwerken ohne Papierkorb; die Rückfrage weist darauf hin. Aus Sicherheitsgründen wird
 diese Wahl nicht gespeichert: Sie gilt, bis VideoTagger beendet wird (nicht nur der Browser), danach ist wieder „In den Papierkorb löschen“ eingestellt.
-Für den Schnitteditor gilt sie nicht, er hat eigene Haken.
+Für den Schnitteditor gilt sie nicht, er hat eine eigene Auswahl.
 
 **Schneiden** (Bereich „Schneiden“ unter dem Video, ähnlich Avidemux): An die gewünschte Stelle spulen und mit `I` bzw.
 „[ Anfang“ den Anfang, mit `O` bzw. „Ende ]“ das Ende eines Bereichs setzen. „✂ Entfernen“ (`X`) merkt ihn zum
@@ -79,11 +79,13 @@ Herausschneiden vor (rot im Balken), „Nur das behalten“ merkt alles davor un
 fehlt das Ende, das Videoende. Mehrere Bereiche sind möglich, × nimmt einen wieder heraus. „Schnitt speichern…“ schneidet nach
 einer Rückfrage mit FFmpeg ohne Neukodierung und ersetzt die Datei; Tags und Bewertung bleiben erhalten. Weil nicht neu kodiert wird,
 beginnt jeder behaltene Abschnitt am Keyframe vor dem gewählten Anfang, also unter Umständen ein bis zwei Sekunden früher.
-Das Original kommt in den Papierkorb. Mit dem Haken „Sicherheitskopie (.bak)“ bleibt es stattdessen als
-`<Name>.bak` (z. B. `Urlaub.mp4.bak`) neben dem Video liegen; der Scanner ignoriert diese Dateien. Wer den Haken
-„Sonst Original in den Papierkorb“ abschaltet (und keine Sicherheitskopie wählt), dem überschreibt die geschnittene Datei
-das Original in einem Schritt; es ist dann endgültig gelöscht, die Rückfrage weist darauf hin. Anfangs ist die Sicherheitskopie
-aus und der Papierkorb an. Beide Haken werden in der Datenbank gespeichert und lassen sich auch unter Einstellungen → Schneiden ändern.
+Was mit dem Original geschieht, bestimmt die Auswahl „Original“; es gilt immer genau eine der drei Möglichkeiten:
+
+- **In den Papierkorb** (Standard): Das Original wird in den Papierkorb verschoben.
+- **Sicherheitskopie (.bak)**: Es bleibt als `<Name>.bak` (z. B. `Urlaub.mp4.bak`) neben dem Video liegen; der Scanner ignoriert diese Dateien.
+- **Endgültig löschen**: Die geschnittene Datei überschreibt das Original in einem Schritt; es ist dann unwiederbringlich weg, die Rückfrage weist darauf hin.
+
+Die Wahl wird in der Datenbank gespeichert und lässt sich auch unter **Einstellungen → Schneiden** ändern.
 
 ## Suchsyntax
 

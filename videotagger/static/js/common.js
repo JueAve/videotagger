@@ -141,6 +141,33 @@ function promptBox(title, value = "", text = "", okLabel = t("common.apply")) {
 }
 
 // Zuletzt verwendete Tags (Player und Mehrfachauswahl)
+// Original nach dem Schneiden (Einstellungen und Player): trash, backup oder permanent.
+// Gespeichert in den beiden Einstellungen cut_backup und cut_trash, die Sicherheitskopie hat Vorrang.
+function cutOriginal() {
+  return $("input[name=cut-original]:checked").value;
+}
+
+function showCutOriginal(s) {
+  const choice = s.cut_backup ? "backup" : s.cut_trash === false ? "permanent" : "trash";
+  $(`input[name=cut-original][value=${choice}]`).checked = true;
+}
+
+function onCutOriginalChange(saved = () => {}) {
+  for (const radio of document.querySelectorAll("input[name=cut-original]")) {
+    radio.addEventListener("change", async () => {
+      const choice = radio.value;
+      try {
+        await api("PUT", "/api/settings", { cut_backup: choice === "backup", cut_trash: choice !== "permanent" });
+        saved(choice);
+      } catch (err) {
+        showError(err);
+        // Wieder anzeigen, was wirklich gespeichert ist; sonst die sichere Wahl
+        showCutOriginal(await api("GET", "/api/settings").catch(() => ({})));
+      }
+    });
+  }
+}
+
 const RECENT_KEY = "vt-recent-tags";
 
 function recentIds() {

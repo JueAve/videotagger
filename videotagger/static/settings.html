@@ -108,13 +108,16 @@
     <p class="muted small" data-i18n="settings.delete_hint"></p>
   </div>
 
-  <div class="panel">
+  <div class="panel" id="cut-panel">
     <h2 data-i18n="cut.heading"></h2>
     <label class="small" style="display:block">
-      <input id="cut-backup" type="checkbox"> <span data-i18n-html="settings.cut_backup_html"></span>
+      <input type="radio" name="cut-original" value="trash" checked autocomplete="off"> <span data-i18n="settings.cut_trash"></span>
     </label>
     <label class="small" style="display:block; margin-top:6px">
-      <input id="cut-trash" type="checkbox"> <span data-i18n="settings.cut_trash"></span>
+      <input type="radio" name="cut-original" value="backup" autocomplete="off"> <span data-i18n-html="settings.cut_backup_html"></span>
+    </label>
+    <label class="small" style="display:block; margin-top:6px">
+      <input type="radio" name="cut-original" value="permanent" autocomplete="off"> <span data-i18n="settings.cut_permanent"></span>
     </label>
     <p class="muted small" data-i18n="settings.cut_hint"></p>
   </div>

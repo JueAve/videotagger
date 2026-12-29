@@ -213,7 +213,7 @@ def test_cut_trash_request_overrides_setting(client, cut_library, fake_trash):
 
 
 def test_cut_panel_is_compact():
-    """Schneiden-Bereich: Knöpfe in einer Zeile, Haken und Speichern in der zweiten (platzsparend)."""
+    """Schneiden-Bereich: Knöpfe in einer Zeile, Auswahl und Speichern in der zweiten (platzsparend)."""
     from pathlib import Path
 
     html = (Path(__file__).resolve().parent.parent / "videotagger" / "static" / "player.html").read_text(encoding="utf-8")
@@ -222,7 +222,34 @@ def test_cut_panel_is_compact():
     assert len(rows) == 2
     for el in ('id="cut-in"', 'id="cut-out"', 'id="cut-remove"', 'id="cut-keep"', 'id="cut-list"'):
         assert el in rows[0], el
-    for el in ('id="cut-backup"', 'id="cut-trash"', 'id="cut-reset"', 'id="cut-save"'):
+    for el in ('id="cut-original"', 'id="cut-reset"', 'id="cut-save"'):
         assert el in rows[1], el
     # Kein eigener Absatz mehr für den Hinweis
     assert "<p" not in panel
+
+
+def test_cut_original_is_single_choice():
+    """Einstellungen und Player: genau eine von drei Möglichkeiten, vorgewählt ist der Papierkorb."""
+    import re
+    from pathlib import Path
+
+    static = Path(__file__).resolve().parent.parent / "videotagger" / "static"
+    for page in ("settings.html", "player.html"):
+        inputs = re.findall(r'<input [^>]*name="cut-original"[^>]*>', (static / page).read_text(encoding="utf-8"))
+        assert all('type="radio"' in i for i in inputs), page
+        assert [re.search(r'value="(\w+)"', i)[1] for i in inputs] == ["trash", "backup", "permanent"], page
+        assert [" checked" in i for i in inputs] == [True, False, False], page
+
+
+@needs_ffmpeg
+@pytest.mark.parametrize("backup, to_trash, result", [
+    (False, True, "trashed"), (True, True, "backup"), (False, False, "deleted"),
+])
+def test_cut_original_choices(client, cut_library, fake_trash, backup, to_trash, result):
+    """Jede Auswahl setzt beide Einstellungen zusammen, der Schnitt richtet sich danach."""
+    vid = _setup(client, cut_library)
+    s = client.put("/api/settings", json={"cut_backup": backup, "cut_trash": to_trash}).json()
+    assert (s["cut_backup"], s["cut_trash"]) == (backup, to_trash)
+    r = client.post(f"/api/videos/{vid}/cut", json={"remove": [[0, 2]]})
+    assert r.status_code == 200, r.text
+    assert [k for k in ("trashed", "backup", "deleted") if r.json()[k]] == [result]

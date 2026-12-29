@@ -10,6 +10,11 @@ AppImage und Windows-ZIP und `pyproject.toml` lesen sie von dort.
 
 Jeder Pull Request setzt seine eigene Version (`<Datum>_<Nummer des PRs>`) und trägt hier einen Abschnitt dafür ein.
 
+## 2026-12-29_73
+
+### Geändert
+- Einstellungen und Player: Was beim Schneiden mit dem Original geschieht, wählt man jetzt über Radiobuttons (Papierkorb, Sicherheitskopie oder endgültig löschen) statt über zwei voneinander abhängige Haken; die bisherige Wahl bleibt erhalten.
+
 ## 2026-12-29_72
 
 ### Geändert

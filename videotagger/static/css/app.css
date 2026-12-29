@@ -213,6 +213,7 @@ select {
   background-repeat: no-repeat; background-position: right 12px center;
 }
 input[type=checkbox] { accent-color: var(--accent); width: 16px; height: 16px; vertical-align: -3px; cursor: pointer; }
+input[type=radio] { accent-color: var(--accent); cursor: pointer; }
 input[type=range] { accent-color: var(--accent); cursor: pointer; }
 label { cursor: default; }
 
@@ -491,11 +492,13 @@ main:has(+ .bulk-bar:not(.hidden)), body:has(.bulk-bar:not(.hidden)) main { padd
 .cut-bar .cut-sel { position: absolute; top: 0; bottom: 0; background: var(--accent-soft); box-shadow: inset 0 0 0 2px var(--accent); border-radius: 4px; }
 .cut-bar .cut-pos { position: absolute; top: -2px; bottom: -2px; width: 2px; margin-left: -1px; background: var(--text); pointer-events: none; }
 .cut-row { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
-.cut-row > button { padding: 4px 10px; font-size: 13px; }
+.cut-row > button, .cut-actions button { padding: 4px 10px; font-size: 13px; }
 .cut-hint { cursor: help; }
 .cut-options { gap: 4px 16px; margin-top: 6px; }
 .cut-options label { display: inline-flex; align-items: center; gap: 5px; cursor: pointer; }
 .cut-options input { margin: 0; }
+.cut-actions { display: flex; align-items: center; gap: 4px 16px; margin-left: auto; }
+.cut-original { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 12px; }
 .cut-list { list-style: none; padding: 0; margin: 0; display: contents; }
 .cut-list li {
   display: inline-flex; align-items: center; gap: 4px; padding: 2px 4px 2px 10px; border-radius: 999px; font-size: 13px;
