@@ -32,3 +32,12 @@ def test_long_tag_names_may_wrap_in_dashboard():
     assert "overflow-wrap: anywhere" in _rule(css, "td.tags")
     dashboard = (STATIC / "js" / "dashboard.js").read_text(encoding="utf-8")
     assert '<td class="tags small">' in dashboard
+
+
+def test_sql_result_keeps_checkboxes_visible():
+    # Breite Ergebnisse scrollen waagerecht, die Checkboxen links dürfen dabei nicht verschwinden
+    css = (STATIC / "css" / "app.css").read_text(encoding="utf-8")
+    rule = _rule(css, "#sql-result td.sel, #sql-result th.sel")
+    assert "position: sticky" in rule and "left: 0" in rule
+    search = (STATIC / "js" / "search.js").read_text(encoding="utf-8")
+    assert "scrollLeft = scroll.left" in search

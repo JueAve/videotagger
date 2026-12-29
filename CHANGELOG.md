@@ -10,6 +10,11 @@ AppImage und Windows-ZIP und `pyproject.toml` lesen sie von dort.
 
 Jeder Pull Request setzt seine eigene Version (`<Datum>_<Nummer des PRs>`) und trägt hier einen Abschnitt dafür ein.
 
+## 2026-12-29_70
+
+### Behoben
+- SQL-Konsole: Bei breiten Ergebnissen bleiben die Checkboxen beim Scrollen nach rechts sichtbar, und eine neu ausgeführte Abfrage beginnt wieder ganz links, sodass die erste Spalte (z. B. `id`) nicht mehr verdeckt ist.
+
 ## 2026-12-29_69
 
 ### Behoben
