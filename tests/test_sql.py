@@ -159,7 +159,39 @@ def test_authorizer_blocks_writes_without_precheck(path):
     ("SELECT filename FROM videos", None),
 ])
 def test_video_column_only_for_ids_from_videos(path, query, column):
-    assert run_query(path, query)["video_column"] == column
+    conn, _ = sqlconsole._open(path)
+    columns = [d[0] for d in conn.execute(query).description]
+    assert sqlconsole._video_column(conn, query, columns) == column
+    conn.close()
+
+
+@pytest.mark.parametrize("query, expected", [
+    ("SELECT id FROM videos ORDER BY id", [11, 12]),
+    ("SELECT v.id, v.filename, GROUP_CONCAT(t.name, ', ') AS tags, v.rating, v.path FROM videos v "
+     "LEFT JOIN video_tags vt ON vt.video_id = v.id LEFT JOIN tags t ON t.id = vt.tag_id "
+     "GROUP BY v.id ORDER BY v.filename COLLATE NOCASE;", [11, 12]),
+    ("SELECT filename, path FROM videos ORDER BY id", [11, 12]),
+    ("SELECT f.path, v.path FROM videos v JOIN folders f ON f.id = v.folder_id ORDER BY v.id", [11, 12]),
+    ("SELECT video_id FROM video_tags", [11]),
+    ("SELECT v.id AS id, v.filename FROM videos v ORDER BY 1", [11, 12]),
+    ("WITH x AS (SELECT id, filename FROM videos) SELECT * FROM x ORDER BY id", [11, 12]),
+    ("SELECT id, filename FROM (SELECT * FROM videos) ORDER BY id", [11, 12]),
+    ("SELECT t.name, v.id FROM tags t LEFT JOIN videos v ON v.id = 99", [None]),
+    # nicht sicher zuzuordnen
+    ("SELECT id, name FROM tags", None),
+    ("SELECT t.id, v.filename FROM videos v JOIN video_tags vt ON vt.video_id = v.id JOIN tags t ON t.id = vt.tag_id", None),
+    ("SELECT path FROM folders", None),
+    ("SELECT filename FROM videos", None),
+])
+def test_rows_are_matched_to_videos(path, query, expected):
+    c = db.connect(path)
+    c.execute("INSERT INTO folders(id, path, added_at) VALUES (1, '/v', 'x')")
+    c.executemany("INSERT INTO videos(id, folder_id, path, filename, size_bytes, imported_at) VALUES (?, 1, ?, ?, 1, 'x')",
+                  [(11, "/v/a.mp4", "a.mp4"), (12, "/v/b.mp4", "b.mp4")])
+    c.execute("INSERT INTO video_tags(video_id, tag_id, added_at) VALUES (11, 1, 'x')")
+    c.commit()
+    c.close()
+    assert run_query(path, query)["video_ids"] == expected
 
 
 def test_unterminated_string(path):
@@ -213,7 +245,7 @@ def test_disabled_folders_are_hidden(path):
     assert rows("SELECT video_id FROM video_tags") == [[2]]
     assert rows("SELECT path FROM folders") == [["/an"]]
     assert video_ids(path, "SELECT id FROM videos ORDER BY id") == [2, 3]
-    assert run_query(path, "SELECT * FROM videos")["video_column"] == 0  # Ankreuzen geht weiterhin
+    assert run_query(path, "SELECT * FROM videos ORDER BY id")["video_ids"] == [2, 3]  # Ankreuzen geht weiterhin
     assert rows("SELECT id FROM main.videos ORDER BY id") == [[1], [2], [3]]
     c.execute("UPDATE folders SET enabled = 1")
     c.commit()

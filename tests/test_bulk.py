@@ -47,11 +47,11 @@ def test_bulk_tags_all_rows_of_a_large_sql_result(client):
     conn.close()
     tag = client.post("/api/tags", json={"name": "x"}).json()["id"]
     r = client.post("/api/sql", json={"query": "SELECT filename, id FROM videos"}).json()
-    ids = [row[r["video_column"]] for row in r["rows"]]
+    ids = r["video_ids"]
     r = client.post("/api/videos/tags", json={"video_ids": ids, "add": [tag]})
     assert r.json() == {"videos": 12_000, "added": 12_000, "removed": 0}
 
 
 def test_sql_page_offers_bulk_tagging():
     js = (STATIC / "js" / "search.js").read_text(encoding="utf-8")
-    assert 'table: "#sql-result"' in js and "r.video_column" in js
+    assert 'table: "#sql-result"' in js and "r.video_ids" in js
