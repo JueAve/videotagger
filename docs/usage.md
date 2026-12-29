@@ -74,15 +74,20 @@ the file's drive under Linux (e.g. Cryptomator or other FUSE drives), the file g
 
 **Delete without the trash**: under **Settings → Delete** you can choose "Delete permanently right away, without the trash". "Delete video" then deletes the file immediately
 and irrecoverably, even on drives without a trash; the confirmation says so. For safety, this choice is not saved: it applies until you quit VideoTagger (not just
-the browser), after that "Move to the trash" is selected again. It does not affect the cut editor, which has its own options.
+the browser), after that "Move to the trash" is selected again. It does not affect the cut editor, which has its own setting.
 
 **Cut**: go to a position and set the start of a range with `I` and its end with `O`. "✂ Remove" (`X`) marks the range for removal, "Keep only
 this" marks everything before and after it. Without a start, the range begins at the start of the video; without an end, it runs to the end. You can mark several ranges.
 "Save cut…" asks for confirmation, cuts with FFmpeg without re-encoding and replaces the file. Tags and rating are kept. Because nothing is re-encoded, each remaining section
 starts at the keyframe before the chosen position, possibly a second or two early.
 
-By default, the original goes to the trash. With "Backup copy (.bak)" it stays next to the video as `<name>.bak` instead (e.g. `Holiday.mp4.bak`), which the scanner ignores.
-**If you turn off both the backup copy and the trash option, the original is overwritten and permanently lost**; the confirmation says so. Both options are also under Settings.
+The "Original" selection determines what happens to the original; exactly one of the three options always applies:
+
+- **Move to trash** (default): the original is moved to the trash.
+- **Backup copy (.bak)**: it stays next to the video as `<name>.bak` (e.g. `Holiday.mp4.bak`); the scanner ignores these files.
+- **Delete permanently**: the cut file overwrites the original in one step; it is then irrecoverably lost, and the confirmation says so.
+
+The choice is stored in the database and can also be changed under **Settings → Cut**.
 
 ## Search syntax
 

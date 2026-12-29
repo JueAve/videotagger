@@ -56,12 +56,17 @@
           <ul id="cut-list" class="cut-list"></ul>
         </div>
         <div class="cut-row cut-options small">
-          <label data-i18n-attr="title:cut.backup_title"><input id="cut-backup" type="checkbox"> <span data-i18n="cut.backup"></span></label>
-          <label data-i18n-attr="title:cut.trash_title"><input id="cut-trash" type="checkbox"> <span data-i18n="cut.trash"></span></label>
+          <div id="cut-original" class="cut-original" role="radiogroup" aria-labelledby="cut-original-label">
+            <span id="cut-original-label" class="muted" data-i18n="cut.original"></span>
+            <label data-i18n-attr="title:cut.trash_title"><input type="radio" name="cut-original" value="trash" checked autocomplete="off"> <span data-i18n="cut.trash"></span></label>
+            <label data-i18n-attr="title:cut.backup_title"><input type="radio" name="cut-original" value="backup" autocomplete="off"> <span data-i18n="cut.backup"></span></label>
+            <label data-i18n-attr="title:cut.permanent_title"><input type="radio" name="cut-original" value="permanent" autocomplete="off"> <span data-i18n="cut.permanent"></span></label>
+          </div>
           <span class="muted cut-hint" data-i18n-attr="title:cut.keyframe_title" data-i18n="cut.keyframe"></span>
-          <span class="grow"></span>
-          <button id="cut-reset" class="link" data-i18n="cut.reset"></button>
-          <button id="cut-save" class="primary" disabled data-i18n-attr="title:cut.keyframe_title" data-i18n="cut.save"></button>
+          <div class="cut-actions">
+            <button id="cut-reset" class="link" data-i18n="cut.reset"></button>
+            <button id="cut-save" class="primary" disabled data-i18n-attr="title:cut.keyframe_title" data-i18n="cut.save"></button>
+          </div>
         </div>
       </details>
     </section>

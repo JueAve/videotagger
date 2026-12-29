@@ -545,8 +545,9 @@ function keepSelection() {
 async function saveCut() {
   if (!info || cutBusy || !cutRanges.length) return;
   const removed = cutRanges.reduce((sum, [s, e]) => sum + e - s, 0);
-  const backup = $("#cut-backup").checked;
-  const trash = !backup && $("#cut-trash").checked;
+  const original = cutOriginal();
+  const backup = original === "backup";
+  const trash = original === "trash";
   const text = [
     t("cut.confirm_text", { count: cutRanges.length, name: info.filename, duration: fmtDuration(removed) }),
     t(backup ? "cut.confirm_backup" : trash ? "cut.confirm_trash" : "cut.confirm_delete"),
@@ -593,23 +594,9 @@ $("#cut-bar").addEventListener("click", e => {
   if (cutLength()) seekTo((e.clientX - rect.left) / rect.width * cutLength());
 });
 video.addEventListener("timeupdate", updateCutPos);
-// Sicherheitskopie und Papierkorb: Wahl wird in der Datenbank gespeichert
-function updateCutTrash() {
-  // Mit Sicherheitskopie spielt der Papierkorb keine Rolle
-  $("#cut-trash").disabled = $("#cut-backup").checked;
-}
-for (const [sel, key] of [["#cut-backup", "cut_backup"], ["#cut-trash", "cut_trash"]]) {
-  $(sel).addEventListener("change", async e => {
-    updateCutTrash();
-    try { await api("PUT", "/api/settings", { [key]: e.target.checked }); }
-    catch (err) { e.target.checked = !e.target.checked; updateCutTrash(); showError(err); }
-  });
-}
-api("GET", "/api/settings").then(s => {
-  $("#cut-backup").checked = !!s.cut_backup;
-  $("#cut-trash").checked = s.cut_trash !== false;
-  updateCutTrash();
-}).catch(() => {});
+// Was mit dem Original geschieht: Wahl wird in der Datenbank gespeichert
+onCutOriginalChange();
+api("GET", "/api/settings").then(showCutOriginal).catch(() => {});
 // Auf- oder zugeklappt bleibt im Browser gespeichert
 $("#cut").open = localStorage.getItem("vt-cut-open") === "1";
 $("#cut").addEventListener("toggle", () => localStorage.setItem("vt-cut-open", $("#cut").open ? "1" : "0"));
