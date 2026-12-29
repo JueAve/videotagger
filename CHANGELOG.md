@@ -10,6 +10,12 @@ AppImage und Windows-ZIP und `pyproject.toml` lesen sie von dort.
 
 Jeder Pull Request setzt seine eigene Version (`<Datum>_<Nummer des PRs>`) und trägt hier einen Abschnitt dafür ein.
 
+## 2026-12-29_68
+
+### Behoben
+- Scan: Videos behalten Tags und Bewertung beim Verschieben in einen anderen Videoordner jetzt auch dann, wenn der alte Ordner danach leer, nicht erreichbar oder abgeschaltet ist, wenn es mehrere gleiche Kopien mit denselben Tags und derselben Bewertung gab oder wenn die Datei schon während des Verschiebens am neuen Ort erfasst wurde.
+- Einstellungen: „Zuordnung prüfen“ übernimmt die Bewertung der vorhandenen Datei, wenn der fehlende Eintrag keine hat.
+
 ## 2026-12-29_66
 
 ### Hinzugefügt

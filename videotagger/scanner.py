@@ -5,9 +5,14 @@ Ablauf:
 2. Bekannte Pfade: Größe und Änderungsdatum vergleichen, bei Änderung neu erfassen.
    Ein fehlendes oder abweichendes Erstelldatum wird ohne neue Analyse nachgetragen.
 3. Bekannte, nicht gefundene Videos erreichbarer Ordner als „fehlend“ markieren.
-4. Unbekannte Pfade: Fingerabdruck mit fehlenden Videos vergleichen. Genau ein
-   Treffer = Pfad des bestehenden Eintrags aktualisieren (Tags bleiben). Sonst
-   neuer Eintrag. Mehrere Treffer erscheinen unter „Zuordnung prüfen“.
+4. Unbekannte Pfade: Fingerabdruck mit fehlenden Videos vergleichen. Eindeutiger
+   Treffer = Pfad des bestehenden Eintrags aktualisieren (Tags und Bewertung bleiben).
+   Sonst neuer Eintrag. Mehrdeutige Treffer erscheinen unter „Zuordnung prüfen“.
+   Liegt der alte Eintrag in einem übersprungenen Ordner (leer oder nicht erreichbar),
+   ist offen, ob die Datei verschoben wurde oder nur das Laufwerk fehlt: Dann bleibt der
+   alte Eintrag und der neue übernimmt Tags und Bewertung.
+5. Fehlende Videos, deren Datei schon früher am neuen Ort erfasst wurde (z. B. Scan
+   während des Verschiebens), mit dem noch leeren neuen Eintrag zusammenführen.
 
 Originaldateien werden ausschließlich gelesen.
 """
@@ -21,6 +26,7 @@ from pathlib import Path
 from typing import Callable
 
 from . import database as db
+from . import folders as folders_mod
 from .paths import file_created, folder_reachable, is_hidden, is_link, long_path, normkey
 from .video import ProbeError, ProbeResult, fingerprint, probe
 
@@ -267,11 +273,9 @@ class Scanner:
                 p.errors += 1
                 p.processed += 1
                 continue
-            matches = conn.execute(
-                "SELECT id FROM videos WHERE fingerprint = ? AND status = 'missing'", (fp,)
-            ).fetchall()
-            if len(matches) == 1:
-                vid = matches[0]["id"]
+            moved, unclear = self._find_previous(conn, fp, scanned_folder_ids)
+            vid = self._pick(conn, moved, f)
+            if vid is not None:
                 conn.execute(
                     "UPDATE videos SET path = ?, filename = ?, folder_id = ?, file_last_change_at = ?, "
                     "file_created_at = COALESCE(?, file_created_at), status = 'ok', last_seen_at = ? WHERE id = ?",
@@ -289,7 +293,10 @@ class Scanner:
                     p.missing -= 1
             else:
                 result, status = self._probe(f.path)
-                self._insert(conn, f, fp, result, status, now)
+                new_id = self._insert(conn, f, fp, result, status, now)
+                source = self._pick(conn, unclear, f) if not moved else None
+                if source is not None:
+                    self._copy_marks(conn, source, new_id)
                 p.new += 1
                 if status == "error":
                     p.errors += 1
@@ -297,11 +304,82 @@ class Scanner:
             if i % 20 == 0:
                 conn.commit()
         conn.commit()
+
+        # 5. Fehlende Videos, deren Datei am neuen Ort schon als leerer Eintrag bekannt ist
+        for vid in self._merge_known_moves(conn):
+            p.moved += 1
+            if vid in marked_now:
+                marked_now.discard(vid)
+                p.missing -= 1
         p.phase = "done"
         log.info(
             "Scan beendet: %d gefunden, %d neu, %d geändert, %d verschoben, %d fehlend, %d Fehler",
             p.found, p.new, p.changed, p.moved, p.missing, p.errors,
         )
+
+    @staticmethod
+    def _find_previous(conn, fp: str, scanned_folder_ids: list[int]) -> tuple[list, list]:
+        """Einträge mit gleichem Inhalt, deren Datei nicht mehr am alten Ort liegt.
+        Erste Liste: sicher verschoben (fehlend, oder aus einem abgeschalteten Ordner verschwunden).
+        Zweite Liste: unklar, weil der alte Ordner leer oder nicht erreichbar ist (Laufwerk fehlt?)."""
+        moved, unclear = [], []
+        for row in conn.execute(
+            "SELECT v.id, v.path, v.filename, v.status, v.folder_id, f.path AS root "
+            "FROM videos v LEFT JOIN folders f ON f.id = v.folder_id WHERE v.fingerprint = ?", (fp,)
+        ).fetchall():
+            if row["status"] == "missing":
+                moved.append(row)
+            elif row["root"] is None or row["folder_id"] in scanned_folder_ids:
+                continue  # in diesem Scan gefunden: Kopie, nicht verschoben
+            elif not folder_reachable(row["root"]) or _dir_is_empty(row["root"]):
+                unclear.append(row)
+            elif not os.path.lexists(long_path(row["path"])):
+                moved.append(row)
+        return moved, unclear
+
+    @staticmethod
+    def _pick(conn, candidates: list, f: _Found) -> int | None:
+        """Passender Eintrag unter mehreren mit gleichem Inhalt oder None, wenn es nicht eindeutig ist."""
+        if len(candidates) > 1:
+            name = os.path.normcase(os.path.basename(f.path))
+            candidates = [c for c in candidates if os.path.normcase(c["filename"]) == name] or candidates
+        if not candidates:
+            return None
+        marks = {
+            (conn.execute("SELECT rating FROM videos WHERE id = ?", (c["id"],)).fetchone()["rating"],
+             frozenset(r["tag_id"] for r in conn.execute(
+                 "SELECT tag_id FROM video_tags WHERE video_id = ?", (c["id"],))))
+            for c in candidates
+        }
+        # Gleiche Tags und Bewertung: Es ist egal, welcher Eintrag die Datei übernimmt
+        return candidates[0]["id"] if len(marks) == 1 else None
+
+    @staticmethod
+    def _copy_marks(conn, source: int, target: int) -> None:
+        conn.execute(
+            "INSERT OR IGNORE INTO video_tags(video_id, tag_id, added_at) "
+            "SELECT ?, tag_id, added_at FROM video_tags WHERE video_id = ?", (target, source),
+        )
+        conn.execute("UPDATE videos SET rating = (SELECT rating FROM videos WHERE id = ?) WHERE id = ?",
+                     (source, target))
+
+    @staticmethod
+    def _merge_known_moves(conn) -> list[int]:
+        """Führt Paare zusammen, wenn genau ein fehlendes Video mit Tags oder Bewertung und genau ein
+        vorhandenes ohne beides denselben Inhalt haben. Liefert die IDs der wiedergefundenen Videos."""
+        pairs = conn.execute(
+            """
+            SELECT m.id AS missing_id, n.id AS video_id
+            FROM videos m CROSS JOIN videos n ON n.fingerprint = m.fingerprint AND n.id != m.id
+            WHERE m.status = 'missing' AND n.status != 'missing'
+              AND (m.rating IS NOT NULL OR EXISTS (SELECT 1 FROM video_tags WHERE video_id = m.id))
+              AND n.rating IS NULL AND NOT EXISTS (SELECT 1 FROM video_tags WHERE video_id = n.id)
+              AND (SELECT COUNT(*) FROM videos o WHERE o.fingerprint = m.fingerprint) = 2
+            """
+        ).fetchall()
+        for pair in pairs:
+            folders_mod.resolve_review(conn, pair["video_id"], pair["missing_id"])
+        return [pair["missing_id"] for pair in pairs]
 
     def _update_entry(self, conn, vid: int, f: _Found, now: str, fp: str | None = None) -> None:
         if fp is None:
@@ -319,11 +397,12 @@ class Scanner:
              status, now, vid),
         )
 
-    def _insert(self, conn, f: _Found, fp: str | None, r: ProbeResult, status: str, now: str) -> None:
-        conn.execute(
+    def _insert(self, conn, f: _Found, fp: str | None, r: ProbeResult, status: str, now: str) -> int:
+        cur = conn.execute(
             "INSERT INTO videos (folder_id, path, filename, size_bytes, file_last_change_at, file_created_at, "
             "fingerprint, duration_s, width, height, container, video_codec, audio_codec, status, imported_at, last_seen_at) "
             "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
             (f.folder_id, f.path, os.path.basename(f.path), f.size, f.mtime, f.created, fp, r.duration_s,
              r.width, r.height, r.container, r.video_codec, r.audio_codec, status, now, now),
         )
+        return cur.lastrowid
