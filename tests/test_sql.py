@@ -194,6 +194,33 @@ def test_view_onlytag(path):
     assert sorted(video_ids(path, "SELECT * FROM v_onlytag")) == [1, 3]
 
 
+def test_disabled_folders_are_hidden(path):
+    c = db.connect(path)
+    c.execute("INSERT INTO folders(id, path, enabled, added_at) VALUES (1, '/an', 1, 'x'), (2, '/aus', 0, 'x')")
+    # 3: Ordner entfernt, Video als „fehlend“ behalten
+    c.executemany(
+        "INSERT INTO videos(id, folder_id, path, filename, size_bytes, status, imported_at) VALUES (?, ?, ?, ?, 1, ?, 'x')",
+        [(1, 2, "/aus/1.mp4", "1.mp4", "ok"), (2, 1, "/an/2.mp4", "2.mp4", "ok"), (3, None, "/weg/3.mp4", "3.mp4", "missing")])
+    c.executemany("INSERT INTO video_tags(video_id, tag_id, added_at) VALUES (?, 1, 'x')", [(1,), (2,)])
+    c.commit()
+
+    def rows(query):
+        return run_query(path, query)["rows"]
+
+    assert rows("SELECT id FROM videos ORDER BY id") == [[2], [3]]
+    assert rows("SELECT v.id FROM VIDEOS v JOIN video_tags vt ON vt.video_id = v.id") == [[2]]
+    assert rows("SELECT id FROM v_onlytag") == [[2]]
+    assert rows("SELECT video_id FROM video_tags") == [[2]]
+    assert rows("SELECT path FROM folders") == [["/an"]]
+    assert video_ids(path, "SELECT id FROM videos ORDER BY id") == [2, 3]
+    assert run_query(path, "SELECT * FROM videos")["video_column"] == 0  # Ankreuzen geht weiterhin
+    assert rows("SELECT id FROM main.videos ORDER BY id") == [[1], [2], [3]]
+    c.execute("UPDATE folders SET enabled = 1")
+    c.commit()
+    c.close()
+    assert rows("SELECT id FROM videos ORDER BY id") == [[1], [2], [3]]
+
+
 def test_example_queries_run(path):
     js = (Path(sqlconsole.__file__).parent / "static" / "js" / "search.js").read_text(encoding="utf-8")
     queries = [json.loads(q) for q in re.findall(r'^  \[t\("sql\.example_\w+"\), (".*")\],?$', js, re.M)]

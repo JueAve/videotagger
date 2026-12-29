@@ -20,6 +20,7 @@
    `SELECT id, filename FROM videos WHERE height >= 720`. There, the checkbox in the header selects all result rows. After tagging, the query runs again.
    Without that column, with a renamed column (`AS`) or with ids from other tables (such as `tags`), there are no checkboxes.
 5. **Tags**: overview with counts; rename, merge, describe and delete tags. Click a tag to search for it.
+   Videos in video folders that are not active are not counted; before you delete or merge a tag, the confirmation mentions them separately.
 6. **Search**: combine tags with `AND`, `OR`, `NOT` and parentheses, and filter by file name, tag status, rating, folder and missing videos.
    "Delete" at the end of a result row asks first and then removes only the database entry (with its tags and rating). The file stays where it is, and the next
    scan adds it again as a new, untagged video. To delete the file itself, use the button in the player.
@@ -30,6 +31,9 @@
    no other (upper and lower case do not matter). The query is also listed under "Example queries…".
    Once a query has run successfully, "Save…" stores it in the database under a name. Saved queries appear below the input field: click one to load and run it,
    or click "×" to delete it (asks first). To change one, run the edited version and save it under the same name; you are asked before it is replaced.
+   Video folders that are not "Active" in the settings are hidden together with their videos, both in the search and in the SQL console
+   (`folders`, `videos`, `video_tags`, `v_onlytag`). Tags and ratings are kept and return as soon as the folder is active again.
+   To query everything in the SQL console anyway, put `main.` before the table: `SELECT * FROM main.videos`.
 
 The moon/sun icon at the top right switches between light and dark mode. Until you choose one, VideoTagger follows your system setting.
 

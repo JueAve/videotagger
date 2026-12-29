@@ -36,21 +36,24 @@ def find_by_name(conn: sqlite3.Connection, name: str) -> sqlite3.Row | None:
 
 
 def list_tags(conn: sqlite3.Connection) -> list[dict]:
-    """Alle Tags mit der Zahl ihrer vorhandenen Videos.
+    """Alle Tags mit der Zahl ihrer vorhandenen Videos in aktiven Ordnern (videos). In hidden steht, wie
+    viele vorhandene Videos in nicht aktiven Ordnern dazukommen, für die Rückfrage vor Löschen und Zusammenführen.
 
-    Gezählt werden alle Zuordnungen je Tag (nur im Index) abzüglich der fehlenden Videos. Jede
+    Gezählt werden alle Zuordnungen je Tag (nur im Index) abzüglich der fehlenden und ausgeblendeten Videos. Jede
     Zuordnung einzeln in videos nachzuschlagen, dauert bei 200.000 Videos etwa eine Sekunde.
-    CROSS JOIN legt in SQLite die Reihenfolge fest: erst die wenigen fehlenden Videos, dann ihre Tags.
+    CROSS JOIN legt in SQLite die Reihenfolge fest: erst diese Videos, dann ihre Tags.
     """
     rows = conn.execute(
         """
         SELECT t.id, t.name, t.description, t.created_at,
-               (SELECT COUNT(*) FROM video_tags vt WHERE vt.tag_id = t.id) - COALESCE(m.videos, 0) AS videos
+               (SELECT COUNT(*) FROM video_tags vt WHERE vt.tag_id = t.id) - COALESCE(m.videos, 0) AS videos,
+               COALESCE(m.hidden, 0) AS hidden
         FROM tags t
         LEFT JOIN (
-            SELECT vt.tag_id, COUNT(*) AS videos
+            SELECT vt.tag_id, COUNT(*) AS videos, SUM(v.status != 'missing') AS hidden
             FROM videos v CROSS JOIN video_tags vt ON vt.video_id = v.id
-            WHERE v.status = 'missing' GROUP BY vt.tag_id
+            WHERE v.status = 'missing' OR v.folder_id IN (SELECT id FROM folders WHERE enabled = 0)
+            GROUP BY vt.tag_id
         ) m ON m.tag_id = t.id
         ORDER BY t.name COLLATE NOCASE
         """
