@@ -3,6 +3,8 @@ import shutil
 
 from conftest import needs_ffmpeg, run_scan
 
+from videotagger import database as db
+
 pytestmark = needs_ffmpeg
 
 
@@ -211,3 +213,139 @@ def test_rescan_fills_in_creation_date(client, library_dir, monkeypatch):
     _set_created(monkeypatch, None)
     run_scan(client)
     assert client.get(url).json()["file_created_at"] == "2020-01-02T03:04:05+00:00"
+
+
+# --- Verschieben zwischen Videoordnern: Tags und Bewertung bleiben ---------------------------------
+
+def _two_folders(client, library_dir, tmp_path):
+    """library_dir und ein zweiter, zunächst leerer Videoordner, beide eingetragen und gescannt."""
+    target = tmp_path / "ziel"
+    target.mkdir()
+    fid = client.post("/api/folders", json={"path": str(library_dir)}).json()["id"]
+    client.post("/api/folders", json={"path": str(target)})
+    run_scan(client)
+    return fid, target
+
+
+def _mark(client, vid, name="Urlaub", rating=4):
+    tag = client.post("/api/tags", json={"name": name}).json()
+    assert client.put(f"/api/videos/{vid}/tags", json={"tag_ids": [tag["id"]]}).status_code == 200
+    assert client.put(f"/api/videos/{vid}/rating", json={"rating": rating}).status_code == 200
+
+
+def _by_path(client):
+    conn = db.connect(client.app.state.cfg.database)
+    try:
+        return {r["path"]: (r["id"], r["status"], r["rating"], r["tags"]) for r in conn.execute(
+            "SELECT v.*, (SELECT group_concat(t.name) FROM video_tags vt JOIN tags t ON t.id = vt.tag_id "
+            "WHERE vt.video_id = v.id) AS tags FROM videos v")}
+    finally:
+        conn.close()
+
+
+def test_move_to_other_folder_keeps_tags_and_rating(client, library_dir, tmp_path):
+    _, target = _two_folders(client, library_dir, tmp_path)
+    vid = _videos(client)["film.mp4"]["id"]
+    _mark(client, vid)
+    shutil.move(library_dir / "a" / "film.mp4", target / "film.mp4")
+    status = run_scan(client)
+    assert (status["moved"], status["new"], status["missing"]) == (1, 0, 0)
+    assert _by_path(client)[str(target / "film.mp4")] == (vid, "ok", 4, "Urlaub")
+
+
+def test_move_everything_leaves_empty_folder(client, library_dir, tmp_path):
+    """Leerer Ordner kann ein ausgehängtes Laufwerk sein: alter Eintrag bleibt, der neue bekommt alles."""
+    _, target = _two_folders(client, library_dir, tmp_path)
+    vid = _videos(client)["film.mp4"]["id"]
+    _mark(client, vid)
+    parked = tmp_path / "geparkt"
+    shutil.copytree(library_dir, parked)
+    for entry in list(library_dir.iterdir()):
+        shutil.move(entry, target / entry.name)
+    run_scan(client)
+    rows = _by_path(client)
+    assert rows[str(target / "a" / "film.mp4")][1:] == ("ok", 4, "Urlaub")
+    assert rows[str(library_dir / "a" / "film.mp4")] == (vid, "ok", 4, "Urlaub")
+    # Laufwerk wieder da: Das Original hat seine Tags noch
+    shutil.copytree(parked, library_dir, dirs_exist_ok=True)
+    assert run_scan(client)["new"] == 0
+    assert _by_path(client)[str(library_dir / "a" / "film.mp4")] == (vid, "ok", 4, "Urlaub")
+
+
+def test_move_from_unreachable_folder_keeps_tags(client, library_dir, tmp_path):
+    _, target = _two_folders(client, library_dir, tmp_path)
+    _mark(client, _videos(client)["film.mp4"]["id"])
+    shutil.move(library_dir, target / "alt")
+    run_scan(client)
+    assert _by_path(client)[str(target / "alt" / "a" / "film.mp4")][1:] == ("ok", 4, "Urlaub")
+
+
+def test_move_from_disabled_folder(client, library_dir, tmp_path):
+    fid, target = _two_folders(client, library_dir, tmp_path)
+    vids = _videos(client)
+    _mark(client, vids["film.mp4"]["id"])
+    _mark(client, vids["serie.mkv"]["id"], "Serie", 2)
+    client.patch(f"/api/folders/{fid}", json={"enabled": False})
+    shutil.move(library_dir / "a" / "film.mp4", target / "film.mp4")
+    shutil.copy(library_dir / "a" / "serie.mkv", target / "kopie.mkv")  # nur kopiert
+    status = run_scan(client)
+    assert (status["moved"], status["new"]) == (1, 1)
+    rows = _by_path(client)
+    assert rows[str(target / "film.mp4")] == (vids["film.mp4"]["id"], "ok", 4, "Urlaub")
+    assert rows[str(target / "kopie.mkv")][2:] == (None, None)
+    assert rows[str(library_dir / "a" / "serie.mkv")][2:] == (2, "Serie")
+
+
+def test_move_of_identical_copies_uses_filename(client, library_dir, tmp_path):
+    shutil.copy(library_dir / "a" / "film.mp4", library_dir / "b" / "kopie.mp4")
+    _, target = _two_folders(client, library_dir, tmp_path)
+    vids = _videos(client)
+    _mark(client, vids["film.mp4"]["id"])
+    shutil.move(library_dir / "a" / "film.mp4", target / "film.mp4")
+    shutil.move(library_dir / "b" / "kopie.mp4", target / "kopie.mp4")
+    assert run_scan(client)["moved"] == 2
+    rows = _by_path(client)
+    assert rows[str(target / "film.mp4")] == (vids["film.mp4"]["id"], "ok", 4, "Urlaub")
+    assert rows[str(target / "kopie.mp4")] == (vids["kopie.mp4"]["id"], "ok", None, None)
+
+
+def test_move_of_equally_tagged_copies_with_new_names(client, library_dir, tmp_path):
+    shutil.copy(library_dir / "a" / "film.mp4", library_dir / "b" / "kopie.mp4")
+    _, target = _two_folders(client, library_dir, tmp_path)
+    vids = _videos(client)
+    tag = client.post("/api/tags", json={"name": "Urlaub"}).json()
+    for name in ("film.mp4", "kopie.mp4"):
+        client.put(f"/api/videos/{vids[name]['id']}/tags", json={"tag_ids": [tag["id"]]})
+    shutil.move(library_dir / "a" / "film.mp4", target / "eins.mp4")
+    shutil.move(library_dir / "b" / "kopie.mp4", target / "zwei.mp4")
+    assert run_scan(client)["moved"] == 2
+    rows = _by_path(client)
+    assert {rows[str(target / n)][3] for n in ("eins.mp4", "zwei.mp4")} == {"Urlaub"}
+
+
+def test_scan_between_copy_and_delete_keeps_tags(client, library_dir, tmp_path):
+    _, target = _two_folders(client, library_dir, tmp_path)
+    vid = _videos(client)["film.mp4"]["id"]
+    _mark(client, vid)
+    shutil.copy(library_dir / "a" / "film.mp4", target / "film.mp4")
+    assert run_scan(client)["new"] == 1
+    assert _by_path(client)[str(target / "film.mp4")][2:] == (None, None)  # Kopie bleibt ohne Tags
+    os.remove(library_dir / "a" / "film.mp4")
+    status = run_scan(client)
+    assert (status["moved"], status["missing"]) == (1, 0)
+    rows = _by_path(client)
+    assert rows[str(target / "film.mp4")] == (vid, "ok", 4, "Urlaub")
+    assert str(library_dir / "a" / "film.mp4") not in rows
+
+
+def test_review_keeps_rating_of_present_file(client, library_dir, tmp_path):
+    _, target = _two_folders(client, library_dir, tmp_path)
+    vid = _videos(client)["film.mp4"]["id"]
+    shutil.copy(library_dir / "a" / "film.mp4", target / "neu.mp4")
+    run_scan(client)
+    new_id = _by_path(client)[str(target / "neu.mp4")][0]
+    client.put(f"/api/videos/{new_id}/rating", json={"rating": 5})
+    os.remove(library_dir / "a" / "film.mp4")
+    run_scan(client)
+    assert client.post("/api/review", json={"video_id": new_id, "missing_id": vid}).status_code == 200
+    assert _by_path(client)[str(target / "neu.mp4")][:3] == (vid, "ok", 5)

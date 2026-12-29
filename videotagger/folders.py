@@ -163,7 +163,8 @@ def list_review(conn: sqlite3.Connection) -> list[dict]:
 
 def resolve_review(conn: sqlite3.Connection, video_id: int, missing_id: int) -> dict:
     """Ordnet die vorhandene Datei dem fehlenden Eintrag zu. Der fehlende Eintrag
-    übernimmt Pfad und Eigenschaften, die Tags beider Einträge bleiben erhalten."""
+    übernimmt Pfad und Eigenschaften, die Tags beider Einträge bleiben erhalten.
+    Seine Bewertung gilt weiter; ohne eigene übernimmt er die der vorhandenen Datei."""
     new = conn.execute("SELECT * FROM videos WHERE id = ? AND status != 'missing'", (video_id,)).fetchone()
     old = conn.execute("SELECT * FROM videos WHERE id = ? AND status = 'missing'", (missing_id,)).fetchone()
     if new is None or old is None or new["fingerprint"] != old["fingerprint"]:
@@ -178,10 +179,12 @@ def resolve_review(conn: sqlite3.Connection, video_id: int, missing_id: int) -> 
     conn.execute(
         "UPDATE videos SET folder_id = ?, path = ?, filename = ?, size_bytes = ?, file_last_change_at = ?, "
         "file_created_at = COALESCE(?, file_created_at), duration_s = ?, width = ?, height = ?, "
-        "container = ?, video_codec = ?, audio_codec = ?, status = ?, last_seen_at = ? WHERE id = ?",
+        "container = ?, video_codec = ?, audio_codec = ?, status = ?, last_seen_at = ?, "
+        "rating = COALESCE(rating, ?) WHERE id = ?",
         (new["folder_id"], new["path"], new["filename"], new["size_bytes"], new["file_last_change_at"],
          new["file_created_at"], new["duration_s"], new["width"], new["height"],
-         new["container"], new["video_codec"], new["audio_codec"], new["status"], now, missing_id),
+         new["container"], new["video_codec"], new["audio_codec"], new["status"], now,
+         new["rating"], missing_id),
     )
     conn.commit()
     return {"id": missing_id}

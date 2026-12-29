@@ -142,8 +142,17 @@ Dateinamen müssen gleich sein. „Gefunden“ zeigt, wie viele Dateien dort vor
 ## Wiedererkennung
 
 Jedes Video erhält einen Fingerabdruck (Größe + SHA-256 über die ersten und letzten 4 MiB).
-Umbenannte oder verschobene Dateien behalten so ihre Tags. Nicht erreichbare Stammverzeichnisse
+Umbenannte oder verschobene Dateien behalten so beim nächsten Scan ihre Tags und ihre Bewertung, auch wenn sie in einen
+anderen eingetragenen Videoordner verschoben wurden. Nicht erreichbare oder völlig leere Stammverzeichnisse
 (z. B. ausgehängte Platten) werden beim Scan übersprungen, ihre Videos werden nicht als fehlend markiert.
+
+- **Alter Ordner jetzt leer oder nicht erreichbar**: VideoTagger kann nicht erkennen, ob die Videos verschoben wurden oder nur das
+  Laufwerk fehlt. Das Video am neuen Ort übernimmt Tags und Bewertung, der alte Eintrag bleibt zusätzlich stehen. Wird der alte
+  Ordner nicht mehr gebraucht, lässt er sich unter **Einstellungen → Videoordner** samt seinen Einträgen entfernen.
+- **Mehrere gleiche Kopien**: Haben sie verschiedene Tags oder Bewertungen, entscheidet der Dateiname. Ist auch der nicht eindeutig,
+  erscheint das Video unter **Einstellungen → Zuordnung prüfen**.
+- **Nur kopiert**: Liegt das Original noch am alten Ort, ist die Kopie ein neues Video ohne Tags. Wird das Original später gelöscht,
+  übernimmt die Kopie beim nächsten Scan dessen Tags und Bewertung, sofern sie selbst noch keine hat.
 
 Der Scan speichert zu jeder Datei zwei Daten, beide in UTC in der Tabelle `videos`:
 

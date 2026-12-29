@@ -135,8 +135,17 @@ missing files are skipped.
 
 ## Recognising moved files
 
-Each video gets a fingerprint (size + SHA-256 of the first and last 4 MiB), so renamed or moved files keep their tags. Root folders that cannot be reached
+Each video gets a fingerprint (size + SHA-256 of the first and last 4 MiB), so renamed or moved files keep their tags and rating
+at the next scan, even if they were moved to another of your video folders. Root folders that cannot be reached or are completely empty
 (e.g. unmounted drives) are skipped during a scan, and their videos are not marked as missing.
+
+- **Old folder now empty or unreachable**: VideoTagger cannot tell whether the videos were moved or the drive is just not connected. The video in
+  the new place gets the tags and rating, and the old entry stays as well. If you no longer need the old folder, remove it together with its
+  entries under **Settings → Video folders**.
+- **Several identical copies**: if their tags or ratings differ, the file name decides. If that is not unique either, the video appears under
+  **Settings → Check matches**.
+- **Only copied**: while the original is still in its old place, the copy is a new video without tags. If the original is deleted later, the
+  copy takes over its tags and rating at the next scan, provided it has none of its own.
 
 The scan stores two dates for each file, both in UTC in the table `videos`:
 
