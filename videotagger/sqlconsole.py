@@ -197,14 +197,13 @@ def _fetch(cur: sqlite3.Cursor, convert: Callable[[tuple], list]) -> list[list]:
 
 
 def _video_column(conn: sqlite3.Connection, query: str, columns: list[str]) -> int | None:
-    """Nummer der Spalte „id“, deren Werte sicher aus videos.id stammen, sonst None.
+    """Nummer der Spalte „id“ (oder „video_id“ aus video_tags), deren Werte sicher Video-IDs sind, sonst None.
 
-    Nur solche Ergebnisse lassen sich in der Oberfläche ankreuzen und taggen: „SELECT id FROM tags“ hat auch
-    eine Spalte „id“, die Tag-IDs würden aber fremde Videos treffen. Die Herkunft einer Spalte verrät
+    „SELECT id FROM tags“ hat auch eine Spalte „id“, die Tag-IDs würden aber fremde Videos treffen. Die Herkunft einer Spalte verrät
     SQLite mit full_column_names („videos.id“). Dafür läuft die Abfrage in einer leeren Kopie des Schemas
     im Speicher, das kostet auch bei großen Datenbanken fast nichts. Im Zweifel None.
     """
-    if not any(c.lower() == "id" for c in columns):
+    if not any(c.lower() in ("id", "video_id") for c in columns):
         return None
     reads: set[tuple[str, str]] = set()
 
@@ -230,21 +229,56 @@ def _video_column(conn: sqlite3.Connection, query: str, columns: list[str]) -> i
         return None
     finally:
         probe.close()
-    # Ohne videos.id heißt nur etwas anderes „videos“ (WITH videos AS …, FROM tags videos)
-    if ("videos", "id") not in reads:
-        return None
     # UNION & Co. benennen die Spalten nach dem ersten SELECT, die anderen können fremde IDs liefern
     if {"UNION", "INTERSECT", "EXCEPT"} & set(_words(query)) and any(
             table != "videos" and column in ("id", "tag_id", "folder_id") for table, column in reads):
         return None
     for i, name in enumerate(names):
         prefix, _, column = name.rpartition(".")
-        if column != "id":
+        if (prefix, column) == ("video_tags", "video_id") and ("video_tags", "video_id") in reads:
+            return i
+        # Ohne videos.id heißt nur etwas anderes „videos“ (WITH videos AS …, FROM tags videos)
+        if column != "id" or ("videos", "id") not in reads:
             continue
         # „SELECT v.*“ nennt den Alias statt der Tabelle: an den vollständigen Spalten erkennen
         found = {n[len(prefix) + 1:] for n in names if n.startswith(prefix + ".")}
         if prefix in sources or (prefix and any(cols <= found for cols in sources.values())):
             return i
+    return None
+
+
+def _lookup(conn: sqlite3.Connection, key: str, value: str, keys: set) -> dict:
+    """Spalte ``value`` aus videos zu den Werten der Spalte ``key`` (feste Namen, keine Eingaben)."""
+    found, wanted = {}, list(keys)
+    for start in range(0, len(wanted), 500):
+        chunk = wanted[start:start + 500]
+        found.update(conn.execute(
+            f"SELECT {key}, {value} FROM main.videos WHERE {key} IN ({','.join('?' * len(chunk))})", chunk))
+    return found
+
+
+def _row_videos(conn: sqlite3.Connection, query: str, columns: list[str], rows: list[list]) -> list[int | None] | None:
+    """Video-ID zu jeder Ergebniszeile (None = kein Video) zum Ankreuzen und Taggen in der Oberfläche.
+    None statt Liste, wenn das Ergebnis keine Videos enthält oder sie sich nicht sicher zuordnen lassen."""
+    column = _video_column(conn, query, columns)
+    if column is not None:
+        return [r[column] if isinstance(r[column], int) else None for r in rows]
+    names = [c.lower() for c in columns]
+    try:
+        # Der Pfad ist in videos eindeutig
+        for i in (i for i, n in enumerate(names) if n == "path"):
+            ids = _lookup(conn, "path", "id", {r[i] for r in rows if isinstance(r[i], str)})
+            if ids:
+                return [ids.get(r[i]) for r in rows]
+        # IDs unklarer Herkunft (v.id AS id, WITH …) nur, wenn in jeder Zeile der Dateiname dazu passt
+        if "filename" in names:
+            name = names.index("filename")
+            for i in (i for i, n in enumerate(names) if n in ("id", "video_id")):
+                files = _lookup(conn, "id", "filename", {r[i] for r in rows if isinstance(r[i], int)})
+                if files and all(r[i] is None or (r[i] in files and files[r[i]] == r[name]) for r in rows):
+                    return [r[i] for r in rows]
+    except sqlite3.Error:  # z. B. Zeitlimit: Ergebnis trotzdem anzeigen, nur ohne Ankreuzen
+        pass
     return None
 
 
@@ -263,7 +297,7 @@ def run_query(db_path: Path, query: str) -> dict:
         columns = [d[0] for d in cur.description] if cur.description else []
         return {
             "columns": columns,
-            "video_column": _video_column(conn, query, columns),
+            "video_ids": _row_videos(conn, query, columns, rows),
             "rows": rows,
             "row_count": len(rows),
             "elapsed_ms": round((time.monotonic() - started) * 1000, 1),

@@ -10,6 +10,12 @@ AppImage und Windows-ZIP und `pyproject.toml` lesen sie von dort.
 
 Jeder Pull Request setzt seine eigene Version (`<Datum>_<Nummer des PRs>`) und trägt hier einen Abschnitt dafür ein.
 
+## 2026-12-29_69
+
+### Behoben
+- SQL-Konsole: Videos lassen sich jetzt auch bei Abfragen ankreuzen und taggen, die nur den Pfad (`path`) oder die `video_id` aus `video_tags` liefern, die Spalte `id` umbenennen oder `WITH` und Unterabfragen verwenden.
+- SQL-Konsole: Gibt es zu einem Ergebnis keine Checkboxen, steht der Grund jetzt über der Tabelle.
+
 ## 2026-12-29_68
 
 ### Behoben

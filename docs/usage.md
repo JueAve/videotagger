@@ -16,9 +16,9 @@
    with the next video from the dashboard's quick filter, in the dashboard's sort order.
 4. **Tagging several videos at once**: select videos with the checkboxes on the dashboard or the search page (Shift+click selects a range, the checkbox in the
    header selects the whole page). A bar appears at the bottom: type tags, press Enter, then choose "Add" or "Remove". `Esc` clears the selection.
-   This also works in the SQL console if the result contains the `id` column directly from `videos` or `v_onlytag`, e.g.
+   This also works in the SQL console if the result contains the `id` or `path` column from `videos` or `v_onlytag`, e.g.
    `SELECT id, filename FROM videos WHERE height >= 720`. There, the checkbox in the header selects all result rows. After tagging, the query runs again.
-   Without that column, with a renamed column (`AS`) or with ids from other tables (such as `tags`), there are no checkboxes.
+   If the rows cannot be matched to videos reliably (for example ids from `tags`), there are no checkboxes, and a note above the result gives the reason.
 5. **Tags**: overview with counts; rename, merge, describe and delete tags. Click a tag to search for it.
    Videos in video folders that are not active are not counted; before you delete or merge a tag, the confirmation mentions them separately.
 6. **Search**: combine tags with `AND`, `OR`, `NOT` and parentheses, and filter by file name, tag status, rating, folder and missing videos.

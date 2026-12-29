@@ -337,8 +337,7 @@ function clearSqlResult() {
 function showSqlResult(r, scrollTop = 0) {
   const table = $("#sql-result");
   sqlRows = r.rows;
-  sqlIds = r.video_column === null ? null
-    : sqlRows.map(row => Number.isInteger(row[r.video_column]) ? row[r.video_column] : null);
+  sqlIds = r.video_ids;
   table.innerHTML = `<thead><tr>${r.columns.map(c => `<th>${esc(c)}</th>`).join("")}</tr></thead>` +
     `<tbody>${sqlRows.slice(0, SQL_ALL).map(sqlRowHtml).join("")}</tbody>`;
   sqlBulk.clear();
@@ -385,7 +384,8 @@ async function runSql(query = $("#sql").value, scrollTop = 0) {
       return;
     }
     showSqlResult(r, scrollTop);
-    $("#sql-info").textContent = t("sql.result", { count: r.row_count, ms: r.elapsed_ms });
+    $("#sql-info").textContent = t("sql.result", { count: r.row_count, ms: r.elapsed_ms }) +
+      (r.row_count && !r.video_ids ? ` · ${t("sql.no_select")}` : "");
   } catch (e) {
     lastOkQuery = null;
     clearSqlResult();
