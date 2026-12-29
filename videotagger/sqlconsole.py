@@ -10,11 +10,14 @@ Schutz gegen Änderungen und SQL-Injection in drei Stufen:
    braucht (Lesen, Funktionen, Rekursion); alles andere wird verweigert.
 3. Die Verbindung ist im Nur-Lese-Modus (mode=ro) geöffnet.
 
+Nicht aktive Videoordner, ihre Videos und deren Tag-Zuordnungen blenden temporäre Views aus (_hide_disabled).
+
 Keine feste Zeilengrenze, Abbruch nach 10 Sekunden. Nur Ergebnisse, die den Speicher
 von Server oder Browser sprengen würden, werden mit einer Meldung abgewiesen.
 """
 from __future__ import annotations
 
+import re
 import sqlite3
 import time
 from pathlib import Path
@@ -131,11 +134,33 @@ def _sql_error(exc: Exception) -> AppError:
     return AppError(400, "sql_errors.error", {"detail": msg})
 
 
+# Gleichnamige temporäre Views verdecken die Tabellen. COALESCE behält Videos ohne Ordner (entfernter
+# Ordner) und verhindert, dass „SELECT * FROM videos“ über den Ordner-Index läuft und nach Ordnern sortiert ist.
+_VISIBLE = """
+CREATE TEMP VIEW folders AS SELECT * FROM main.folders WHERE enabled = 1;
+CREATE TEMP VIEW videos AS SELECT * FROM main.videos
+    WHERE COALESCE(folder_id, -1) NOT IN (SELECT id FROM main.folders WHERE enabled = 0);
+CREATE TEMP VIEW video_tags AS SELECT * FROM main.video_tags
+    WHERE video_id NOT IN (SELECT v.id FROM main.videos v JOIN main.folders f ON f.id = v.folder_id
+                           WHERE f.enabled = 0);
+"""
+
+
+def _hide_disabled(conn: sqlite3.Connection) -> None:
+    """Blendet nicht aktive Videoordner samt Videos für diese Verbindung aus. Die Datenbank bleibt unberührt,
+    temporäre Views gibt es nur in der Verbindung. Wer sie doch braucht, schreibt main.videos."""
+    conn.executescript(_VISIBLE)
+    # Views der Datenbank (v_onlytag) lesen immer die Tabellen in main, deshalb hier ebenfalls neu anlegen
+    for (sql,) in conn.execute("SELECT sql FROM main.sqlite_master WHERE type = 'view'").fetchall():
+        conn.execute(re.sub(r"^CREATE\s+VIEW", "CREATE TEMP VIEW", sql, flags=re.IGNORECASE))
+
+
 def _open(db_path: Path) -> tuple[sqlite3.Connection, Callable[[], bool]]:
     """Nur-Lese-Verbindung mit Authorizer und Zeitlimit.
     Gibt die Verbindung und eine Funktion „Zeitlimit überschritten?“ zurück."""
     conn = db.connect(db_path, readonly=True)
     conn.row_factory = None
+    _hide_disabled(conn)
     conn.set_authorizer(_authorizer)
     deadline = time.monotonic() + TIMEOUT_S
     state = {"timed_out": False}

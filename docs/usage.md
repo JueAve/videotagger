@@ -30,6 +30,9 @@
    no other (upper and lower case do not matter). The query is also listed under "Example queries…".
    Once a query has run successfully, "Save…" stores it in the database under a name. Saved queries appear below the input field: click one to load and run it,
    or click "×" to delete it (asks first). To change one, run the edited version and save it under the same name; you are asked before it is replaced.
+   Video folders that are not "Active" in the settings are hidden together with their videos, both in the search and in the SQL console
+   (`folders`, `videos`, `video_tags`, `v_onlytag`). Tags and ratings are kept and return as soon as the folder is active again.
+   To query everything in the SQL console anyway, put `main.` before the table: `SELECT * FROM main.videos`.
 
 The moon/sun icon at the top right switches between light and dark mode. Until you choose one, VideoTagger follows your system setting.
 
