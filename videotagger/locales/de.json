@@ -317,7 +317,7 @@
     "examples": "Beispielabfragen…",
     "run": "Ausführen",
     "run_title": "Strg+Enter",
-    "hint": "Nur SELECT-Abfragen, keine Änderungen (INSERT, UPDATE, DELETE, DROP …). Abbruch nach 10 Sekunden.",
+    "hint": "Nur SELECT-Abfragen, keine Änderungen (INSERT, UPDATE, DELETE, DROP …). Abbruch nach 10 Sekunden. Enthält das Ergebnis die Spalte id aus videos, lassen sich die Videos ankreuzen und gemeinsam taggen.",
     "schema": "Schema",
     "none_yet": "Noch keine Abfrage ausgeführt.",
     "export_ids": "Videos aus der Spalte id exportieren:",

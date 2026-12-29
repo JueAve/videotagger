@@ -317,7 +317,7 @@
     "examples": "Example queries…",
     "run": "Run",
     "run_title": "Ctrl+Enter",
-    "hint": "SELECT queries only, no changes (INSERT, UPDATE, DELETE, DROP …). Cancelled after 10 seconds.",
+    "hint": "SELECT queries only, no changes (INSERT, UPDATE, DELETE, DROP …). Cancelled after 10 seconds. If the result contains the id column from videos, you can select the videos and tag them together.",
     "schema": "Schema",
     "none_yet": "No query run yet.",
     "export_ids": "Export videos from the id column:",

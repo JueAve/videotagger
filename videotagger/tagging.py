@@ -160,7 +160,8 @@ def set_video_tags(conn: sqlite3.Connection, video_id: int, tag_ids: list[int]) 
     return video_tags(conn, video_id)
 
 
-MAX_BULK = 10000
+# So viele Zeilen zeigt die SQL-Konsole höchstens an, „Alle auswählen“ muss dort funktionieren
+MAX_BULK = 400_000
 
 
 def bulk_tags(conn: sqlite3.Connection, video_ids: list[int], add: list[int], remove: list[int]) -> dict:

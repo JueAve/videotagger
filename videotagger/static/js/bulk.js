@@ -2,46 +2,60 @@
 
 // Mehrfachauswahl: Checkboxen in einer Videotabelle und eine Leiste, um allen
 // ausgewählten Videos auf einmal Tags hinzuzufügen oder zu entfernen.
-// Benutzung: Bulk.init({ table: "#tabelle", onDone: neuLaden });
-//            nach jedem Neuzeichnen der Tabelle: Bulk.decorate();
+// Benutzung: const bulk = Bulk.init({ table: "#tabelle", onDone: neuLaden });
+//            nach jedem Neuzeichnen der Tabelle: bulk.decorate();
+// Mehrere Tabellen je Seite haben je eine eigene Auswahl, die Leiste gehört zur Tabelle aus bulk.activate().
+// Stehen nicht alle Zeilen im DOM, liefert ids() die Video-ID jeder Zeile (null = kein Video), und die
+// gezeichneten Zeilen tragen ihre Nummer in data-row.
 const Bulk = (() => {
-  const selected = new Set();
-  let table, onDone, lastIndex = null;
+  let active = null; // Tabelle, zu der die Leiste gerade gehört
   let allTags = [];
   let picked = []; // [{id?, name}]
 
   function init(opts) {
-    table = $(opts.table).closest("table");
-    onDone = opts.onDone;
-    const th = document.createElement("th");
-    th.className = "sel";
-    th.innerHTML = `<input type="checkbox" id="bulk-all" title="${te("bulk.select_page")}" aria-label="${te("bulk.select_all")}">`;
-    table.querySelector("thead tr").prepend(th);
-    $("#bulk-all").addEventListener("change", e => {
-      rows().forEach(tr => toggle(Number(tr.dataset.id), e.target.checked));
-      sync();
+    const view = { table: $(opts.table).closest("table"), onDone: opts.onDone, ids: opts.ids, selected: new Set(), lastIndex: null };
+    view.table.addEventListener("change", e => {
+      if (!e.target.matches("[data-sel-all]")) return;
+      ids(view).forEach(id => toggle(view, id, e.target.checked));
+      sync(view);
     });
-    table.querySelector("tbody").addEventListener("click", e => {
+    view.table.addEventListener("click", e => {
       const box = e.target.closest("input[data-sel]");
       if (!box) return;
-      const list = rows();
-      const idx = list.findIndex(tr => tr.dataset.id === box.dataset.sel);
+      const tr = box.closest("tr");
+      const idx = view.ids ? Number(tr.dataset.row) : rows(view).indexOf(tr);
       // Umschalt+Klick wählt einen Bereich
-      if (e.shiftKey && lastIndex !== null) {
-        const [a, b] = [Math.min(lastIndex, idx), Math.max(lastIndex, idx)];
-        list.slice(a, b + 1).forEach(tr => toggle(Number(tr.dataset.id), box.checked));
-      } else toggle(Number(box.dataset.sel), box.checked);
-      lastIndex = idx;
-      sync();
+      if (e.shiftKey && view.lastIndex !== null) {
+        const [a, b] = [Math.min(view.lastIndex, idx), Math.max(view.lastIndex, idx)];
+        ids(view).slice(a, b + 1).forEach(id => toggle(view, id, box.checked));
+      } else toggle(view, Number(box.dataset.sel), box.checked);
+      view.lastIndex = idx;
+      sync(view);
     });
-    buildBar();
+    if (!active) { active = view; buildBar(); }
+    return {
+      decorate: () => decorate(view),
+      clear: () => { view.selected.clear(); view.lastIndex = null; sync(view); },
+      activate: () => { active = view; renderBar(); },
+    };
   }
 
-  function rows() { return [...table.querySelectorAll("tbody tr[data-id]")]; }
-  function toggle(id, on) { on ? selected.add(id) : selected.delete(id); }
+  function rows(view) { return [...view.table.querySelectorAll("tbody tr[data-id]")]; }
+  function ids(view) { return view.ids ? view.ids() : rows(view).map(tr => Number(tr.dataset.id)); }
+  function toggle(view, id, on) {
+    if (id === null) return;
+    on ? view.selected.add(id) : view.selected.delete(id);
+  }
 
-  function decorate() {
-    table.querySelectorAll("tbody tr").forEach(tr => {
+  function decorate(view) {
+    const head = view.table.querySelector("thead tr");
+    if (!head.querySelector("th.sel")) {
+      const th = document.createElement("th");
+      th.className = "sel";
+      th.innerHTML = `<input type="checkbox" data-sel-all title="${te(view.ids ? "bulk.select_all" : "bulk.select_page")}" aria-label="${te("bulk.select_all")}">`;
+      head.prepend(th);
+    }
+    view.table.querySelectorAll("tbody tr").forEach(tr => {
       if (tr.querySelector("td.sel")) return;
       const td = document.createElement("td");
       td.className = "sel";
@@ -52,24 +66,30 @@ const Bulk = (() => {
       }
       tr.prepend(td);
     });
-    lastIndex = null;
-    sync();
+    if (!view.ids) view.lastIndex = null; // sonst bleibt die Zeilennummer beim Scrollen gültig
+    sync(view);
   }
 
-  function sync() {
-    const list = rows();
-    list.forEach(tr => {
-      const on = selected.has(Number(tr.dataset.id));
+  function sync(view) {
+    rows(view).forEach(tr => {
+      const on = view.selected.has(Number(tr.dataset.id));
       tr.classList.toggle("selected", on);
       const box = tr.querySelector("input[data-sel]");
       if (box) box.checked = on;
     });
-    const onPage = list.filter(tr => selected.has(Number(tr.dataset.id))).length;
-    const all = $("#bulk-all");
-    all.checked = list.length > 0 && onPage === list.length;
-    all.indeterminate = onPage > 0 && onPage < list.length;
-    $("#bulk-bar").classList.toggle("hidden", selected.size === 0);
-    $("#bulk-count").textContent = t("bulk.selected", { count: selected.size });
+    const all = view.table.querySelector("[data-sel-all]");
+    if (all) {
+      const list = ids(view).filter(id => id !== null);
+      const on = list.filter(id => view.selected.has(id)).length;
+      all.checked = list.length > 0 && on === list.length;
+      all.indeterminate = on > 0 && on < list.length;
+    }
+    if (view === active) renderBar();
+  }
+
+  function renderBar() {
+    $("#bulk-bar").classList.toggle("hidden", active.selected.size === 0);
+    $("#bulk-count").textContent = t("bulk.selected", { count: active.selected.size });
     renderPicked();
   }
 
@@ -106,7 +126,7 @@ const Bulk = (() => {
     $("#bulk-remove").addEventListener("click", () => apply("remove").catch(showError));
     $("#bulk-clear").addEventListener("click", clear);
     document.addEventListener("keydown", e => {
-      if (e.key === "Escape" && selected.size && !document.querySelector("dialog[open]")) clear();
+      if (e.key === "Escape" && active.selected.size && !document.querySelector("dialog[open]")) clear();
     });
   }
 
@@ -136,6 +156,8 @@ const Bulk = (() => {
   const quoted = list => list.map(p => t("common.quoted", { text: p.name })).join(", ");
 
   async function apply(mode) {
+    const view = active;
+    const { selected } = view;
     const pending = $("#bulk-input").value.trim();
     if (pending) pick(pending);
     if (!picked.length || !selected.size) return;
@@ -160,11 +182,11 @@ const Bulk = (() => {
       : t("bulk.removed", { count: r.removed }));
     picked = [];
     selected.clear();
-    sync();
-    if (onDone) onDone();
+    sync(view);
+    if (view.onDone) view.onDone();
   }
 
-  function clear() { selected.clear(); picked = []; sync(); }
+  function clear() { active.selected.clear(); picked = []; sync(active); }
 
-  return { init, decorate, clear };
+  return { init };
 })();

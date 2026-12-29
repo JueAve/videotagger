@@ -329,7 +329,7 @@
     "examples": "Consultas de ejemplo…",
     "run": "Ejecutar",
     "run_title": "Ctrl+Intro",
-    "hint": "Solo consultas SELECT, sin cambios (INSERT, UPDATE, DELETE, DROP …). Se interrumpe después de 10 segundos.",
+    "hint": "Solo consultas SELECT, sin cambios (INSERT, UPDATE, DELETE, DROP …). Se interrumpe después de 10 segundos. Si el resultado contiene la columna id de videos, puedes marcar los vídeos y etiquetarlos juntos.",
     "schema": "Esquema",
     "none_yet": "Todavía no se ha ejecutado ninguna consulta.",
     "export_ids": "Exportar los vídeos de la columna id:",
