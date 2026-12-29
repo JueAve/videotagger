@@ -535,8 +535,9 @@ async function init() {
   try {
     const [tags, folders] = await Promise.all([api("GET", "/api/tags"), api("GET", "/api/folders")]);
     allTags = tags;
-    $("#folder").innerHTML += folders.map(f => `<option value="${f.id}">${f.enabled ? esc(f.path) : te("search.folder_disabled", { path: f.path })}</option>`).join("");
+    $("#folder").innerHTML += folders.filter(f => f.enabled).map(f => `<option value="${f.id}">${esc(f.path)}</option>`).join("");
     $("#folder").value = folderParam;
+    if ($("#folder").selectedIndex < 0) $("#folder").value = "";  // Ordner aus der Adresse ist nicht mehr aktiv
   } catch (e) { showError(e); }
   if (location.hash === "#sql") showTab("sql");
   runSearch();
