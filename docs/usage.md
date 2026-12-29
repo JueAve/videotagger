@@ -20,6 +20,7 @@
    `SELECT id, filename FROM videos WHERE height >= 720`. There, the checkbox in the header selects all result rows. After tagging, the query runs again.
    Without that column, with a renamed column (`AS`) or with ids from other tables (such as `tags`), there are no checkboxes.
 5. **Tags**: overview with counts; rename, merge, describe and delete tags. Click a tag to search for it.
+   Videos in video folders that are not active are not counted; before you delete or merge a tag, the confirmation mentions them separately.
 6. **Search**: combine tags with `AND`, `OR`, `NOT` and parentheses, and filter by file name, tag status, rating, folder and missing videos.
    "Delete" at the end of a result row asks first and then removes only the database entry (with its tags and rating). The file stays where it is, and the next
    scan adds it again as a new, untagged video. To delete the file itself, use the button in the player.

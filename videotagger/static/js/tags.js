@@ -31,6 +31,9 @@ async function load() {
   render();
 }
 
+// Löschen und Zusammenführen betreffen auch Videos in nicht aktiven Ordnern, die Übersicht zählt sie nicht mit
+const hiddenNote = tag => tag.hidden ? "\n\n" + t("tags.hidden_note", { count: tag.hidden }) : "";
+
 async function rename(tag) {
   const name = await promptBox(t("tags.rename_title", { name: tag.name }), tag.name);
   if (name === null || name.trim() === tag.name) return;
@@ -41,7 +44,7 @@ async function rename(tag) {
     if (e.status !== 409 || !e.data.merge_target) throw e;
     const target = e.data.merge_target;
     const ok = await confirmBox(t("tags.merge_title"),
-      t("tags.merge_text", { name: tag.name, target: target.name, videos: t("common.videos", { count: tag.videos }) }),
+      t("tags.merge_text", { name: tag.name, target: target.name, videos: t("common.videos", { count: tag.videos + tag.hidden }) }) + hiddenNote(tag),
       t("tags.merge_ok"));
     if (!ok) return;
     await api("PATCH", `/api/tags/${tag.id}`, { name, merge: true });
@@ -56,8 +59,9 @@ async function editDescription(tag) {
 }
 
 async function remove(tag) {
-  const text = tag.videos
-    ? t("tags.delete_text", { count: tag.videos })
+  const total = tag.videos + tag.hidden;
+  const text = total
+    ? t("tags.delete_text", { count: total }) + hiddenNote(tag)
     : t("tags.delete_text_unused");
   if (!(await confirmBox(t("tags.delete_title", { name: tag.name }), text, t("common.delete"), true))) return;
   await api("DELETE", `/api/tags/${tag.id}`);

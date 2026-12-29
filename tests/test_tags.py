@@ -1,6 +1,7 @@
 import pytest
 
 from conftest import needs_ffmpeg, run_scan
+from videotagger import database as db, tagging
 
 
 def test_tag_name_rules(client):
@@ -66,3 +67,24 @@ def test_assign_and_next_untagged(client, library_dir):
     assert client.put(f"/api/videos/{first}/tags", json={"tag_ids": [999]}).status_code == 400
     stats = client.get("/api/stats").json()
     assert (stats["tagged"], stats["untagged"]) == (1, 3)
+
+
+def test_counts_skip_disabled_folders(tmp_path):
+    db.init_db(tmp_path / "v.db")
+    c = db.connect(tmp_path / "v.db")
+    c.execute("INSERT INTO folders(id, path, enabled, added_at) VALUES (1, '/an', 1, 'x'), (2, '/aus', 0, 'x')")
+    c.executemany(
+        "INSERT INTO videos(id, folder_id, path, filename, size_bytes, status, imported_at) VALUES (?, ?, ?, 'v', 1, ?, 'x')",
+        [(1, 1, "/an/1", "ok"), (2, 1, "/an/2", "missing"), (3, 2, "/aus/3", "ok"), (4, 2, "/aus/4", "missing")])
+    c.execute("INSERT INTO tags(id, name, created_at) VALUES (1, 'A', 'x'), (2, 'B', 'x')")
+    c.executemany("INSERT INTO video_tags(video_id, tag_id, added_at) VALUES (?, ?, 'x')",
+                  [(1, 1), (2, 1), (3, 1), (4, 1), (3, 2)])
+    c.commit()
+
+    def counts():
+        return [(t["name"], t["videos"], t["hidden"]) for t in tagging.list_tags(c)]
+
+    assert counts() == [("A", 1, 1), ("B", 0, 1)]
+    c.execute("UPDATE folders SET enabled = 1")
+    assert counts() == [("A", 2, 0), ("B", 1, 0)]
+    c.close()

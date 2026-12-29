@@ -392,6 +392,9 @@
     "delete_text_one": "Le tag est attribué à {{count, number}} vidéo. Les associations seront retirées. Les vidéos sans autre tag seront de nouveau considérées comme sans tag.",
     "delete_text_many": "Le tag est attribué à {{count, number}} de vidéos. Les associations seront retirées. Les vidéos sans autre tag seront de nouveau considérées comme sans tag.",
     "delete_text_other": "Le tag est attribué à {{count, number}} vidéos. Les associations seront retirées. Les vidéos sans autre tag seront de nouveau considérées comme sans tag.",
+    "hidden_note_one": "Dont {{count, number}} vidéo dans un dossier désactivé.",
+    "hidden_note_many": "Dont {{count, number}} vidéos dans des dossiers désactivés.",
+    "hidden_note_other": "Dont {{count, number}} vidéos dans des dossiers désactivés.",
     "delete_text_unused": "Le tag n’est attribué à aucune vidéo.",
     "deleted": "Tag supprimé",
     "created": "Tag créé"

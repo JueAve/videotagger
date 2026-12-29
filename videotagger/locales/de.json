@@ -376,6 +376,8 @@
     "delete_title": "Tag „{{name}}“ löschen?",
     "delete_text_one": "Der Tag ist {{count, number}} Video zugeordnet. Die Zuordnungen werden entfernt. Videos ohne weitere Tags gelten danach wieder als ungetaggt.",
     "delete_text_other": "Der Tag ist {{count, number}} Videos zugeordnet. Die Zuordnungen werden entfernt. Videos ohne weitere Tags gelten danach wieder als ungetaggt.",
+    "hidden_note_one": "Davon liegt {{count, number}} Video in einem nicht aktiven Ordner.",
+    "hidden_note_other": "Davon liegen {{count, number}} Videos in nicht aktiven Ordnern.",
     "delete_text_unused": "Der Tag ist keinem Video zugeordnet.",
     "deleted": "Tag gelöscht",
     "created": "Tag angelegt"

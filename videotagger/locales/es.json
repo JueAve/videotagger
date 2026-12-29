@@ -392,6 +392,9 @@
     "delete_text_one": "La etiqueta está asignada a {{count, number}} vídeo. Las asignaciones se quitarán. Los vídeos sin otras etiquetas volverán a contar como sin etiquetar.",
     "delete_text_many": "La etiqueta está asignada a {{count, number}} de vídeos. Las asignaciones se quitarán. Los vídeos sin otras etiquetas volverán a contar como sin etiquetar.",
     "delete_text_other": "La etiqueta está asignada a {{count, number}} vídeos. Las asignaciones se quitarán. Los vídeos sin otras etiquetas volverán a contar como sin etiquetar.",
+    "hidden_note_one": "De ellos, {{count, number}} vídeo está en una carpeta desactivada.",
+    "hidden_note_many": "De ellos, {{count, number}} vídeos están en carpetas desactivadas.",
+    "hidden_note_other": "De ellos, {{count, number}} vídeos están en carpetas desactivadas.",
     "delete_text_unused": "La etiqueta no está asignada a ningún vídeo.",
     "deleted": "Etiqueta eliminada",
     "created": "Etiqueta creada"

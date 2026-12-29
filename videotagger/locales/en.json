@@ -376,6 +376,8 @@
     "delete_title": "Delete tag “{{name}}”?",
     "delete_text_one": "The tag is assigned to {{count, number}} video. The assignments will be removed. Videos without other tags will count as untagged again.",
     "delete_text_other": "The tag is assigned to {{count, number}} videos. The assignments will be removed. Videos without other tags will count as untagged again.",
+    "hidden_note_one": "{{count, number}} of these videos is in a disabled folder.",
+    "hidden_note_other": "{{count, number}} of these videos are in disabled folders.",
     "delete_text_unused": "The tag is not assigned to any video.",
     "deleted": "Tag deleted",
     "created": "Tag created"

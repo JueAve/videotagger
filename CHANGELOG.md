@@ -15,6 +15,7 @@ Jeder Pull Request setzt seine eigene Version (`<Datum>_<Nummer des PRs>`) und t
 ### Geändert
 - SQL-Konsole: Videoordner, die in den Einstellungen nicht „Aktiv“ sind, erscheinen samt ihren Videos und deren Tag-Zuordnungen nicht mehr in den Ergebnissen; mit `main.` vor dem Tabellennamen (`main.videos`) lassen sie sich weiterhin abfragen.
 - Suche: Die Ordnerauswahl zeigt nur noch aktive Videoordner.
+- Tags: Die Anzahl in der Tag-Übersicht und in den Tag-Vorschlägen zählt nur noch Videos aus aktiven Ordnern; beim Löschen und Zusammenführen nennt die Rückfrage auch die Videos in nicht aktiven Ordnern.
 
 ## 2026-12-29_66
 

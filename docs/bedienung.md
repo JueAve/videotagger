@@ -22,6 +22,7 @@
    `SELECT id, filename FROM videos WHERE height >= 720`. Die Kopf-Checkbox wählt dort alle Ergebniszeilen. Nach dem Taggen wird die Abfrage
    neu ausgeführt. Ohne diese Spalte, bei umbenannter Spalte (`AS`) oder bei IDs aus anderen Tabellen (z. B. `tags`) gibt es keine Checkboxen.
 4. **Tags**: Übersicht mit Anzahl, Umbenennen, Zusammenführen, Beschreibung, Löschen. Ein Klick auf einen Tag öffnet die Suche.
+   Videos in nicht aktiven Videoordnern zählen nicht mit; vor dem Löschen und Zusammenführen nennt die Rückfrage sie eigens.
 5. **Suche**: Tags mit `UND`, `ODER`, `NICHT` und Klammern kombinieren, dazu Filter für Dateiname, Tag-Status, Ordner und fehlende Videos.
    Filter und Sortierung auch nach Bewertung. Mit „Löschen“ am Ende einer Trefferzeile wird nach Rückfrage nur der Eintrag eines Videos
    aus der Datenbank entfernt (mit Tags und Bewertung); die Datei bleibt unverändert liegen und wird beim nächsten Scan wieder als neues,
