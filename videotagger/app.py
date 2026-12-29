@@ -508,7 +508,7 @@ def create_app(cfg: Config) -> FastAPI:
     ):
         params = searching.SearchParams(q=q, name=name, status=status, folder=folder, missing=missing,
                                         min_rating=min_rating, rating=rating, sort=sort, dir=dir)
-        return searching.search(conn, params, page, db.get_setting(conn, "page_size"))
+        return searching.search(conn, params, page)
 
     @app.get("/api/search/check")
     def get_search_check(q: str = "", conn=Conn):

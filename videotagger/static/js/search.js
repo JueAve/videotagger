@@ -454,8 +454,14 @@ $("#suggestions").addEventListener("mousedown", e => {
 $("#search-form").addEventListener("submit", e => { e.preventDefault(); page = 1; runSearch(); });
 ["#status", "#folder", "#rating", "#sort", "#missing"].forEach(sel =>
   $(sel).addEventListener("change", () => { page = 1; runSearch(); }));
-$("#prev").addEventListener("click", () => { page--; runSearch(); });
-$("#next").addEventListener("click", () => { page++; runSearch(); });
+// Beim Blättern oben in der neuen Seite beginnen, sonst bleibt die Ansicht am Ende von bis zu 5000 Zeilen stehen
+async function turnPage(step) {
+  page += step;
+  await runSearch();
+  $("#result-title").scrollIntoView({ block: "center" });
+}
+$("#prev").addEventListener("click", () => turnPage(-1));
+$("#next").addEventListener("click", () => turnPage(1));
 $("#results").addEventListener("click", e => {
   if (e.target.closest(".sel")) return; // Checkbox der Mehrfachauswahl
   const del = e.target.closest("button[data-delete]");
