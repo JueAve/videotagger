@@ -171,6 +171,58 @@ def _fetch(cur: sqlite3.Cursor, convert: Callable[[tuple], list]) -> list[list]:
     return rows
 
 
+def _video_column(conn: sqlite3.Connection, query: str, columns: list[str]) -> int | None:
+    """Nummer der Spalte „id“, deren Werte sicher aus videos.id stammen, sonst None.
+
+    Nur solche Ergebnisse lassen sich in der Oberfläche ankreuzen und taggen: „SELECT id FROM tags“ hat auch
+    eine Spalte „id“, die Tag-IDs würden aber fremde Videos treffen. Die Herkunft einer Spalte verrät
+    SQLite mit full_column_names („videos.id“). Dafür läuft die Abfrage in einer leeren Kopie des Schemas
+    im Speicher, das kostet auch bei großen Datenbanken fast nichts. Im Zweifel None.
+    """
+    if not any(c.lower() == "id" for c in columns):
+        return None
+    reads: set[tuple[str, str]] = set()
+
+    def authorizer(action, arg1, arg2, dbname, source):
+        if action == sqlite3.SQLITE_READ:
+            reads.add(((arg1 or "").lower(), (arg2 or "").lower()))
+        return _authorizer(action, arg1, arg2, dbname, source)
+
+    probe = sqlite3.connect(":memory:")
+    try:
+        for (sql,) in conn.execute(
+            "SELECT sql FROM sqlite_master WHERE type IN ('table', 'view') AND name NOT LIKE 'sqlite_%' ORDER BY type"
+        ).fetchall():
+            probe.execute(sql)
+        sources = {name: {c[1].lower() for c in probe.execute(f"PRAGMA table_info({name})")}
+                   for name in ("videos", "v_onlytag")}
+        probe.execute("PRAGMA short_column_names = OFF")
+        probe.execute("PRAGMA full_column_names = ON")
+        probe.set_authorizer(authorizer)
+        probe.set_progress_handler(lambda: 1, 1_000_000)  # Abfragen ohne Tabelle rechnen auch hier
+        names = [d[0].lower() for d in probe.execute(query).description]
+    except (sqlite3.Error, sqlite3.Warning):
+        return None
+    finally:
+        probe.close()
+    # Ohne videos.id heißt nur etwas anderes „videos“ (WITH videos AS …, FROM tags videos)
+    if ("videos", "id") not in reads:
+        return None
+    # UNION & Co. benennen die Spalten nach dem ersten SELECT, die anderen können fremde IDs liefern
+    if {"UNION", "INTERSECT", "EXCEPT"} & set(_words(query)) and any(
+            table != "videos" and column in ("id", "tag_id", "folder_id") for table, column in reads):
+        return None
+    for i, name in enumerate(names):
+        prefix, _, column = name.rpartition(".")
+        if column != "id":
+            continue
+        # „SELECT v.*“ nennt den Alias statt der Tabelle: an den vollständigen Spalten erkennen
+        found = {n[len(prefix) + 1:] for n in names if n.startswith(prefix + ".")}
+        if prefix in sources or (prefix and any(cols <= found for cols in sources.values())):
+            return i
+    return None
+
+
 def run_query(db_path: Path, query: str) -> dict:
     query = check_query(query)
     conn, timed_out = _open(db_path)
@@ -186,6 +238,7 @@ def run_query(db_path: Path, query: str) -> dict:
         columns = [d[0] for d in cur.description] if cur.description else []
         return {
             "columns": columns,
+            "video_column": _video_column(conn, query, columns),
             "rows": rows,
             "row_count": len(rows),
             "elapsed_ms": round((time.monotonic() - started) * 1000, 1),

@@ -18,6 +18,9 @@
    **Mehrere Videos auf einmal taggen**: Im Dashboard und in der Suche Videos per Checkbox auswählen (Umschalt+Klick wählt einen
    Bereich, die Kopf-Checkbox die ganze Seite). Unten erscheint eine Leiste: Tags eingeben (Enter), dann „Hinzufügen“ oder „Entfernen“.
    Neue Tags werden nach Rückfrage angelegt. `Esc` hebt die Auswahl auf.
+   Das geht auch in der SQL-Konsole, wenn das Ergebnis die Spalte `id` direkt aus `videos` oder `v_onlytag` enthält, z. B.
+   `SELECT id, filename FROM videos WHERE height >= 720`. Die Kopf-Checkbox wählt dort alle Ergebniszeilen. Nach dem Taggen wird die Abfrage
+   neu ausgeführt. Ohne diese Spalte, bei umbenannter Spalte (`AS`) oder bei IDs aus anderen Tabellen (z. B. `tags`) gibt es keine Checkboxen.
 4. **Tags**: Übersicht mit Anzahl, Umbenennen, Zusammenführen, Beschreibung, Löschen. Ein Klick auf einen Tag öffnet die Suche.
 5. **Suche**: Tags mit `UND`, `ODER`, `NICHT` und Klammern kombinieren, dazu Filter für Dateiname, Tag-Status, Ordner und fehlende Videos.
    Filter und Sortierung auch nach Bewertung. Mit „Löschen“ am Ende einer Trefferzeile wird nach Rückfrage nur der Eintrag eines Videos

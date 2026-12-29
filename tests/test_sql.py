@@ -138,6 +138,30 @@ def test_authorizer_blocks_writes_without_precheck(path):
     c.close()
 
 
+@pytest.mark.parametrize("query, column", [
+    ("SELECT id FROM videos", 0),
+    ("SELECT * FROM videos", 0),
+    ("SELECT filename, v.ID FROM videos v", 1),
+    ("SELECT t.id, v.id FROM videos v JOIN video_tags vt ON vt.video_id = v.id JOIN tags t ON t.id = vt.tag_id", 1),
+    ("SELECT t.name, v.* FROM tags t JOIN video_tags vt ON vt.tag_id = t.id JOIN videos v ON v.id = vt.video_id", 1),
+    ("SELECT * FROM v_onlytag WHERE tag = 'ABC'", 0),
+    ("WITH x AS (SELECT * FROM videos) SELECT * FROM x", 0),
+    ("SELECT id FROM videos WHERE rating = 1 UNION SELECT id FROM videos WHERE rating = 5", 0),
+    # Spalte „id“, aber keine oder nicht sicher Video-IDs
+    ("SELECT id, name FROM tags", None),
+    ("SELECT * FROM tags videos", None),
+    ("SELECT t.id, v.filename FROM videos v JOIN video_tags vt ON vt.video_id = v.id JOIN tags t ON t.id = vt.tag_id", None),
+    ("SELECT vt.tag_id AS id FROM videos v JOIN video_tags vt ON vt.video_id = v.id", None),
+    ("WITH videos AS (SELECT id FROM tags) SELECT id FROM videos", None),
+    ("SELECT id FROM videos UNION SELECT id FROM tags", None),
+    ("SELECT id FROM (SELECT t.id FROM tags t)", None),
+    ("SELECT 1 AS id", None),
+    ("SELECT filename FROM videos", None),
+])
+def test_video_column_only_for_ids_from_videos(path, query, column):
+    assert run_query(path, query)["video_column"] == column
+
+
 def test_unterminated_string(path):
     with pytest.raises(AppError) as e:
         run_query(path, "SELECT 'abc")

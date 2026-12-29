@@ -49,7 +49,7 @@ async function loadList() {
         <td class="date">${fmtDate(v.imported_at)}</td>
       </tr>`).join("");
   }
-  Bulk.decorate();
+  bulk.decorate();
   $("#page-info").textContent = data.total
     ? t("common.page_videos", { page, pages: totalPages, videos: t("common.videos", { count: data.total }) }) : "";
   // „Taggen starten“ öffnet das erste Video aus dem Schnellfilter
@@ -132,7 +132,7 @@ $("#prev").addEventListener("click", () => { page--; loadList().catch(showError)
 $("#next").addEventListener("click", () => { page++; loadList().catch(showError); });
 
 renderNav("index");
-Bulk.init({ table: "#list", onDone: refresh });
+const bulk = Bulk.init({ table: "#list", onDone: refresh });
 checkSystem();
 Scan.init(refresh);
 loadFilter().then(refresh);

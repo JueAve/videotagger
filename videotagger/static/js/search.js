@@ -5,6 +5,8 @@ let page = 1;
 let activeSuggestion = 0;
 let checkTimer = null;
 let checkSeq = 0;
+let searchBulk = null;   // Mehrfachauswahl in den Suchtreffern
+let sqlBulk = null;      // Mehrfachauswahl im Ergebnis der SQL-Konsole
 
 const OPERATORS = new Set(["UND", "ODER", "NICHT", "AND", "OR", "NOT"]);
 
@@ -192,7 +194,7 @@ async function runSearch() {
           title="${te("search.delete_title")}">${te("common.delete")}</button></td>
       </tr>`).join("")
       : `<tr><td colspan="6" class="empty">${te("search.no_hits")}</td></tr>`;
-    Bulk.decorate();
+    searchBulk.decorate();
     $("#page-info").textContent = r.total ? t("common.page", { page, pages }) : "";
     $("#prev").disabled = page <= 1;
     $("#next").disabled = page >= pages;
@@ -202,7 +204,7 @@ async function runSearch() {
       renderPreview(state.q, { error: { message: e.message, ...e.data.position }, unknown_tags: [] });
       $("#result-title").textContent = t("search.results");
       $("#results").innerHTML = `<tr><td colspan="6" class="empty">${te("search.fix_query")}</td></tr>`;
-      Bulk.decorate();
+      searchBulk.decorate();
     } else showError(e);
   }
 }
@@ -317,27 +319,36 @@ async function deleteSavedQuery(saved) {
 const SQL_ALL = 1000;
 const SQL_MARGIN = 100;  // zusätzliche Zeilen ober- und unterhalb des Ausschnitts
 let sqlRows = [];
+let sqlIds = null;       // Video-ID je Zeile (null = keine), oder null, wenn das Ergebnis keine Videos enthält
 let sqlRowHeight = 0;
 let sqlRange = [0, 0];   // gezeichnete Zeilen [von, bis)
 
-const sqlRowHtml = row => `<tr>${row.map(v => v === null
+const sqlRowHtml = (row, i) => `<tr${sqlIds && sqlIds[i] !== null ? ` data-id="${sqlIds[i]}" data-row="${i}"` : ""}>${row.map(v => v === null
   ? '<td class="null">NULL</td>'
   : `<td title="${esc(v)}">${esc(v)}</td>`).join("")}</tr>`;
 
 function clearSqlResult() {
   sqlRows = [];
+  sqlIds = null;
   $("#sql-result").innerHTML = "";
+  sqlBulk.clear();
 }
 
-function showSqlResult(r) {
+function showSqlResult(r, scrollTop = 0) {
   const table = $("#sql-result");
   sqlRows = r.rows;
+  sqlIds = r.video_column === null ? null
+    : sqlRows.map(row => Number.isInteger(row[r.video_column]) ? row[r.video_column] : null);
   table.innerHTML = `<thead><tr>${r.columns.map(c => `<th>${esc(c)}</th>`).join("")}</tr></thead>` +
     `<tbody>${sqlRows.slice(0, SQL_ALL).map(sqlRowHtml).join("")}</tbody>`;
-  table.parentElement.scrollTop = 0;
-  if (sqlRows.length <= SQL_ALL) return;
-  sqlRowHeight = table.tBodies[0].getBoundingClientRect().height / SQL_ALL;
-  drawSqlRows(true);
+  sqlBulk.clear();
+  if (sqlIds) sqlBulk.decorate();
+  if (sqlRows.length > SQL_ALL) {
+    sqlRowHeight = table.tBodies[0].getBoundingClientRect().height / SQL_ALL;
+    table.parentElement.scrollTop = 0;
+    drawSqlRows(true);
+  }
+  table.parentElement.scrollTop = scrollTop;
 }
 
 function drawSqlRows(force = false) {
@@ -355,12 +366,12 @@ function drawSqlRows(force = false) {
   const spacer = n => n ? `<tbody class="spacer"><tr><td colspan="${sqlRows[0].length}" style="height:${n * sqlRowHeight}px"></td></tr></tbody>` : "";
   for (const body of [...table.tBodies]) body.remove();
   table.insertAdjacentHTML("beforeend",
-    `${spacer(from)}<tbody>${sqlRows.slice(from, to).map(sqlRowHtml).join("")}</tbody>${spacer(total - to)}`);
+    `${spacer(from)}<tbody>${sqlRows.slice(from, to).map((row, i) => sqlRowHtml(row, from + i)).join("")}</tbody>${spacer(total - to)}`);
   sqlRange = [from, to];
+  if (sqlIds) sqlBulk.decorate();
 }
 
-async function runSql() {
-  const query = $("#sql").value;
+async function runSql(query = $("#sql").value, scrollTop = 0) {
   if (!query.trim()) return;
   $("#run-sql").disabled = true;
   $("#sql-info").textContent = t("sql.running");
@@ -373,7 +384,7 @@ async function runSql() {
       $("#sql-info").textContent = t("sql.no_columns", { ms: r.elapsed_ms });
       return;
     }
-    showSqlResult(r);
+    showSqlResult(r, scrollTop);
     $("#sql-info").textContent = t("sql.result", { count: r.row_count, ms: r.elapsed_ms });
   } catch (e) {
     lastOkQuery = null;
@@ -410,6 +421,7 @@ function showTab(name) {
   document.querySelectorAll(".tab").forEach(b => b.classList.toggle("active", b.dataset.tab === name));
   $("#tab-tags").classList.toggle("hidden", name !== "tags");
   $("#tab-sql").classList.toggle("hidden", name !== "sql");
+  (name === "sql" ? sqlBulk : searchBulk).activate();
   history.replaceState(null, "", location.pathname + location.search + (name === "sql" ? "#sql" : ""));
   if (name === "sql" && !$("#schema").innerHTML) {
     loadSchema().catch(showError);
@@ -460,7 +472,7 @@ $("#results").addEventListener("click", e => {
   if (tr) location.href = `/player.html?id=${tr.dataset.id}`;
 });
 
-$("#run-sql").addEventListener("click", runSql);
+$("#run-sql").addEventListener("click", () => runSql());
 $("#sql-result").parentElement.addEventListener("scroll", () => drawSqlRows());
 window.addEventListener("resize", () => drawSqlRows());
 $("#save-sql").addEventListener("click", () => saveSql().catch(showError));
@@ -500,9 +512,25 @@ $("#schema").addEventListener("click", e => {
   if (code) { e.preventDefault(); insertAtCursor($("#sql"), code.dataset.insert); }
 });
 
+async function reloadAfterTagging() {
+  try {
+    allTags = await api("GET", "/api/tags");
+    await runSearch();
+  } catch (e) { showError(e); }
+}
+
 async function init() {
   renderNav("search");
-  Bulk.init({ table: "#results", onDone: async () => { allTags = await api("GET", "/api/tags"); runSearch(); } });
+  searchBulk = Bulk.init({ table: "#results", onDone: reloadAfterTagging });
+  sqlBulk = Bulk.init({
+    table: "#sql-result",
+    ids: () => sqlIds || [],
+    // Die angezeigte Abfrage erneut ausführen, auch wenn im Eingabefeld inzwischen etwas anderes steht
+    onDone: () => {
+      runSql(lastOkQuery, $("#sql-result").parentElement.scrollTop);
+      reloadAfterTagging();
+    },
+  });
   const folderParam = readUrl();
   try {
     const [tags, folders] = await Promise.all([api("GET", "/api/tags"), api("GET", "/api/folders")]);

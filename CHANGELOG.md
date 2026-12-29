@@ -10,6 +10,11 @@ AppImage und Windows-ZIP und `pyproject.toml` lesen sie von dort.
 
 Jeder Pull Request setzt seine eigene Version (`<Datum>_<Nummer des PRs>`) und trägt hier einen Abschnitt dafür ein.
 
+## 2026-12-29_65
+
+### Hinzugefügt
+- SQL-Konsole: Videos im Ergebnis lassen sich wie im Dashboard ankreuzen und gemeinsam taggen, sobald das Ergebnis die Spalte `id` aus `videos` oder `v_onlytag` enthält; danach wird die Abfrage neu ausgeführt.
+
 ## 2026-12-28_64
 
 ### Hinzugefügt
