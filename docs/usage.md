@@ -107,7 +107,13 @@ The search page exports all results of the current search in the chosen sort ord
 - **CSV**: overview with technical details (UTF-8 with BOM, semicolons, decimal commas) that opens directly in LibreOffice Calc and Excel.
 
 The file name comes from the search: `rating:>3 AND ABC` becomes `Rating_above_3_AND_ABC.m3u`. Without a search expression, and for exports from the SQL
-console, it is `videotagger-<date>-<time>`. Missing videos are never exported. SQL results can be exported if they have an `id` column from `videos`.
+console, it is `videotagger-<date>-<time>`. Missing videos are never exported.
+
+In the **SQL console**, the M3U and CSV buttons are above the result. The export always uses the query whose result is shown:
+
+- If the result contains videos (it then has checkboxes, i.e. the `id` or `path` column from `videos`), you get the same playlist and the same CSV overview as
+  in the search, in the order of the result and with each video only once.
+- For other results, such as the number of videos per tag, the CSV contains the table as shown. There is no playlist in that case.
 
 ## CSV import
 

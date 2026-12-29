@@ -110,7 +110,13 @@ Der Dateiname ergibt sich aus der Suchanfrage, z. B. wird aus `bewertung:>3 AND 
 `Bewertung_groesser_3_AND_ABC.m3u`. Ohne Suchanfrage (und beim Export aus der SQL-Konsole) heißt die Datei
 `videotagger-<Datum>-<Uhrzeit>`.
 
-Fehlende Videos werden nie exportiert. In der SQL-Konsole können Ergebnisse mit einer Spalte `id` (aus `videos`) genauso exportiert werden.
+Fehlende Videos werden nie exportiert.
+
+In der **SQL-Konsole** stehen die Knöpfe M3U und CSV über dem Ergebnis. Exportiert wird immer die angezeigte Abfrage:
+
+- Enthält das Ergebnis Videos (erkennbar an den Checkboxen, also mit der Spalte `id` oder `path` aus `videos`), entstehen dieselbe Playlist und
+  dieselbe CSV-Übersicht wie bei der Suche, in der Reihenfolge des Ergebnisses und mit jedem Video nur einmal.
+- Bei anderen Ergebnissen, z. B. der Anzahl Videos je Tag, enthält die CSV die Tabelle, wie sie angezeigt wird. Eine Playlist gibt es dann nicht.
 
 ## CSV importieren
 

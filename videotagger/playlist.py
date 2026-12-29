@@ -138,6 +138,23 @@ def to_csv(rows: list[dict]) -> bytes:
     return ("\ufeff" + buf.getvalue()).encode("utf-8")
 
 
+def _table_cell(value) -> object:
+    if value is None:
+        return ""
+    if isinstance(value, float):
+        return str(value).replace(".", ",")
+    return _text(value) if isinstance(value, str) else value
+
+
+def table_to_csv(columns: list[str], rows: list[list]) -> bytes:
+    """Beliebige Tabelle (Ergebnis der SQL-Konsole ohne Videos) im selben CSV-Format wie to_csv."""
+    buf = io.StringIO()
+    w = csv.writer(buf, delimiter=";", quoting=csv.QUOTE_MINIMAL, lineterminator="\r\n")
+    w.writerow([_text(c) for c in columns])
+    w.writerows([_table_cell(v) for v in row] for row in rows)
+    return ("\ufeff" + buf.getvalue()).encode("utf-8")
+
+
 MAX_NAME_LEN = 120
 _RATING_OPS = [(">=", "gte"), ("<=", "lte"), (">", "gt"), ("<", "lt")]
 _UMLAUTE = str.maketrans({"ä": "ae", "ö": "oe", "ü": "ue", "Ä": "Ae", "Ö": "Oe", "Ü": "Ue", "ß": "ss"})
