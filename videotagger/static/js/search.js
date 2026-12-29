@@ -330,6 +330,7 @@ const sqlRowHtml = (row, i) => `<tr${sqlIds && sqlIds[i] !== null ? ` data-id="$
 function clearSqlResult() {
   sqlRows = [];
   sqlIds = null;
+  updateSqlExport();
   $("#sql-result").innerHTML = "";
   sqlBulk.clear();
 }
@@ -338,6 +339,7 @@ function showSqlResult(r, scroll) {
   const table = $("#sql-result");
   sqlRows = r.rows;
   sqlIds = r.video_ids;
+  updateSqlExport();
   table.innerHTML = `<thead><tr>${r.columns.map(c => `<th>${esc(c)}</th>`).join("")}</tr></thead>` +
     `<tbody>${sqlRows.slice(0, SQL_ALL).map(sqlRowHtml).join("")}</tbody>`;
   sqlBulk.clear();
@@ -349,6 +351,18 @@ function showSqlResult(r, scroll) {
   }
   table.parentElement.scrollTop = scroll.top;
   table.parentElement.scrollLeft = scroll.left;
+}
+
+// CSV gibt es zu jedem Ergebnis, die Playlist nur, wenn Videos darin sind
+const hasSqlVideos = () => !!sqlIds && sqlIds.some(id => id !== null);
+
+function updateSqlExport() {
+  $("#sql-export").classList.toggle("hidden", !sqlRows.length);
+  const videos = hasSqlVideos();
+  const m3u = $("#sql-export [data-format=m3u]");
+  m3u.disabled = !videos;
+  m3u.title = t(videos ? "search.export_m3u_title" : "sql.export_m3u_disabled_title");
+  $("#sql-export [data-format=csv]").title = t(videos ? "search.export_csv_title" : "sql.export_table_title");
 }
 
 function drawSqlRows(force = false) {
@@ -379,7 +393,6 @@ async function runSql(query = $("#sql").value, scroll = { top: 0, left: 0 }) {
   try {
     const r = await api("POST", "/api/sql", { query });
     lastOkQuery = query.trim();
-    $("#sql-export").classList.toggle("hidden", !r.columns.some(c => c.toLowerCase() === "id"));
     if (!r.columns.length) {
       clearSqlResult();
       $("#sql-info").textContent = t("sql.no_columns", { ms: r.elapsed_ms });
@@ -391,7 +404,6 @@ async function runSql(query = $("#sql").value, scroll = { top: 0, left: 0 }) {
   } catch (e) {
     lastOkQuery = null;
     clearSqlResult();
-    $("#sql-export").classList.add("hidden");
     $("#sql-info").textContent = e.message;
   } finally {
     $("#run-sql").disabled = false;
@@ -494,8 +506,10 @@ $("#sql-export").addEventListener("click", async e => {
   const btn = e.target.closest("button[data-format]");
   if (!btn) return;
   try {
-    const n = await downloadPost("/api/export/sql", { query: $("#sql").value, format: btn.dataset.format });
-    toast(t("sql.exported", { count: n }));
+    // Wie beim Taggen zählt die angezeigte Abfrage, nicht ein inzwischen geänderter Text im Eingabefeld
+    const key = hasSqlVideos() ? "sql.exported" : "sql.exported_rows";
+    const n = await downloadPost("/api/export/sql", { query: lastOkQuery, format: btn.dataset.format });
+    toast(t(key, { count: n }));
   } catch (err) { showError(err); }
 });
 $("#sql").addEventListener("keydown", e => {

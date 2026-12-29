@@ -118,10 +118,26 @@ def test_export_api(client, library_dir):
     assert client.get("/api/export/search.pdf").status_code == 400
     r = client.post("/api/export/sql", json={"query": "SELECT id FROM videos WHERE filename LIKE '%.mkv' ORDER BY id DESC", "format": "m3u"})
     assert r.status_code == 200 and r.headers["x-export-count"] == "3"
-    r = client.post("/api/export/sql", json={"query": "SELECT filename FROM videos", "format": "csv"})
-    assert r.status_code == 400 and "Spalte" in r.json()["error"]
+    r = client.post("/api/export/sql", json={"query": "SELECT path FROM videos WHERE filename = 'film.mp4'", "format": "m3u"})
+    assert r.headers["x-export-count"] == "1" and str(library_dir / "a" / "film.mp4") in r.text
+    r = client.post("/api/export/sql", json={"query": "SELECT path FROM videos", "format": "csv"})
+    assert r.headers["x-export-count"] == "4" and r.content.decode("utf-8-sig").startswith("dateiname;pfad;")
     r = client.post("/api/export/sql", json={"query": "DELETE FROM videos", "format": "csv"})
     assert r.status_code == 400
+
+
+def test_export_sql_result_without_videos(client):
+    tag = client.post("/api/tags", json={"name": "=ABC"}).json()
+    query = "SELECT id, name, 1.5 AS wert, NULL AS leer, 'a;b' AS text FROM tags"
+    r = client.post("/api/export/sql", json={"query": query, "format": "csv"})
+    assert r.status_code == 200 and r.headers["x-export-count"] == "1"
+    assert r.content.decode("utf-8-sig") == f"id;name;wert;leer;text\r\n{tag['id']};'=ABC;1,5;;\"a;b\"\r\n"
+    long = client.post("/api/export/sql", json={"query": "SELECT replace(hex(zeroblob(3000)), '00', 'x') AS lang", "format": "csv"})
+    assert "x" * 3000 in long.text  # in der Tabelle gekürzt, im Export nicht
+    # Die Tag-ID darf keine Playlist mit dem Video gleicher ID ergeben
+    r = client.post("/api/export/sql", json={"query": query, "format": "m3u"})
+    assert r.status_code == 400 and r.json()["code"] == "sql_errors.no_videos"
+    assert client.post("/api/export/sql", json={"query": query, "format": "pdf"}).status_code == 400
 
 
 def test_scan_on_start_setting(client):

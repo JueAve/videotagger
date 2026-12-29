@@ -9,7 +9,7 @@ from videotagger.errors import AppError
 import sqlite3
 
 from videotagger import sqlconsole
-from videotagger.sqlconsole import run_query, schema, video_ids
+from videotagger.sqlconsole import export_query, run_query, schema
 
 
 @pytest.fixture
@@ -82,10 +82,10 @@ def test_no_row_limit(client):
 
 
 def test_export_has_no_row_limit(path):
-    assert len(video_ids(path, _numbers(120_000))) == 120_000
+    assert len(export_query(path, _numbers(120_000))[2]) == 120_000
 
 
-@pytest.mark.parametrize("run", [run_query, video_ids])
+@pytest.mark.parametrize("run", [run_query, export_query])
 def test_huge_result_is_an_error_not_cut_off(path, monkeypatch, run):
     monkeypatch.setattr(sqlconsole, "MAX_RESULT_SIZE", 100 * sqlconsole.ROW_SIZE)
     run(path, _numbers(100))
@@ -105,7 +105,7 @@ def test_timeout(path, monkeypatch):
 @pytest.mark.parametrize("query", ["DELETE FROM tags", "SELECT 1; DELETE FROM tags", "PRAGMA user_version = 1"])
 def test_export_rejects_writes(path, query):
     with pytest.raises(AppError):
-        video_ids(path, query)
+        export_query(path, query)
     c = db.connect(path)
     assert c.execute("SELECT COUNT(*) FROM tags").fetchone()[0] == 1
     c.close()
@@ -192,6 +192,7 @@ def test_rows_are_matched_to_videos(path, query, expected):
     c.commit()
     c.close()
     assert run_query(path, query)["video_ids"] == expected
+    assert export_query(path, query)[0] == [i for i in expected or [] if i is not None]  # Export wie Ankreuzen
 
 
 def test_unterminated_string(path):
@@ -222,8 +223,8 @@ def test_view_onlytag(path):
     assert result["columns"] == ["id", "filename", "tag", "rating", "status", "path"]
     assert [r[:3] for r in result["rows"]] == [[1, "1.mp4", "ABC"]]
     # Groß-/Kleinschreibung egal, Export über die Spalte id möglich
-    assert video_ids(path, "SELECT * FROM v_onlytag WHERE tag = 'abc'") == [1]
-    assert sorted(video_ids(path, "SELECT * FROM v_onlytag")) == [1, 3]
+    assert export_query(path, "SELECT * FROM v_onlytag WHERE tag = 'abc'")[0] == [1]
+    assert sorted(export_query(path, "SELECT * FROM v_onlytag")[0]) == [1, 3]
 
 
 def test_disabled_folders_are_hidden(path):
@@ -244,7 +245,7 @@ def test_disabled_folders_are_hidden(path):
     assert rows("SELECT id FROM v_onlytag") == [[2]]
     assert rows("SELECT video_id FROM video_tags") == [[2]]
     assert rows("SELECT path FROM folders") == [["/an"]]
-    assert video_ids(path, "SELECT id FROM videos ORDER BY id") == [2, 3]
+    assert export_query(path, "SELECT id FROM videos ORDER BY id")[0] == [2, 3]
     assert run_query(path, "SELECT * FROM videos ORDER BY id")["video_ids"] == [2, 3]  # Ankreuzen geht weiterhin
     assert rows("SELECT id FROM main.videos ORDER BY id") == [[1], [2], [3]]
     c.execute("UPDATE folders SET enabled = 1")

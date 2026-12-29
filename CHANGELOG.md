@@ -10,6 +10,15 @@ AppImage und Windows-ZIP und `pyproject.toml` lesen sie von dort.
 
 Jeder Pull Request setzt seine eigene Version (`<Datum>_<Nummer des PRs>`) und trägt hier einen Abschnitt dafür ein.
 
+## 2026-12-29_71
+
+### Geändert
+- SQL-Konsole: Der Export als M3U und CSV steht jetzt bei allen Ergebnissen bereit, in denen sich Videos ankreuzen lassen, nicht mehr nur mit einer Spalte `id`.
+- SQL-Konsole: Ergebnisse ohne Videos (z. B. Anzahl Videos je Tag) lassen sich als CSV-Tabelle exportieren.
+
+### Behoben
+- SQL-Konsole: Der Export enthält keine falschen Videos mehr, wenn die Spalte `id` aus einer anderen Tabelle stammt (z. B. `tags`), und nutzt immer die angezeigte Abfrage statt eines inzwischen geänderten Textes im Eingabefeld.
+
 ## 2026-12-29_70
 
 ### Behoben
