@@ -10,6 +10,12 @@ AppImage und Windows-ZIP und `pyproject.toml` lesen sie von dort.
 
 Jeder Pull Request setzt seine eigene Version (`<Datum>_<Nummer des PRs>`) und trägt hier einen Abschnitt dafür ein.
 
+## 2026-12-29_72
+
+### Geändert
+- Suche: Die Tag-Suche zeigt jetzt bis zu 5000 Treffer pro Seite statt 50; so viele Videos lassen sich dort auch auf einmal auswählen und taggen.
+- Suche: Beim Blättern beginnt die neue Seite oben bei den ersten Treffern.
+
 ## 2026-12-29_71
 
 ### Geändert

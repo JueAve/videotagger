@@ -22,6 +22,7 @@
 5. **Tags**: overview with counts; rename, merge, describe and delete tags. Click a tag to search for it.
    Videos in video folders that are not active are not counted; before you delete or merge a tag, the confirmation mentions them separately.
 6. **Search**: combine tags with `AND`, `OR`, `NOT` and parentheses, and filter by file name, tag status, rating, folder and missing videos.
+   Each page shows up to 5,000 results.
    "Delete" at the end of a result row asks first and then removes only the database entry (with its tags and rating). The file stays where it is, and the next
    scan adds it again as a new, untagged video. To delete the file itself, use the button in the player.
    The **SQL console** next to the tag search runs your own queries. Only SELECT (including WITH) is allowed; anything that changes data is rejected.
